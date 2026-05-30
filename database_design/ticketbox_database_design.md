@@ -4,7 +4,7 @@
 
 Database dùng PostgreSQL làm nguồn dữ liệu chính cho TicketBox. Thiết kế tập trung vào 5 yêu cầu quan trọng:
 
-- Quản lý concert, hạng vé, ghế/khu vực và giới hạn số vé mỗi user được mua.
+- Quản lý concert, hạng vé, chỗ ngồi/slot bán vé và giới hạn số vé mỗi user được mua.
 - Đảm bảo không oversell khi nhiều người mua cùng lúc.
 - Lưu trạng thái order/payment rõ ràng để xử lý timeout, webhook về chậm và idempotency.
 - Hỗ trợ QR e-ticket, check-in online/offline và xử lý duplicate scan.
@@ -83,7 +83,6 @@ Mỗi concert có nhiều hạng vé: SVIP, VIP, GA, CAT1, CAT2...
 | `reserved_quantity` | `integer` | Số vé đang giữ trong order pending |
 | `sold_quantity` | `integer` | Số vé đã thanh toán |
 | `max_per_user` | `integer` | Giới hạn mua mỗi user |
-| `has_assigned_seat` | `boolean` | Có chọn ghế cụ thể hay chỉ là khu vực |
 
 Ràng buộc quan trọng:
 
@@ -91,7 +90,7 @@ Ràng buộc quan trọng:
 - `max_per_user > 0`
 - `price >= 0`
 
-Đây là bảng quan trọng nhất để chống oversell cho vé không có ghế cụ thể. Khi reserve vé, backend dùng transaction + atomic update:
+Đây là bảng quan trọng để chống oversell theo từng hạng vé. Khi reserve vé, backend dùng transaction + atomic update:
 
 ```sql
 UPDATE ticket_types
@@ -102,19 +101,21 @@ WHERE id = :ticket_type_id
 
 Nếu số row update = 0 thì hết vé.
 
+Trong phạm vi đồ án này, nhóm có thể quy ước **mọi hạng vé đều cho chọn chỗ**. Khi đó `ticket_types` thể hiện hạng giá/khu vực như SVIP, VIP, GA, CAT1, CAT2; còn `seats` thể hiện từng chỗ/slot có thể bán trong hạng đó. Với GA không có ghế vật lý, vẫn có thể tạo các slot ảo như `GA-0001`, `GA-0002` để user chọn hoặc để hệ thống tự assign.
+
 ### 3.4 `seats`
 
-Dùng cho sơ đồ ghế SVG hoặc khu vực có ghế cụ thể.
+Dùng cho sơ đồ ghế SVG hoặc slot bán vé. Trong thiết kế này, mỗi ticket sau khi mua sẽ gắn với đúng một `seat_id`.
 
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |
 | `id` | `uuid` | Primary key |
 | `ticket_type_id` | `uuid` | FK đến `ticket_types` |
-| `seat_code` | `text` | Ví dụ `A-01`, `VIP-B12` |
+| `seat_code` | `text` | Ví dụ `A-01`, `VIP-B12`, `GA-0001` |
 | `svg_ref` | `text` | Id/path để frontend map với SVG |
 | `status` | `seat_status` | `AVAILABLE`, `RESERVED`, `SOLD`, `BLOCKED` |
 
-Với ghế có số ghế cụ thể, backend nên lock row bằng:
+Khi user chọn chỗ, backend nên lock row bằng:
 
 ```sql
 SELECT id
@@ -152,15 +153,22 @@ Chi tiết từng loại vé/ghế trong order.
 | `id` | `uuid` | Primary key |
 | `order_id` | `uuid` | FK đến `orders` |
 | `ticket_type_id` | `uuid` | FK đến `ticket_types` |
-| `seat_id` | `uuid` | Nullable, dùng khi chọn ghế cụ thể |
-| `quantity` | `integer` | Số lượng vé |
+| `seat_id` | `uuid` | Bắt buộc, mỗi item ứng với một chỗ/slot |
+| `quantity` | `integer` | Luôn bằng `1` trong thiết kế chọn chỗ cho từng vé |
 | `unit_price` | `numeric(12,2)` | Giá tại thời điểm mua |
 | `status` | `order_item_status` | `RESERVED`, `PAID`, `RELEASED`, `CANCELLED`, `REFUNDED` |
 
 Ràng buộc:
 
-- Nếu `seat_id` khác null thì `quantity = 1`.
+- Mỗi dòng `order_items` ứng với đúng một vé và một `seat_id`.
+- `quantity = 1`.
 - Unique partial index trên `seat_id` khi item còn `RESERVED` hoặc `PAID` để một ghế chỉ nằm trong một order đang giữ/đã bán. Khi order hết hạn, item chuyển `RELEASED` nên ghế có thể được bán lại.
+
+Quy ước lưu dữ liệu:
+
+- Dù user mua nhiều vé cùng một hạng, mỗi vé vẫn có một dòng `order_items` riêng.
+- Ví dụ user mua 3 vé VIP ghế `A-01`, `A-02`, `A-03` thì cùng một `order_id` sẽ có 3 dòng `order_items`, mỗi dòng trỏ đến một `seat_id` khác nhau.
+- Ví dụ user mua 2 vé GA slot `GA-0001`, `GA-0002` thì cũng có 2 dòng `order_items`, không gom thành `quantity = 2`.
 
 ### 3.7 `payments`
 
@@ -191,7 +199,7 @@ Vé điện tử sau khi order thanh toán thành công.
 | `user_id` | `uuid` | Chủ vé |
 | `concert_id` | `uuid` | Concert |
 | `ticket_type_id` | `uuid` | Hạng vé |
-| `seat_id` | `uuid` | Nullable |
+| `seat_id` | `uuid` | Bắt buộc, chỗ/slot của vé |
 | `qr_token_hash` | `text` | Hash của QR token, không lưu token plain |
 | `status` | `ticket_status` | `VALID`, `SCANNED`, `CANCELLED`, `REFUNDED` |
 

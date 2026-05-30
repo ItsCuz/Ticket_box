@@ -61,7 +61,6 @@ CREATE TABLE ticket_types (
     reserved_quantity integer NOT NULL DEFAULT 0,
     sold_quantity integer NOT NULL DEFAULT 0,
     max_per_user integer NOT NULL DEFAULT 2,
-    has_assigned_seat boolean NOT NULL DEFAULT false,
     sales_starts_at timestamptz,
     sales_ends_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -109,19 +108,19 @@ CREATE TABLE order_items (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
     order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     ticket_type_id uuid NOT NULL REFERENCES ticket_types(id),
-    seat_id uuid REFERENCES seats(id),
+    seat_id uuid NOT NULL REFERENCES seats(id),
     quantity integer NOT NULL,
     unit_price numeric(12, 2) NOT NULL,
     status order_item_status NOT NULL DEFAULT 'RESERVED',
     created_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT ck_order_item_quantity CHECK (quantity > 0),
     CONSTRAINT ck_order_item_unit_price CHECK (unit_price >= 0),
-    CONSTRAINT ck_seated_item_quantity CHECK (seat_id IS NULL OR quantity = 1)
+    CONSTRAINT ck_order_item_quantity_is_one CHECK (quantity = 1)
 );
 
 CREATE UNIQUE INDEX uq_active_order_item_per_seat
 ON order_items(seat_id)
-WHERE seat_id IS NOT NULL AND status IN ('RESERVED', 'PAID');
+WHERE status IN ('RESERVED', 'PAID');
 
 CREATE TABLE payments (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -148,7 +147,7 @@ CREATE TABLE tickets (
     user_id uuid NOT NULL REFERENCES users(id),
     concert_id uuid NOT NULL REFERENCES concerts(id),
     ticket_type_id uuid NOT NULL REFERENCES ticket_types(id),
-    seat_id uuid REFERENCES seats(id),
+    seat_id uuid NOT NULL REFERENCES seats(id),
     qr_token_hash text NOT NULL UNIQUE,
     status ticket_status NOT NULL DEFAULT 'VALID',
     issued_at timestamptz NOT NULL DEFAULT now(),
@@ -158,7 +157,7 @@ CREATE TABLE tickets (
 
 CREATE UNIQUE INDEX uq_ticket_per_seat
 ON tickets(seat_id)
-WHERE seat_id IS NOT NULL AND status IN ('VALID', 'SCANNED');
+WHERE status IN ('VALID', 'SCANNED');
 
 CREATE TABLE checkin_devices (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),

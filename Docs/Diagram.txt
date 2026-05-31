@@ -1,0 +1,4 @@
+1. High-level-arch-diagram: https://mermaid.ai/d/3e8640a8-acfa-43e7-8896-3242a311e946
+2. C4 Diagram:
+  2.1 Context-diagram: https://mermaid.ai/d/d7b8f0b1-40ed-46ac-8f04-0e7749e5729e
+  2.2 Container-diagram: https://mermaid.ai/d/ffe0fff0-5569-49bc-97f2-cbeedab809c9

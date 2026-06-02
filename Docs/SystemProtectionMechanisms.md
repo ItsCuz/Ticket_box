@@ -636,7 +636,7 @@ Bảng cấu hình TTL và chiến lược Invalidation chi tiết:
 | Concert List       | 5 phút    | Hết hạn tự nhiên theo TTL |
 | Event Detail       | 1 phút    | Hết hạn theo TTL + Chủ động xóa khi Organizer cập nhật thông tin sự kiện |
 | Artist Information | 30 phút   | Hết hạn tự nhiên theo TTL |
-| Remaining Seats    | 10 giây   | Chủ động xóa ngay lập tức khỏi Redis ngay khi có request giữ ghế/đặt vé thành công. TTL 10 giây đóng vai trò là hàng rào bảo vệ dự phòng (Fallback) |
+| Remaining Seats    | 10 giây   | Incremental Cache Update. TTL 10 giây đóng vai trò là hàng rào bảo vệ dự phòng (Fallback) |
 
 ---
 
@@ -644,11 +644,18 @@ Bảng cấu hình TTL và chiến lược Invalidation chi tiết:
 
 * `Event Detail — 1 phút`: Thông tin chi tiết sự kiện có mức độ biến động trung bình (trạng thái mở bán, banner, thông tin ưu đãi). TTL ngắn kết hợp cơ chế xóa cache chủ động khi có cập nhật từ admin giúp người dùng luôn tiếp cận với trạng thái sự kiện gần với thời gian thực nhất.
 
-* `Remaining Seats (10 giây + Active Eviction)`: Dữ liệu sơ đồ ghế trống có tính biến động cực kỳ cao và nhạy cảm trong thời điểm mở bán vé. Để triệt tiêu hoàn toàn hiện tượng dữ liệu rác gây ra lỗi hiển thị sai hoặc bán quá số ghế thực tế, hệ thống không đợi Key hết hạn tự nhiên. Ngay khi luồng nghiệp vụ tạo đơn hàng xác nhận giữ ghế thành công, hệ thống sẽ bắn một tín hiệu chủ động xóa sập Key sơ đồ ghế đó trên Redis. Request của người dùng tiếp theo vào xem ghế sẽ chịu một lượt Cache Miss, buộc hệ thống xuống Database đọc dữ liệu ghế mới nhất và nạp lại vào Cache. TTL 10 giây được thiết lập chỉ đóng vai trò dọn dẹp bộ nhớ dự phòng nếu luồng Active Eviction gặp sự cố kết nối.
+* `Remaining Seats (10 giây + Incremental Cache Update)`: Dữ liệu sơ đồ ghế là thành phần có tần suất cập nhật cao nhất của hệ thống, đặc biệt trong thời điểm mở bán vé. Nếu áp dụng cơ chế xóa cache sau mỗi giao dịch giữ ghế hoặc mua vé thành công, hệ thống có nguy cơ phát sinh hiện tượng Cache Breakdown Storm khi lượng lớn request đồng thời truy cập lại Database để tái tạo cache.
+
+* Vì vậy, TicketBox áp dụng chiến lược Incremental Cache Update. Sau khi transaction giữ ghế hoặc mua vé được commit thành công trong Database, hệ thống cập nhật trực tiếp trạng thái ghế tương ứng trên Redis Hash thay vì xóa toàn bộ Cache Key. Ví dụ, khi ghế A15 được bán thành công, hệ thống thực hiện cập nhật trạng thái của riêng ghế A15 trong Redis mà không làm mất hiệu lực toàn bộ sơ đồ ghế.
+
+* TTL 10 giây vẫn được duy trì như một cơ chế tự phục hồi (Self-Healing Mechanism). Trong trường hợp việc cập nhật Redis thất bại do lỗi mạng hoặc lỗi hệ thống, Cache sẽ tự động hết hạn sau tối đa 10 giây và được xây dựng lại từ Database trong lần truy cập tiếp theo, giúp đảm bảo tính nhất quán lâu dài giữa Cache và nguồn dữ liệu gốc.
+
 
 ### 4.5. Cache Consistency Trade-off
 
 Hệ thống chấp nhận một mức độ eventual consistency nhỏ giữa Redis cache và database nhằm đổi lấy khả năng chịu tải cao hơn, latency thấp hơn, và throughput tốt hơn trong peak traffic.
+
+Đối với dữ liệu Remaining Seats, hệ thống ưu tiên mô hình Database-First Consistency. Mọi thay đổi trạng thái ghế đều được ghi nhận thành công trong Database trước khi cập nhật Redis. Nếu việc cập nhật Cache thất bại, Database vẫn được xem là nguồn dữ liệu chính (Source of Truth). TTL ngắn kết hợp cơ chế tái tạo Cache khi xảy ra Cache Miss giúp hệ thống tự động khôi phục trạng thái chính xác theo thời gian.
 
 Đối với các dữ liệu critical như payment status, finalized booking, hệ thống luôn đọc trực tiếp từ database thay vì cache để đảm bảo tính chính xác.
 
@@ -688,34 +695,19 @@ Trong các trận mở bán vé cao điểm, hàng vạn người dùng cùng tr
 
 * Double Booking (Trùng ghế): Hai hoặc nhiều người dùng cùng thanh toán thành công cho một vị trí ghế vật lý duy nhất.
 
-* Data Inconsistency: Trạng thái ghế thay đổi liên tục nhưng không được đồng bộ nguyên tử, tạo ra xung đột trạng thái giữa bộ nhớ đệm và Cơ sở dữ liệu.
+* Data Inconsistency: Trạng thái ghế thay đổi với tần suất rất cao. Nếu Cache và Database không được cập nhật đồng bộ sau mỗi giao dịch thành công, người dùng có thể nhìn thấy trạng thái ghế lỗi thời hoặc không chính xác trong một khoảng thời gian ngắn.
 
 ### 5.2. Chosen Solution: Temporary Seat Lock + Transactional Booking
 
-Hệ thống kết hợp cơ chế Khóa phân tán tạm thời (Temporary Distributed Lock) trên tầng Cache nhằm tối ưu hiệu năng tối đa, sau đó áp dụng Database Transaction ở tầng lưu trữ để bảo vệ tính toàn vẹn dữ liệu gốc.
+Hệ thống kết hợp cơ chế Khóa phân tán tạm thời (Temporary Distributed Lock) trên tầng Cache nhằm tối ưu hiệu năng tối đa, sau đó áp dụng Database Transaction ở tầng lưu trữ để bảo vệ tính toàn vẹn dữ liệu gốc. Mặc dù Redis Distributed Lock là tuyến phòng thủ đầu tiên chống cạnh tranh đồng thời, Database vẫn đóng vai trò tuyến phòng thủ cuối cùng. Mọi thay đổi trạng thái ghế đều phải được xác nhận trong Database Transaction. Chỉ transaction đầu tiên cập nhật thành công trạng thái ghế từ AVAILABLE sang SOLD mới được phép Commit; các transaction đến sau sẽ bị từ chối.
 
 ### 5.3. Chiến lược Khóa phân tán thông qua Redis Lua Script
 
 Hệ thống không sử dụng cơ chế khóa dữ liệu truyền thống của Relational Database (Pessimistic Locking) tại các giây đầu mở bán vì sẽ gây nghẽn kết nối và làm sập Database. Thay vào đó, một cơ chế Distributed Lock dựa trên Redis được triển khai:
 
-* `Tính nguyên tử bằng Lua Script`: Để tránh Race Condition khi nhiều node ứng dụng cùng kiểm tra và chiếm giữ ghế, luồng Check-and-Set được đóng gói thành một mã Lua Script để thực thi nguyên tử trên một luồng duy nhất của Redis. Cụ thể hơn, tính nguyên tử ở đây là: Khi bạn gửi đoạn code Lua lên Redis, Redis sẽ đóng cửa cài then, chạy hết toàn bộ đoạn code Lua đó cho 1 request duy nhất rồi mới mở cửa đón request tiếp theo. Không một request nào có thể chen ngang vào giữa quá trình Check-and-Set.
+* `Tính nguyên tử bằng Lua Script`: Để tránh Race Condition khi nhiều node ứng dụng cùng kiểm tra và chiếm giữ ghế, luồng Check-and-Set được đóng gói thành một mã Lua Script để thực thi nguyên tử trên một luồng duy nhất của Redis. Cụ thể hơn, Redis thực thi Lua Script theo mô hình Single-Threaded Execution. Trong thời gian một Lua Script đang chạy, Redis sẽ không xử lý bất kỳ lệnh nào khác. Điều này đảm bảo toàn bộ chuỗi thao tác kiểm tra và tạo khóa (Check-and-Set) được thực hiện như một đơn vị nguyên tử (Atomic Operation), loại bỏ khả năng Race Condition giữa nhiều Application Instance cùng lúc.
 
-```Lua
--- Lua Script đặt khóa giữ ghế tạm thời
-if redis.call('EXISTS', KEYS[1]) == 0 then
-    redis.call('SET', KEYS[1], ARGV[1], 'NX', 'PX', ARGV[2])
-    return 1
-else
-    return 0
-end
-```
-
-* Cấu hình tham số khóa:
-    * Key: ```lock:seat:{event_id}:{seat_id}```
-    * Value: user_id (Dùng để xác chính chủ, chỉ user giữ khóa mới có quyền thanh toán hoặc hủy).
-    * Timeout (PX): 15 phút. Đây là khoảng thời gian tối đa cho phép người dùng thực hiện thanh toán.
-
-* Luồng giải phóng khóa: Khóa sẽ tự động bị xóa bỏ thông qua cơ chế TTL nếu quá 5 phút người dùng không thanh toán. Nếu giao dịch bị hủy chủ động hoặc cổng thanh toán báo lỗi, Backend sẽ chủ động xóa Key này để giải phóng ghế ngay lập tức cho người dùng khác.
+* Luồng giải phóng khóa: Khóa sẽ tự động bị xóa bỏ thông qua cơ chế TTL nếu quá 15 phút người dùng không thanh toán. Nếu giao dịch bị hủy chủ động hoặc cổng thanh toán báo lỗi, Backend sẽ chủ động xóa Key này để giải phóng ghế ngay lập tức cho người dùng khác.
 
 ### 5.4. Consistency Guarantee
 
@@ -723,9 +715,11 @@ Khi người dùng tiến hành thanh toán thành công, luồng xác nhận đ
 
 * Xác minh khóa tạm thời trên Redis xem còn hiệu lực và đúng user_id sở hữu hay không.
 
-* Kiểm tra trạng thái ghế trong Database (Bắt buộc phải đang ở trạng thái AVAILABLE).
+* Thực hiện kiểm tra và cập nhật trạng thái ghế trong Database bằng một thao tác có điều kiện. Chỉ những ghế đang ở trạng thái AVAILABLE mới được phép chuyển sang SOLD. Nếu transaction không cập nhật được bản ghi nào, hệ thống kết luận ghế đã được người dùng khác mua trước đó và từ chối giao dịch.
 
-* Chuyển trạng thái ghế sang SOLD, lưu thông tin hóa đơn đơn hàng, commit transaction và đồng thời phát một sự kiện để cập nhật/xóa cache sơ đồ ghế như đã thiết kế ở mục 4.
+* Chuyển trạng thái ghế sang SOLD, lưu thông tin hóa đơn đơn hàng và Commit Transaction. Sau khi Transaction thành công, hệ thống cập nhật trực tiếp trạng thái ghế tương ứng trong Redis Seat Cache (Incremental Cache Update) để đồng bộ với dữ liệu trong Database.
+
+* Trong trường hợp Database Transaction đã Commit thành công nhưng việc cập nhật Redis thất bại do lỗi mạng hoặc lỗi hệ thống, Database vẫn được xem là nguồn dữ liệu chính (Source of Truth). TTL ngắn của Seat Cache kết hợp với cơ chế Cache Rebuild theo mô hình Cache-Aside sẽ giúp Redis tự động đồng bộ lại dữ liệu trong các lần truy cập tiếp theo.
 
 ---
 
@@ -794,21 +788,26 @@ Mã QR gửi về email/app của khán giả không phải là một chuỗi ID
 
 Thách thức lớn nhất của hệ thống phân tán là làm sao chặn được trường hợp một vé bị chụp lại, sau đó hai người cầm bản sao này đến quét đồng thời ở Cổng A và Cổng B trong lúc hệ thống không có kết nối Internet về Server trung tâm.
 
+Hệ thống TicketBox áp dụng kiến trúc Offline-First cho thiết bị di động của Staff để đảm bảo tốc độ soát vé qua cửa đạt mức mili-giây, ngăn chặn hoàn toàn tình trạng ùn tắc cục bộ. Mọi lượt quét vé từ Camera của Mobile App đều được tương tác trực tiếp xuống Encrypted SQLite cục bộ trên thiết bị trước khi tính toán luồng đẩy lên API Gateway.
+
 Hệ thống phân định rõ ràng 2 kịch bản xử lý dựa trên hạ tầng mạng thực tế tại sân vận động:
 
 #### Kịch bản A: Hạ tầng mạng chập chờn
 
-Môi trường thực tế tại sân vận động thường không mất mạng hoàn toàn, mà bị nghẽn băng thông Internet. Ban tổ chức sẽ thiết lập một mạng Wi-Fi nội bộ kết nối tất cả các máy quét về một Máy chủ biên đặt ngay tại sân vận động.
+Môi trường thực tế tại sân vận động thường có sóng mạng di động chập chờn (3G/4G/5G lúc có lúc mất hoặc phản hồi rất chậm).
 
-* Giao thức siêu nhẹ: Thay vì dùng HTTP, Mobile App sử dụng giao thức MQTT hoặc WebSockets để bắn các gói tin đồng bộ cực nhẹ (chỉ vài chục bytes gồm Ticket_ID và Timestamp) về Edge Server mỗi khi bắt được sóng Wi-Fi nội bộ (dù chỉ trong 1-2 giây).
+* Chặn trùng lập tức trên thiết bị: Mobile App liên tục duy trì một phân khu dữ liệu vé (First-to-Scan Cache) ngay trên máy. Khi quét mã QR, app ghi nhận ngay trạng thái vào SQLite. Nếu mã vé đó tiếp tục được đưa vào máy này lần 2, app đối chiếu SQLite và báo lỗi trùng ngay tại chỗ.
 
-* Chặn đứng tại cổng:
+* Cơ chế đồng bộ ngầm tự động (Background Sync): Mobile App kích hoạt một luồng chạy ngầm để liên tục kiểm tra kết nối mạng (Network Health Check ngắn hạn cứ 30 giây/lần). Ngay khi mạng có kết nối ổn định trở lại, App tự động cào các bản ghi check-in chưa đồng bộ từ SQLite, đóng gói thành từng Batch nhỏ (khoảng 50 vé) và thực hiện gọi API đồng bộ bất đồng bộ lên API Gateway của Cloud.
 
-    * Giả sử Cổng A quét vé TK-999 lúc 18:00:05 và đẩy được dữ liệu lên Edge Server nhờ sóng nội bộ lúc 18:00:10.
+  * Giả sử Cổng A quét vé TK-999 lúc 18:00:05 và đồng bộ thành công lên dịch vụ điều phối lúc 18:00:10.
 
-    * Khi kẻ gian cầm bản chụp của vé TK-999 đến quét tại Cổng B vào lúc 18:01:15, Mobile App tại Cổng B gửi dữ liệu lên Edge Server. Edge Server lập tức phát hiện mã vé này đã được duyệt và trả về tín hiệu từ chối.
+  * Khi vé TK-999 tiếp tục được quét tại Cổng B vào lúc 18:01:15, ứng dụng tại Cổng B gửi yêu cầu xác thực lên dịch vụ điều phối.
 
-    * Mobile App Cổng B lập tức rung/báo động đỏ: "Vé không hợp lệ - Đã quét tại Cổng A lúc 18:00:05". Nhân viên soát vé tiến hành giữ người lại để xử lý theo đúng quy trình an ninh.
+  * Hệ thống phát hiện vé đã được check-in trước đó và trả về trạng thái từ chối.
+
+  * Mobile App tại Cổng B hiển thị cảnh báo: "Vé đã được sử dụng trước đó" để nhân viên xử lý theo quy trình vận hành của sự kiện.
+
 
 #### Kịch bản B: Mất mạng hoàn toàn 100%
 
@@ -816,15 +815,21 @@ Trong kịch bản tồi tệ nhất khi mạng Wi-Fi nội bộ lẫn mạng di
 
 * Chấp nhận cho qua cửa tạm thời: Vì Cổng A và Cổng B hoàn toàn cô lập, cả hai thiết bị đều kiểm tra chữ ký số thấy hợp lệ, kiểm tra SQLite cục bộ thấy chưa từng quét tại cổng mình, nên đều hiển thị màu xanh cho cả 2 người vào sân. Điều này giúp tránh tình trạng ùn tắc, cự cãi gây bạo động tại cửa kiểm soát.
 
-* Xử lý bất đồng bộ sau khi có mạng lại: Khi kết nối được khôi phục (sau đó 15-30 phút hoặc khi sự kiện bắt đầu), dữ liệu từ tất cả các máy quét được gom và đẩy vào Message Queue của Server trung tâm.
+* Xử lý bất đồng bộ sau khi có mạng lại: Khi kết nối được khôi phục (sau đó 15-30 phút hoặc khi sự kiện bắt đầu), dữ liệu từ tất cả các máy quét được gom và đẩy qua API Gateway để đi vào hệ thống trung tâm.
 
-* Quy tắc "First-to-Scan Wins": Backend Consumer xử lý tuần tự hàng đợi và đối chiếu dựa trên checkin_timestamp, không dựa trên thời gian nhận dữ liệu trên Server.
+#### Quy tắc "First-to-Scan Wins": 
 
-    * Lượt quét có timestamp sớm hơn (18:00:05 tại Cổng A) được công nhận là Hợp lệ, trạng thái vé trên DB chính chuyển thành USED.
+Backend Consumer xử lý dữ liệu đồng bộ và đối chiếu dựa trên checkin_timestamp được ghi nhận tại thời điểm quét trên thiết bị. Các thiết bị soát vé phải được đồng bộ thời gian với NTP trước sự kiện và hệ thống cho phép sai lệch tối đa ±5 giây để giảm ảnh hưởng của Clock Drift.
 
-    * Lượt quét có timestamp muộn hơn (18:01:15 tại Cổng B) bị đánh dấu là Gian lận (Double Check-in Violation).
+* Lượt quét có timestamp sớm hơn (18:00:05 tại Cổng A) được công nhận là Hợp lệ, trạng thái vé trên DB chính chuyển thành USED.
 
-* Điều động an ninh tại ghế : Hệ thống tự động xác định vị trí ghế của vé gian lận (ví dụ: Khu VIP, Hàng G, Ghế 15) và bắn thông báo Real-time đến App của Đội an ninh nội khu (Security) kèm theo thông tin đơn hàng gốc của chính chủ. Lực lượng an ninh di chuyển trực tiếp đến vị trí ghế, yêu cầu cả 2 người đang ngồi tại khu vực đó xuất trình app TicketBox để kiểm tra hóa đơn (Invoice) gốc. Người không có hóa đơn hợp lệ (dùng ảnh chụp lại, vé lậu) sẽ bị mời ra khỏi sự kiện và tài khoản liên quan sẽ bị đưa vào danh sách đen (Blacklist).
+* Lượt quét có timestamp muộn hơn (18:01:15 tại Cổng B) bị đánh dấu là Gian lận (Double Check-in Violation).
+
+* Ghi nhận và xử lý gian lận sau đồng bộ: Sau khi kết nối được khôi phục và dữ liệu từ các thiết bị được hợp nhất tại hệ thống trung tâm, các trường hợp Double Check-in sẽ được tự động đánh dấu là vi phạm.
+
+* Hệ thống lưu lại đầy đủ thông tin liên quan gồm Ticket_ID, thời gian quét, thiết bị quét và vị trí cổng kiểm soát để phục vụ công tác điều tra hoặc đối soát sau sự kiện.
+
+* Các trường hợp bị đánh dấu sẽ được chuyển cho Ban tổ chức xử lý theo quy trình nghiệp vụ của sự kiện, bao gồm xác minh người sở hữu vé hợp lệ, xử lý khiếu nại hoặc áp dụng các biện pháp hạn chế đối với tài khoản vi phạm nếu cần thiết.
 
 ### 7.4. Tham số cấu hình an toàn cho luồng Offline
 
@@ -832,6 +837,5 @@ Trong kịch bản tồi tệ nhất khi mạng Wi-Fi nội bộ lẫn mạng di
 | --------------- | --------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Mobile App DB   | SQL Encryption Key    | AES-256             | Mã hóa database cục bộ trên thiết bị nhằm tránh lộ danh sách vé nếu nhân viên làm mất điện thoại hoặc thiết bị bị truy cập trái phép.                                            |
 | Mobile App      | Sync Batch Size       | 50 tickets / batch  | Chia nhỏ dữ liệu đồng bộ khi mạng yếu nhằm giảm nguy cơ packet loss hoặc sync failure.                                                                                           |
-| Mobile App      | Network Health Check  | 30 giây / lần       | Tự động kiểm tra kết nối tới server để kích hoạt hoặc hủy kích hoạt chế độ offline.                                                                                              |
-| Backend Central | Clock Drift Tolerance | ± 5 giây            | Cho phép sai lệch thời gian nhỏ giữa các thiết bị soát vé, đồng thời yêu cầu đồng bộ thời gian qua NTP trước sự kiện để tránh duplicate validation hoặc timestamp inconsistency. |
-
+| Mobile App      | Network Health Check  | 30 giây / lần       | Tự động kiểm tra kết nối tới server để kích hoạt hoặc hủy kích hoạt chế độ offline. |
+| Mobile App | Time Synchronization | NTP trước sự kiện | Đồng bộ thời gian giữa các thiết bị soát vé, hỗ trợ cơ chế First-to-Scan Wins và giảm sai lệch timestamp khi xử lý Double Check-in.

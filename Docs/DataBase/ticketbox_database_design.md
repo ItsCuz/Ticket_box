@@ -16,6 +16,7 @@ PostgreSQL phù hợp vì cần transaction ACID, row-level locking, constraint,
 
 ```mermaid
 erDiagram
+    roles ||--o{ users : grants
     users ||--o{ concerts : organizes
     users ||--o{ orders : places
     concerts ||--o{ ticket_types : has
@@ -35,9 +36,32 @@ erDiagram
 
 ## 3. Bảng Chính
 
-### 3.1 `users`
+### 3.1 `roles`
 
-Lưu tài khoản cho các role trong hệ thống.
+Lưu danh sách role của hệ thống theo mô hình RBAC.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | `uuid` | Primary key |
+| `code` | `text` | Unique, ví dụ `AUDIENCE`, `ORGANIZER`, `STAFF`, `ADMIN` |
+| `name` | `text` | Tên hiển thị của role |
+| `description` | `text` | Mô tả quyền/ngữ cảnh sử dụng |
+| `is_system` | `boolean` | Đánh dấu role mặc định của hệ thống |
+
+Các role mặc định:
+
+| Code | Ý nghĩa |
+| --- | --- |
+| `AUDIENCE` | Khán giả mua vé, xem vé của mình và thanh toán |
+| `ORGANIZER` | Ban tổ chức tạo concert, cấu hình vé/layout và xem báo cáo |
+| `STAFF` | Nhân sự soát vé tại cổng sự kiện |
+| `ADMIN` | Quản trị viên hệ thống TicketBox |
+
+Lý do tách bảng `roles`: hệ thống sử dụng RBAC nên role không nên hardcode hoàn toàn bằng enum trong `users`. Việc dùng bảng riêng giúp dễ mở rộng thêm role như `SUPER_ORGANIZER`, `SECURITY_STAFF` hoặc `SUPPORT_AGENT` mà không phải sửa kiểu dữ liệu enum trong database.
+
+### 3.2 `users`
+
+Lưu tài khoản người dùng và tham chiếu đến role hiện tại.
 
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |
@@ -46,12 +70,12 @@ Lưu tài khoản cho các role trong hệ thống.
 | `password_hash` | `text` | Lưu hash, không lưu plain password |
 | `full_name` | `text` | Tên hiển thị |
 | `phone` | `text` | Số điện thoại |
-| `role` | `user_role` | `AUDIENCE`, `ORGANIZER`, `STAFF`, `ADMIN` |
+| `role_id` | `uuid` | FK đến `roles.id` |
 | `status` | `user_status` | `ACTIVE`, `DISABLED` |
 
 Lý do có `ADMIN`: để phân biệt người quản trị hệ thống với `ORGANIZER` của từng concert.
 
-### 3.2 `concerts`
+### 3.3 `concerts`
 
 Lưu thông tin sự kiện/concert.
 
@@ -68,7 +92,7 @@ Lưu thông tin sự kiện/concert.
 | `sales_ends_at` | `timestamptz` | Kết thúc bán |
 | `status` | `concert_status` | `DRAFT`, `PUBLISHED`, `CANCELLED`, `FINISHED` |
 
-### 3.3 `ticket_types`
+### 3.4 `ticket_types`
 
 Mỗi concert có nhiều hạng vé: SVIP, VIP, GA, CAT1, CAT2...
 
@@ -103,7 +127,7 @@ Nếu số row update = 0 thì hết vé.
 
 Trong phạm vi đồ án này, nhóm có thể quy ước **mọi hạng vé đều cho chọn chỗ**. Khi đó `ticket_types` thể hiện hạng giá/khu vực như SVIP, VIP, GA, CAT1, CAT2; còn `seats` thể hiện từng chỗ/slot có thể bán trong hạng đó. Với GA không có ghế vật lý, vẫn có thể tạo các slot ảo như `GA-0001`, `GA-0002` để user chọn hoặc để hệ thống tự assign.
 
-### 3.4 `seats`
+### 3.5 `seats`
 
 Dùng cho sơ đồ ghế SVG hoặc slot bán vé. Trong thiết kế này, mỗi ticket sau khi mua sẽ gắn với đúng một `seat_id`.
 
@@ -126,7 +150,7 @@ FOR UPDATE;
 
 Sau đó update thành `RESERVED`.
 
-### 3.5 `orders`
+### 3.6 `orders`
 
 Lưu đơn đặt vé.
 
@@ -144,7 +168,7 @@ Unique index:
 
 - `(user_id, idempotency_key)` để cùng một user gửi lại request thì trả về order cũ.
 
-### 3.6 `order_items`
+### 3.7 `order_items`
 
 Chi tiết từng loại vé/ghế trong order.
 
@@ -170,7 +194,7 @@ Quy ước lưu dữ liệu:
 - Ví dụ user mua 3 vé VIP ghế `A-01`, `A-02`, `A-03` thì cùng một `order_id` sẽ có 3 dòng `order_items`, mỗi dòng trỏ đến một `seat_id` khác nhau.
 - Ví dụ user mua 2 vé GA slot `GA-0001`, `GA-0002` thì cũng có 2 dòng `order_items`, không gom thành `quantity = 2`.
 
-### 3.7 `payments`
+### 3.8 `payments`
 
 Lưu mỗi lần giao dịch với MoMo/VNPAY giả lập.
 
@@ -188,7 +212,7 @@ Unique index:
 
 - `(provider, provider_transaction_id)` để webhook gửi lại nhiều lần không tạo payment trùng.
 
-### 3.8 `tickets`
+### 3.9 `tickets`
 
 Vé điện tử sau khi order thanh toán thành công.
 
@@ -205,7 +229,7 @@ Vé điện tử sau khi order thanh toán thành công.
 
 QR nên sinh token random dài, chỉ lưu hash trong DB. Khi check-in, server hash token gửi lên rồi so sánh.
 
-### 3.9 `checkin_devices`
+### 3.10 `checkin_devices`
 
 Quản lý thiết bị soát vé.
 
@@ -217,7 +241,7 @@ Quản lý thiết bị soát vé.
 | `concert_id` | `uuid` | Concert được phân công |
 | `last_sync_at` | `timestamptz` | Lần sync gần nhất |
 
-### 3.10 `checkin_events`
+### 3.11 `checkin_events`
 
 Lưu mỗi lần quét QR, cả online và offline sync lên.
 
@@ -244,7 +268,7 @@ WHERE result = 'ACCEPTED';
 
 Conflict rule: log nào được server accept trước thì vé chuyển `SCANNED`; log sau thành `DUPLICATE`.
 
-### 3.11 `artist_documents`
+### 3.12 `artist_documents`
 
 Lưu PDF press kit và trạng thái AI processing.
 
@@ -259,7 +283,7 @@ Lưu PDF press kit và trạng thái AI processing.
 
 `concerts.artist_bio` lưu kết quả cuối cùng để frontend đọc nhanh.
 
-### 3.12 `guest_import_batches` và `vip_guests`
+### 3.13 `guest_import_batches` và `vip_guests`
 
 Phục vụ import CSV khách mời VIP.
 
@@ -293,7 +317,7 @@ Unique:
 - `(concert_id, guest_code)`
 - `(concert_id, email)`
 
-### 3.13 `notifications`
+### 3.14 `notifications`
 
 Lưu log notification để retry và audit.
 

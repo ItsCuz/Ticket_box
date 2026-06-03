@@ -1,7 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS citext;
 
-CREATE TYPE user_role AS ENUM ('AUDIENCE', 'ORGANIZER', 'STAFF', 'ADMIN');
 CREATE TYPE user_status AS ENUM ('ACTIVE', 'DISABLED');
 CREATE TYPE concert_status AS ENUM ('DRAFT', 'PUBLISHED', 'CANCELLED', 'FINISHED');
 CREATE TYPE seat_status AS ENUM ('AVAILABLE', 'RESERVED', 'SOLD', 'BLOCKED');
@@ -18,13 +17,32 @@ CREATE TYPE notification_channel AS ENUM ('EMAIL', 'PUSH', 'SMS', 'ZALO');
 CREATE TYPE notification_type AS ENUM ('TICKET_CONFIRMATION', 'REMINDER_24H', 'CONCERT_UPDATED', 'CONCERT_CANCELLED');
 CREATE TYPE notification_status AS ENUM ('PENDING', 'SENT', 'FAILED');
 
+CREATE TABLE roles (
+    id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    code text NOT NULL UNIQUE,
+    name text NOT NULL,
+    description text,
+    is_system boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_role_code_uppercase CHECK (code = upper(code))
+);
+
+INSERT INTO roles (id, code, name, description, is_system)
+VALUES
+    ('00000000-0000-0000-0000-000000000001', 'AUDIENCE', 'Audience', 'Khán giả mua vé, xem vé của mình và thanh toán.', true),
+    ('00000000-0000-0000-0000-000000000002', 'ORGANIZER', 'Organizer', 'Ban tổ chức tạo concert, cấu hình vé/layout và xem báo cáo.', true),
+    ('00000000-0000-0000-0000-000000000003', 'STAFF', 'Staff', 'Nhân sự soát vé tại cổng sự kiện.', true),
+    ('00000000-0000-0000-0000-000000000004', 'ADMIN', 'Admin', 'Quản trị viên hệ thống TicketBox.', true)
+ON CONFLICT (code) DO NOTHING;
+
 CREATE TABLE users (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
     email citext NOT NULL UNIQUE,
     password_hash text NOT NULL,
     full_name text NOT NULL,
     phone text,
-    role user_role NOT NULL DEFAULT 'AUDIENCE',
+    role_id uuid NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES roles(id),
     status user_status NOT NULL DEFAULT 'ACTIVE',
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
@@ -255,6 +273,7 @@ CREATE TABLE notifications (
 );
 
 CREATE INDEX idx_concerts_status_starts_at ON concerts(status, starts_at);
+CREATE INDEX idx_users_role_id ON users(role_id);
 CREATE INDEX idx_ticket_types_concert_id ON ticket_types(concert_id);
 CREATE INDEX idx_seats_ticket_type_status ON seats(ticket_type_id, status);
 CREATE INDEX idx_orders_user_status_created ON orders(user_id, status, created_at);

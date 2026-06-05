@@ -332,6 +332,19 @@ Lưu log notification để retry và audit.
 | `status` | `notification_status` | `PENDING`, `SENT`, `FAILED` |
 | `payload` | `jsonb` | Nội dung gửi |
 
+### 3.15 `audit_logs`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id  | bigserial | Primary key. Kiểu số nguyên lớn tự tăng, tránh tràn bộ nhớ khi log tích tụ. |
+| user_id | uuid | FK đến users, người thực hiện hành động. Để NULL nếu đăng nhập lỗi.|
+| action_code | varchar(50) | NOT NULL. Mã hành động (Vd: USER_LOGIN_FAILED, TICKET_REFUNDED). |
+| status | varchar(20) | NOT NULL. Trạng thái thực thi: SUCCESS hoặc FAILED. |
+| payload | jsonb | NOT NULL. Lưu chi tiết ngữ cảnh request body hoặc thông tin cũ/mới. |
+| ip_address | varchar(45) | NOT NULL. Địa chỉ IP của client (Hỗ trợ cả định dạng IPv4 và IPv6). |
+| user_agent | text | Thống tin thiết bị/trình duyệt của client gửi request (Hỗ trợ chặn Bot/Tool). |
+| created_at | timestamptz | DEFAULT NOW(). Thời gian chính xác Worker ghi nhận log theo chuẩn UTC. |
+
 ## 4. Transaction Quan Trọng
 
 ### 4.1 Reserve vé không có ghế
@@ -391,6 +404,7 @@ Worker chạy định kỳ:
 - `checkin_events(ticket_id)`, `checkin_events(device_id, scanned_at)`
 - `vip_guests(concert_id, guest_code)`, `vip_guests(concert_id, email)`
 - `notifications(status, scheduled_at)`
+- `audit_logs(user_id, action_code)`, `audit_logs(created_at DESC)`, `audit_logs(ip_address, created_at) WHERE status = 'FAILED'`
 
 ## 6. Ghi Chú Cho Báo Cáo
 

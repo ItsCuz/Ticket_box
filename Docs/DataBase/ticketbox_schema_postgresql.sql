@@ -16,6 +16,7 @@ CREATE TYPE guest_status AS ENUM ('IMPORTED', 'TICKET_ISSUED', 'CHECKED_IN', 'CA
 CREATE TYPE notification_channel AS ENUM ('EMAIL', 'PUSH', 'SMS', 'ZALO');
 CREATE TYPE notification_type AS ENUM ('TICKET_CONFIRMATION', 'REMINDER_24H', 'CONCERT_UPDATED', 'CONCERT_CANCELLED');
 CREATE TYPE notification_status AS ENUM ('PENDING', 'SENT', 'FAILED');
+CREATE TYPE audit_log_status AS ENUM ('SUCCESS', 'FAILED');
 
 CREATE TABLE roles (
     id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -272,6 +273,17 @@ CREATE TABLE notifications (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL, 
+    action_code VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    user_agent TEXT,
+    payload JSONB NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX idx_concerts_status_starts_at ON concerts(status, starts_at);
 CREATE INDEX idx_users_role_id ON users(role_id);
 CREATE INDEX idx_ticket_types_concert_id ON ticket_types(concert_id);
@@ -287,3 +299,7 @@ CREATE INDEX idx_checkin_events_ticket_id ON checkin_events(ticket_id);
 CREATE INDEX idx_checkin_events_device_scanned ON checkin_events(device_id, scanned_at);
 CREATE INDEX idx_vip_guests_concert_status ON vip_guests(concert_id, status);
 CREATE INDEX idx_notifications_status_scheduled ON notifications(status, scheduled_at);
+CREATE INDEX idx_audit_logs_user_action ON audit_logs(user_id, action_code);
+CREATE INDEX idx_audit_logs_created_at_desc ON audit_logs(created_at DESC);
+CREATE INDEX idx_audit_logs_brute_force_check ON audit_logs(ip_address, created_at) 
+WHERE status = 'FAILED' AND action_code = 'USER_LOGIN_FAILED';

@@ -137,6 +137,16 @@
 
         - Thực hiện Atomic Update giảm reserved_quantity trên bảng ticket_types.
 
+### 3.5. Phát hiện bất thường và gian lận tài chính 
+
+- **Phát hiện tấn công giả mạo Webhook (Fake Webhook / Replay Attack Detection):**
+    - *Quy tắc phát hiện*: Khi API nhận được request Webhook báo kết quả từ MoMo/VNPAY, hệ thống băm (Hash) lại Payload mới và đối chiếu với trường `request_fingerprint` đã lưu trong Redis. Nếu mã hash không trùng khớp, hoặc chữ ký số (Signature) không hợp lệ, hệ thống kết luận đây là hành vi giả mạo kết quả thanh toán.
+    - *Hành vi hệ thống*: Lập tức từ chối xử lý, trả về mã lỗi `HTTP 400 Bad Request`. Đồng thời, hệ thống ghi nhận một bản ghi log thất bại với `action_code: DATA_OWNERSHIP_VIOLATION` và gửi cảnh báo khẩn cấp đến Ban quản trị hệ thống để chặn IP nguồn gửi request độc hại.
+
+- **Phát hiện hành vi Spam Request Thanh toán:**
+    - *Quy tắc phát hiện*: Hệ thống áp dụng thuật toán Token Bucket dựa trên cặp định danh `User_ID + Event_ID`. Nếu một tài khoản cố tình gửi request giữ ghế và thanh toán vượt quá hạn mức cho phép (quá 2 lần/giây).
+    - *Hành vi hệ thống*: Kích hoạt cơ chế phòng thủ Fail-Fast, lập tức từ chối xử lý request và trả về mã lỗi `HTTP 429 Too Many Requests`. Đồng thời, tài khoản đó sẽ tự động bị đưa vào danh sách nghi vấn spam và bị giới hạn quyền đặt vé đối với sự kiện đó trong vòng 10 phút để đảm bảo tính công bằng cho các khán giả khác.
+
 ## 4. Các ràng buộc kỹ thuật & Thiết kế chi tiết (Technical Constraints)
 
 ### 4.1. Cơ chế cô lập lỗi đối tác bằng Circuit Breaker

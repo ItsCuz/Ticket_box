@@ -113,6 +113,16 @@
 
     - Hành vi hệ thống: Trả về HTTP 403 Forbidden kèm mã lỗi DEVICE_NOT_REGISTERED_FOR_CONCERT. Đồng thời bắn một thông báo lỗi sang RabbitMQ để ghi nhận nhật ký an ninh hệ thống.
 
+- **Phát hiện tấn công dò quét mật khẩu:**
+    - *Quy tắc phát hiện*: Trong vòng 1 phút, nếu một `ip_address` gửi request đăng nhập thất bại liên tiếp quá 5 lần (truy vấn từ bảng `audit_logs` với `action_code: USER_LOGIN_FAILED` và `status: FAILED`).
+    - *Hành vi hệ thống*: 
+        - API Gateway tự động kích hoạt cơ chế phòng thủ, đưa IP này vào danh sách chặn tạm thời (Temporary IP Blacklist) trong vòng 15 phút qua Redis Cache.
+        - Mọi request tiếp theo từ IP này sẽ bị chặn ngay tại API Gateway với mã phản hồi `HTTP 429 Too Many Requests` mà không cần chuyển tiếp request xuống database để xác thực lại mật khẩu, bảo vệ tài nguyên hệ thống.
+
+- **Phát hiện hành vi dò tìm API ẩn (Intrusion Detection):**
+    - *Quy tắc phát hiện*: Nếu một tài khoản `Customer` gửi request liên tục và nhận về mã lỗi `INSUFFICIENT_PERMISSIONS` quá 3 lần trong vòng 10 giây (dấu hiệu sử dụng các công cụ như Postman/CURL để dò tìm các API quản trị của Admin/Organizer).
+    - *Hành vi hệ thống*: Hệ thống tự động đẩy một cảnh báo an ninh ở mức độ cao (High Severity Alert) sang RabbitMQ. Đồng thời, tạm thời khóa quyền truy cập API của tài khoản đó trong 30 phút và yêu cầu người dùng phải thực hiện xác thực lại danh tính (Re-authentication) trong lần truy cập sau.
+
 ### 3.2. Kịch bản lỗi Phân quyền
 
 - Sai vai trò / Thiếu Permission: Nhân sự soát vé (Staff) cố tình gọi API lấy báo cáo doanh thu tổng của hệ thống (GET /api/v1/admin/reports).

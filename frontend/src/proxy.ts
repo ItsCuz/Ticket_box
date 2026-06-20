@@ -12,7 +12,7 @@ const loginRoutes = [
   '/staff/login',
 ];
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Ignore static files and API routes

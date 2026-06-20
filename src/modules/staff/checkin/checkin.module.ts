@@ -1,0 +1,11 @@
+import { Module } from '@nestjs/common';
+import { DatabaseModule } from '../../../core/database/database.module';
+import { CheckinController } from './checkin.controller';
+import { CheckinService } from './checkin.service';
+
+@Module({
+  imports: [DatabaseModule],
+  controllers: [CheckinController],
+  providers: [CheckinService],
+})
+export class CheckinModule {}

@@ -32,6 +32,7 @@ erDiagram
     concerts ||--o{ vip_guests : invites
     guest_import_batches ||--o{ vip_guests : imports
     users ||--o{ notifications : receives
+    users ||--o{ refresh_tokens : owns
 ```
 
 ## 3. Bảng Chính
@@ -70,8 +71,12 @@ Lưu tài khoản người dùng và tham chiếu đến role hiện tại.
 | `password_hash` | `text` | Lưu hash, không lưu plain password |
 | `full_name` | `text` | Tên hiển thị |
 | `phone` | `text` | Số điện thoại |
+| `google_id` | `text` | Nullable. ID liên kết khi login qua Google |
+| `totp_secret` | `text` | Nullable. Khóa bí mật cho Admin MFA |
 | `role_id` | `uuid` | FK đến `roles.id` |
 | `status` | `user_status` | `ACTIVE`, `DISABLED` |
+| `created_at` | `timestamptz` | Thời gian tạo tài khoản |
+| `updated_at` | `timestamptz` | Thời gian cập nhật gần nhất |
 
 Lý do có `ADMIN`: để phân biệt người quản trị hệ thống với `ORGANIZER` của từng concert.
 
@@ -342,8 +347,21 @@ Lưu log notification để retry và audit.
 | status | varchar(20) | NOT NULL. Trạng thái thực thi: SUCCESS hoặc FAILED. |
 | payload | jsonb | NOT NULL. Lưu chi tiết ngữ cảnh request body hoặc thông tin cũ/mới. |
 | ip_address | varchar(45) | NOT NULL. Địa chỉ IP của client (Hỗ trợ cả định dạng IPv4 và IPv6). |
-| user_agent | text | Thống tin thiết bị/trình duyệt của client gửi request (Hỗ trợ chặn Bot/Tool). |
+| user_agent | text | Thông tin thiết bị/trình duyệt của client gửi request (Hỗ trợ chặn Bot/Tool). |
 | created_at | timestamptz | DEFAULT NOW(). Thời gian chính xác Worker ghi nhận log theo chuẩn UTC. |
+
+### 3.16 `refresh_tokens`
+
+Lưu trữ và quản lý trạng thái của Refresh Token để triển khai cơ chế Refresh Token Rotation và chống trộm Token.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | `uuid` | Primary key |
+| `user_id` | `uuid` | FK đến `users` |
+| `token_hash` | `text` | Giá trị mã hóa SHA-256 của Refresh Token |
+| `is_revoked` | `boolean` | `true` nếu bị thu hồi do phát hiện trộm token hoặc user logout |
+| `expires_at` | `timestamptz` | Thời điểm hết hạn của token (thường là 7 ngày) |
+| `created_at` | `timestamptz` | Ngày sinh ra token |
 
 ## 4. Transaction Quan Trọng
 
@@ -405,6 +423,7 @@ Worker chạy định kỳ:
 - `vip_guests(concert_id, guest_code)`, `vip_guests(concert_id, email)`
 - `notifications(status, scheduled_at)`
 - `audit_logs(user_id, action_code)`, `audit_logs(created_at DESC)`, `audit_logs(ip_address, created_at) WHERE status = 'FAILED'`
+- `refresh_tokens(token_hash)`, `refresh_tokens(user_id)`
 
 ## 6. Ghi Chú Cho Báo Cáo
 

@@ -43,10 +43,21 @@ CREATE TABLE users (
     password_hash text NOT NULL,
     full_name text NOT NULL,
     phone text,
+    google_id text,
+    totp_secret text,
     role_id uuid NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001' REFERENCES roles(id),
     status user_status NOT NULL DEFAULT 'ACTIVE',
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE refresh_tokens (
+    id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash text NOT NULL UNIQUE,
+    is_revoked boolean NOT NULL DEFAULT false,
+    expires_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE concerts (
@@ -303,3 +314,5 @@ CREATE INDEX idx_audit_logs_user_action ON audit_logs(user_id, action_code);
 CREATE INDEX idx_audit_logs_created_at_desc ON audit_logs(created_at DESC);
 CREATE INDEX idx_audit_logs_brute_force_check ON audit_logs(ip_address, created_at) 
 WHERE status = 'FAILED' AND action_code = 'USER_LOGIN_FAILED';
+CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id);
+CREATE INDEX idx_refresh_tokens_token_hash ON refresh_tokens(token_hash);

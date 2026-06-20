@@ -1,0 +1,503 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "linux-musl"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// ENUMS
+// -----------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum ConcertStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  FINISHED
+}
+
+enum SeatStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  BLOCKED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum OrderItemStatus {
+  RESERVED
+  PAID
+  RELEASED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  MOMO
+  VNPAY
+  MANUAL
+}
+
+enum PaymentStatus {
+  INITIATED
+  SUCCEEDED
+  FAILED
+  TIMEOUT
+  REFUNDED
+}
+
+enum TicketStatus {
+  VALID
+  SCANNED
+  CANCELLED
+  REFUNDED
+}
+
+enum CheckinMode {
+  ONLINE
+  OFFLINE_SYNC
+}
+
+enum CheckinResult {
+  ACCEPTED
+  DUPLICATE
+  INVALID
+  CANCELLED
+}
+
+enum ProcessingStatus {
+  UPLOADED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum GuestStatus {
+  IMPORTED
+  TICKET_ISSUED
+  CHECKED_IN
+  CANCELLED
+}
+
+enum NotificationChannel {
+  EMAIL
+  PUSH
+  SMS
+  ZALO
+}
+
+enum NotificationType {
+  TICKET_CONFIRMATION
+  REMINDER_24H
+  CONCERT_UPDATED
+  CONCERT_CANCELLED
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum AuditLogStatus {
+  SUCCESS
+  FAILED
+}
+
+// -----------------------------------------------------------------------------
+// MODELS
+// -----------------------------------------------------------------------------
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  is_system   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  email         String     @unique @db.VarChar(255)
+  password_hash String
+  full_name     String
+  phone         String?
+  google_id     String?
+  totp_secret   String?
+  role_id       String     @default("00000000-0000-0000-0000-000000000001") @db.Uuid
+  status        UserStatus @default(ACTIVE)
+  created_at    DateTime   @default(now()) @db.Timestamptz
+  updated_at    DateTime   @default(now()) @updatedAt @db.Timestamptz
+
+  role Role @relation(fields: [role_id], references: [id])
+
+  concerts             Concert[]
+  orders               Order[]
+  tickets              Ticket[]
+  checkin_devices      CheckinDevice[]
+  checkin_events       CheckinEvent[]
+  artist_documents     ArtistDocument[]
+  guest_import_batches GuestImportBatch[]
+  notifications        Notification[]
+  audit_logs           AuditLog[]
+  refresh_tokens       RefreshToken[]
+
+  @@index([role_id])
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  token_hash String   @unique
+  is_revoked Boolean  @default(false)
+  expires_at DateTime @db.Timestamptz
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([token_hash])
+  @@map("refresh_tokens")
+}
+
+model Concert {
+  id              String        @id @default(uuid()) @db.Uuid
+  organizer_id    String        @db.Uuid
+  title           String
+  artist_name     String
+  artist_bio      String?
+  description     String?
+  venue_name      String
+  venue_address   String?
+  starts_at       DateTime      @db.Timestamptz
+  ends_at         DateTime?     @db.Timestamptz
+  sales_starts_at DateTime      @db.Timestamptz
+  sales_ends_at   DateTime      @db.Timestamptz
+  status          ConcertStatus @default(DRAFT)
+  created_at      DateTime      @default(now()) @db.Timestamptz
+  updated_at      DateTime      @default(now()) @updatedAt @db.Timestamptz
+
+  organizer User @relation(fields: [organizer_id], references: [id])
+
+  ticket_types         TicketType[]
+  orders               Order[]
+  tickets              Ticket[]
+  checkin_devices      CheckinDevice[]
+  artist_documents     ArtistDocument[]
+  guest_import_batches GuestImportBatch[]
+  vip_guests           VipGuest[]
+  notifications        Notification[]
+
+  @@index([status, starts_at])
+  @@map("concerts")
+}
+
+model TicketType {
+  id                String    @id @default(uuid()) @db.Uuid
+  concert_id        String    @db.Uuid
+  code              String
+  name              String
+  price             Decimal   @db.Decimal(12, 2)
+  currency          String    @default("VND") @db.Char(3)
+  total_quantity    Int
+  reserved_quantity Int       @default(0)
+  sold_quantity     Int       @default(0)
+  max_per_user      Int       @default(2)
+  sales_starts_at   DateTime? @db.Timestamptz
+  sales_ends_at     DateTime? @db.Timestamptz
+  created_at        DateTime  @default(now()) @db.Timestamptz
+  updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz
+
+  concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+
+  seats       Seat[]
+  order_items OrderItem[]
+  tickets     Ticket[]
+
+  @@unique([concert_id, code])
+  @@index([concert_id])
+  @@map("ticket_types")
+}
+
+model Seat {
+  id             String     @id @default(uuid()) @db.Uuid
+  ticket_type_id String     @db.Uuid
+  seat_code      String
+  svg_ref        String?
+  status         SeatStatus @default(AVAILABLE)
+  created_at     DateTime   @default(now()) @db.Timestamptz
+  updated_at     DateTime   @default(now()) @updatedAt @db.Timestamptz
+
+  ticket_type TicketType @relation(fields: [ticket_type_id], references: [id], onDelete: Cascade)
+
+  order_items OrderItem[]
+  tickets     Ticket[]
+
+  @@unique([ticket_type_id, seat_code])
+  @@index([ticket_type_id, status])
+  @@map("seats")
+}
+
+model Order {
+  id              String      @id @default(uuid()) @db.Uuid
+  user_id         String      @db.Uuid
+  concert_id      String      @db.Uuid
+  status          OrderStatus @default(PENDING)
+  total_amount    Decimal     @default(0) @db.Decimal(12, 2)
+  currency        String      @default("VND") @db.Char(3)
+  idempotency_key String
+  expires_at      DateTime    @db.Timestamptz
+  paid_at         DateTime?   @db.Timestamptz
+  cancelled_at    DateTime?   @db.Timestamptz
+  created_at      DateTime    @default(now()) @db.Timestamptz
+  updated_at      DateTime    @default(now()) @updatedAt @db.Timestamptz
+
+  user    User    @relation(fields: [user_id], references: [id])
+  concert Concert @relation(fields: [concert_id], references: [id])
+
+  items         OrderItem[]
+  payments      Payment[]
+  tickets       Ticket[]
+  notifications Notification[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([user_id, status, created_at])
+  @@index([status, expires_at])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String          @id @default(uuid()) @db.Uuid
+  order_id       String          @db.Uuid
+  ticket_type_id String          @db.Uuid
+  seat_id        String          @db.Uuid
+  quantity       Int             @default(1)
+  unit_price     Decimal         @db.Decimal(12, 2)
+  status         OrderItemStatus @default(RESERVED)
+  created_at     DateTime        @default(now()) @db.Timestamptz
+
+  order       Order      @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  ticket_type TicketType @relation(fields: [ticket_type_id], references: [id])
+  seat        Seat       @relation(fields: [seat_id], references: [id])
+
+  tickets Ticket[]
+
+  @@index([order_id])
+  @@map("order_items")
+}
+
+model Payment {
+  id                      String          @id @default(uuid()) @db.Uuid
+  order_id                String          @db.Uuid
+  provider                PaymentProvider
+  provider_transaction_id String?
+  amount                  Decimal         @db.Decimal(12, 2)
+  currency                String          @default("VND") @db.Char(3)
+  status                  PaymentStatus   @default(INITIATED)
+  raw_payload             Json            @default("{}")
+  created_at              DateTime        @default(now()) @db.Timestamptz
+  updated_at              DateTime        @default(now()) @updatedAt @db.Timestamptz
+
+  order Order @relation(fields: [order_id], references: [id])
+
+  @@unique([provider, provider_transaction_id])
+  @@index([order_id])
+  @@map("payments")
+}
+
+model Ticket {
+  id             String       @id @default(uuid()) @db.Uuid
+  order_id       String       @db.Uuid
+  order_item_id  String?      @db.Uuid
+  user_id        String       @db.Uuid
+  concert_id     String       @db.Uuid
+  ticket_type_id String       @db.Uuid
+  seat_id        String       @db.Uuid
+  qr_token_hash  String       @unique
+  status         TicketStatus @default(VALID)
+  issued_at      DateTime     @default(now()) @db.Timestamptz
+  scanned_at     DateTime?    @db.Timestamptz
+  created_at     DateTime     @default(now()) @db.Timestamptz
+
+  order       Order      @relation(fields: [order_id], references: [id])
+  order_item  OrderItem? @relation(fields: [order_item_id], references: [id])
+  user        User       @relation(fields: [user_id], references: [id])
+  concert     Concert    @relation(fields: [concert_id], references: [id])
+  ticket_type TicketType @relation(fields: [ticket_type_id], references: [id])
+  seat        Seat       @relation(fields: [seat_id], references: [id])
+
+  checkin_events CheckinEvent[]
+  vip_guests     VipGuest[]
+
+  @@index([qr_token_hash])
+  @@index([user_id, concert_id])
+  @@index([concert_id, status])
+  @@map("tickets")
+}
+
+model CheckinDevice {
+  id           String    @id @default(uuid()) @db.Uuid
+  device_code  String    @unique
+  staff_id     String    @db.Uuid
+  concert_id   String    @db.Uuid
+  name         String?
+  last_sync_at DateTime? @db.Timestamptz
+  created_at   DateTime  @default(now()) @db.Timestamptz
+
+  staff   User    @relation(fields: [staff_id], references: [id])
+  concert Concert @relation(fields: [concert_id], references: [id])
+
+  checkin_events CheckinEvent[]
+
+  @@map("checkin_devices")
+}
+
+model CheckinEvent {
+  id            String        @id @default(uuid()) @db.Uuid
+  ticket_id     String?       @db.Uuid
+  device_id     String?       @db.Uuid
+  staff_id      String?       @db.Uuid
+  sync_batch_id String?       @db.Uuid
+  qr_token_hash String?
+  mode          CheckinMode
+  result        CheckinResult
+  reason        String?
+  scanned_at    DateTime      @db.Timestamptz
+  synced_at     DateTime      @default(now()) @db.Timestamptz
+  created_at    DateTime      @default(now()) @db.Timestamptz
+
+  ticket Ticket?        @relation(fields: [ticket_id], references: [id])
+  device CheckinDevice? @relation(fields: [device_id], references: [id])
+  staff  User?          @relation(fields: [staff_id], references: [id])
+
+  @@index([ticket_id])
+  @@index([device_id, scanned_at])
+  @@map("checkin_events")
+}
+
+model ArtistDocument {
+  id            String           @id @default(uuid()) @db.Uuid
+  concert_id    String           @db.Uuid
+  uploaded_by   String           @db.Uuid
+  file_url      String
+  raw_text      String?
+  status        ProcessingStatus @default(UPLOADED)
+  error_message String?
+  created_at    DateTime         @default(now()) @db.Timestamptz
+  updated_at    DateTime         @default(now()) @updatedAt @db.Timestamptz
+
+  concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [uploaded_by], references: [id])
+
+  @@map("artist_documents")
+}
+
+model GuestImportBatch {
+  id            String           @id @default(uuid()) @db.Uuid
+  concert_id    String           @db.Uuid
+  uploaded_by   String           @db.Uuid
+  file_name     String
+  status        ProcessingStatus @default(UPLOADED)
+  total_rows    Int              @default(0)
+  success_rows  Int              @default(0)
+  failed_rows   Int              @default(0)
+  error_log_url String?
+  created_at    DateTime         @default(now()) @db.Timestamptz
+  finished_at   DateTime?        @db.Timestamptz
+
+  concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [uploaded_by], references: [id])
+
+  vip_guests VipGuest[]
+
+  @@map("guest_import_batches")
+}
+
+model VipGuest {
+  id              String      @id @default(uuid()) @db.Uuid
+  concert_id      String      @db.Uuid
+  import_batch_id String?     @db.Uuid
+  email           String      @db.VarChar(255)
+  phone           String
+  full_name       String
+  guest_code      String
+  status          GuestStatus @default(IMPORTED)
+  ticket_id       String?     @db.Uuid
+  created_at      DateTime    @default(now()) @db.Timestamptz
+  updated_at      DateTime    @default(now()) @updatedAt @db.Timestamptz
+
+  concert Concert           @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+  batch   GuestImportBatch? @relation(fields: [import_batch_id], references: [id])
+  ticket  Ticket?           @relation(fields: [ticket_id], references: [id])
+
+  @@unique([concert_id, guest_code])
+  @@unique([concert_id, email])
+  @@index([concert_id, status])
+  @@map("vip_guests")
+}
+
+model Notification {
+  id            String              @id @default(uuid()) @db.Uuid
+  user_id       String?             @db.Uuid
+  concert_id    String?             @db.Uuid
+  order_id      String?             @db.Uuid
+  channel       NotificationChannel
+  type          NotificationType
+  recipient     String
+  subject       String?
+  payload       Json                @default("{}")
+  status        NotificationStatus  @default(PENDING)
+  scheduled_at  DateTime            @default(now()) @db.Timestamptz
+  sent_at       DateTime?           @db.Timestamptz
+  failed_reason String?
+  created_at    DateTime            @default(now()) @db.Timestamptz
+  updated_at    DateTime            @default(now()) @updatedAt @db.Timestamptz
+
+  user    User?    @relation(fields: [user_id], references: [id])
+  concert Concert? @relation(fields: [concert_id], references: [id])
+  order   Order?   @relation(fields: [order_id], references: [id])
+
+  @@index([status, scheduled_at])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          BigInt         @id @default(autoincrement())
+  user_id     String?        @db.Uuid
+  action_code String         @db.VarChar(50)
+  status      AuditLogStatus
+  ip_address  String         @db.VarChar(45)
+  user_agent  String?
+  payload     Json           @default("{}")
+  created_at  DateTime       @default(now()) @db.Timestamptz
+
+  user User? @relation(fields: [user_id], references: [id])
+
+  @@index([user_id, action_code])
+  @@index([created_at(sort: Desc)])
+  @@index([ip_address, created_at])
+  @@map("audit_logs")
+}

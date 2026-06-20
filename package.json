@@ -1,0 +1,25 @@
+{
+  "name": "ticket_box",
+  "version": "1.0.0",
+  "description": "<p align=\"center\">\r   <a href=\"http://nestjs.com/\" target=\"blank\"><img src=\"https://nestjs.com/img/logo-small.svg\" width=\"120\" alt=\"Nest Logo\" /></a>\r </p>",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ItsCuz/Ticket_box.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ItsCuz/Ticket_box/issues"
+  },
+  "homepage": "https://github.com/ItsCuz/Ticket_box#readme",
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

@@ -54,7 +54,7 @@ services:
 
   api-gateway:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: ticketbox-api-gateway
     restart: unless-stopped

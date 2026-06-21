@@ -1,10 +1,30 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { Search, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export function CustomerHeader() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
+  const navLinks = [
+    { name: 'Concerts', href: '/concerts' },
+    { name: 'Festivals', href: '/festivals' },
+    { name: 'Sports', href: '/sports' },
+    { name: 'Theaters', href: '/theaters' },
+  ];
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#2A254D]/50 bg-[#0C0A20]/70 backdrop-blur-md">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">
@@ -18,30 +38,22 @@ export function CustomerHeader() {
 
         {/* Navigation Links */}
         <nav className="hidden md:flex items-center gap-6">
-          <Link
-            href="/concerts"
-            className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
-          >
-            Concerts
-          </Link>
-          <Link
-            href="/festivals"
-            className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
-          >
-            Festivals
-          </Link>
-          <Link
-            href="/sports"
-            className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
-          >
-            Sports
-          </Link>
-          <Link
-            href="/theaters"
-            className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
-          >
-            Theaters
-          </Link>
+          {navLinks.map((link) => {
+            const isActive = pathname?.startsWith(link.href);
+            return (
+              <Link
+                key={link.name}
+                href={link.href}
+                className={`text-sm transition-colors ${
+                  isActive
+                    ? 'text-primary font-bold'
+                    : 'font-medium text-[#A1A1AA] hover:text-white'
+                }`}
+              >
+                {link.name}
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Search Bar */}
@@ -51,7 +63,10 @@ export function CustomerHeader() {
             <Input
               type="text"
               placeholder="Tìm kiếm sự kiện, nghệ sĩ, địa điểm..."
-              className="h-9 w-full rounded-full bg-[#1C1836]/50 pl-10 pr-4 text-sm focus-visible:ring-1 focus-visible:ring-primary border-none"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearch}
+              className="h-9 w-full rounded-full bg-[#1C1836]/50 pl-10 pr-4 text-sm focus-visible:ring-1 focus-visible:ring-primary border-none text-white placeholder:text-[#A1A1AA]"
             />
           </div>
         </div>
@@ -67,12 +82,14 @@ export function CustomerHeader() {
             <Search className="h-5 w-5" />
           </Button>
 
-          <Button
-            variant="outline"
-            className="hidden sm:flex border-[#2A254D] text-white hover:bg-[#1C1836]"
-          >
-            Đăng ký
-          </Button>
+          <Link href="/customer/register" className="hidden sm:block">
+            <Button
+              variant="outline"
+              className="border-[#2A254D] text-white hover:bg-[#1C1836] bg-transparent"
+            >
+              Đăng ký
+            </Button>
+          </Link>
           <Link href="/customer/login">
             <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
               Đăng nhập

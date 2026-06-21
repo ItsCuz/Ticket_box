@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,8 +9,10 @@ import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
 import { axiosInstance } from '@/lib/axios';
 
-export default function CustomerLoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnUrl = searchParams.get('returnUrl') || '/customer';
   const setAuth = useAuthStore((state) => state.setAuth);
 
   const [email, setEmail] = useState('');
@@ -40,7 +42,7 @@ export default function CustomerLoginPage() {
       };
 
       setAuth(access_token, mappedUser);
-      router.push('/customer');
+      router.push(returnUrl);
     } catch (err) {
       const error = err as Error & {
         response?: { data?: { message?: string } };
@@ -75,7 +77,7 @@ export default function CustomerLoginPage() {
       document.cookie = 'refresh_token=dummy_refresh_token; path=/';
 
       setAuth(mockResponse.accessToken, mockResponse.user);
-      router.push('/customer');
+      router.push(returnUrl);
     } catch {
       setError('Đăng nhập Google thất bại.');
     } finally {
@@ -198,5 +200,19 @@ export default function CustomerLoginPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function CustomerLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-white">
+          Đang tải...
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

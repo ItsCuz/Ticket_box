@@ -34,7 +34,7 @@ const generateSeats = (zoneId: string = 'vip1'): Seat[] => {
         cy: 100 + rowIdx * 30,
         zone: config.zone,
         price: config.price,
-        status: Math.random() > 0.85 ? 'sold_out' : 'available', // Randomize sold out status for realism
+        status: (rowIdx * 20 + colIdx) % 7 === 0 ? 'sold_out' : 'available', // Deterministic generation to prevent SSR hydration errors
         row: rowLetter,
         number: `${colIdx + 1}`,
       });

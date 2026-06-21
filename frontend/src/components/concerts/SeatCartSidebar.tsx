@@ -199,6 +199,7 @@ export function SeatCartSidebar() {
           <Button
             className="w-full py-7 text-lg font-bold bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 border-none shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:shadow-[0_0_30px_rgba(236,72,153,0.5)] transition-all duration-300"
             disabled={totalTickets === 0}
+            onClick={() => router.push('/concerts/1/checkout')}
           >
             Proceed to Checkout
           </Button>

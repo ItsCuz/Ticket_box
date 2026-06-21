@@ -1,12 +1,18 @@
+'use client';
+
 import Image from 'next/image';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { CalendarDays, Clock, Ticket, AlertCircle } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth.store';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { LocationCard } from './LocationCard';
 
 export function ConcertDetailsSidebar() {
+  const router = useRouter();
+  const { isAuthenticated } = useAuthStore();
+
   // Simulating ticket status data
   const ticketStatus: 'AVAILABLE' | 'FAST_SELLING' | 'SOLD_OUT' = 'AVAILABLE';
 
@@ -198,14 +204,22 @@ export function ConcertDetailsSidebar() {
             </span>
           </Button>
         ) : (
-          <Link href="/concerts/1/zones" className="w-full block">
-            <Button className="w-full py-6 text-lg font-semibold group transition-all duration-300 hover:shadow-[0_0_20px_-5px_hsl(var(--primary))]">
-              <span className="flex items-center gap-2">
-                Select Tickets
-                <Ticket className="w-5 h-5 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:rotate-12" />
-              </span>
-            </Button>
-          </Link>
+          <Button
+            className="w-full py-6 text-lg font-semibold group transition-all duration-300 hover:shadow-[0_0_20px_-5px_hsl(var(--primary))]"
+            onClick={(e) => {
+              if (!isAuthenticated) {
+                e.preventDefault();
+                router.push('/customer/login?returnUrl=/concerts/1/zones');
+              } else {
+                router.push('/concerts/1/zones');
+              }
+            }}
+          >
+            <span className="flex items-center gap-2">
+              Select Tickets
+              <Ticket className="w-5 h-5 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:rotate-12" />
+            </span>
+          </Button>
         )}
       </div>
     </div>

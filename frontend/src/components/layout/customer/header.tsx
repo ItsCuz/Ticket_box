@@ -74,7 +74,7 @@ export function CustomerHeader() {
             Đăng ký
           </Button>
           <Link href="/customer/login">
-            <Button className="bg-primary text-white hover:bg-primary/90">
+            <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
               Đăng nhập
             </Button>
           </Link>

@@ -1,4 +1,5 @@
 import { CustomerModule } from './modules/customer/customer.module';
+import { UploadModule } from './modules/upload/upload.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { OrganizerModule } from './modules/organizer/organizer.module';
@@ -28,6 +29,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     OrganizerModule,
     CustomerModule,
     StaffModule,
+    UploadModule,
     ScheduleModule.forRoot(),
   ],
 })

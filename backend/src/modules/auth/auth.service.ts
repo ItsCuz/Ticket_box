@@ -50,13 +50,46 @@ export class AuthService {
   }
 
   // ── Registration ─────────────────────────────────────────────
-  async register(dto: RegisterDto): Promise<{ message: string }> {
-    // In production, this queries the DB — here we show the flow
+  async register(dto: RegisterDto, context: LoginContext): Promise<{ message: string }> {
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+
+    if (existingUser) {
+      throw new ConflictException({
+        code: 'EMAIL_ALREADY_EXISTS',
+        message: 'An account with this email already exists.',
+      });
+    }
+
+    const role = await this.prisma.role.findUnique({ where: { code: 'CUSTOMER' } });
+    if (!role) {
+      throw new HttpException('System configuration error: CUSTOMER role not found', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    // TODO: persist user with role AUDIENCE
-    // For now: throw conflict if email exists
+
+    const newUser = await this.prisma.user.create({
+      data: {
+        email: dto.email,
+        full_name: dto.full_name,
+        password_hash: passwordHash,
+        phone: dto.phone,
+        role_id: role.id,
+      },
+    });
+
+    this.auditService.publish({
+      action_code: AUDIT_ACTIONS.USER_REGISTERED,
+      status: 'SUCCESS',
+      user_id: newUser.id,
+      ip_address: context.ip,
+      user_agent: context.userAgent,
+      payload: { email: dto.email },
+    });
+
     this.logger.log(`User registered: ${dto.email}`);
-    return { message: 'Registration successful. Please verify your email.' };
+    return { message: 'Registration successful. Please login to continue.' };
   }
 
   // ── Standard Login ────────────────────────────────────────────
@@ -333,7 +366,7 @@ export class AuthService {
       throw new UnauthorizedException({ code: 'INVALID_GOOGLE_TOKEN', message: 'Invalid Google token.' });
     }
 
-    // Upsert user with AUDIENCE role
+    // Upsert user with CUSTOMER role
     const user = await this.upsertGoogleUser(payload.email, payload.name || '', payload.sub);
     const { accessToken, refreshToken } = await this.generateTokenPair(user);
 
@@ -565,8 +598,8 @@ export class AuthService {
     is_new: boolean;
     permissions?: Permission[];
   }> {
-    const role = await this.prisma.role.findUnique({ where: { code: 'AUDIENCE' } });
-    if (!role) throw new Error('Role AUDIENCE not found in DB');
+    const role = await this.prisma.role.findUnique({ where: { code: 'CUSTOMER' } });
+    if (!role) throw new Error('Role CUSTOMER not found in DB');
 
     let user = await this.prisma.user.findUnique({ where: { email } });
     let is_new = false;
@@ -589,6 +622,6 @@ export class AuthService {
       });
     }
 
-    return { id: user.id, email: user.email, role: 'AUDIENCE', is_new };
+    return { id: user.id, email: user.email, role: 'CUSTOMER', is_new };
   }
 }

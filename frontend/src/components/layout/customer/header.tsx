@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Search, Ticket } from 'lucide-react';
+import { Search, Ticket, UserCircle } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -11,6 +12,7 @@ export function CustomerHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const { isAuthenticated } = useAuthStore();
 
   const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && searchQuery.trim()) {
@@ -82,19 +84,33 @@ export function CustomerHeader() {
             <Search className="h-5 w-5" />
           </Button>
 
-          <Link href="/customer/register" className="hidden sm:block">
-            <Button
-              variant="outline"
-              className="border-[#2A254D] text-white hover:bg-[#1C1836] bg-transparent"
-            >
-              Đăng ký
-            </Button>
-          </Link>
-          <Link href="/customer/login">
-            <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
-              Đăng nhập
-            </Button>
-          </Link>
+          {isAuthenticated ? (
+            <Link href="/customer/profile">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-white hover:bg-[#1C1836]"
+              >
+                <UserCircle className="h-6 w-6" />
+              </Button>
+            </Link>
+          ) : (
+            <>
+              <Link href="/customer/register" className="hidden sm:block">
+                <Button
+                  variant="outline"
+                  className="border-[#2A254D] text-white hover:bg-[#1C1836] bg-transparent"
+                >
+                  Đăng ký
+                </Button>
+              </Link>
+              <Link href="/customer/login">
+                <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
+                  Đăng nhập
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>

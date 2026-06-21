@@ -27,8 +27,12 @@ export class AuthController {
   @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new audience account' })
-  async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  async register(@Body() dto: RegisterDto, @Req() req: Request) {
+    const context = {
+      ip: this.getIp(req),
+      userAgent: req.headers['user-agent'] || '',
+    };
+    return this.authService.register(dto, context);
   }
 
   @Public()

@@ -1,6 +1,6 @@
 export const ROLES = {
   GUEST: 'GUEST',
-  AUDIENCE: 'AUDIENCE',
+  CUSTOMER: 'CUSTOMER',
   ORGANIZER: 'ORGANIZER',
   STAFF: 'STAFF',
   ADMIN: 'ADMIN',
@@ -12,7 +12,7 @@ export type Role = (typeof ROLES)[keyof typeof ROLES];
 import { PERMISSIONS, Permission } from './permissions.constants';
 
 export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
-  [ROLES.AUDIENCE]: [
+  [ROLES.CUSTOMER]: [
     PERMISSIONS.EVENT_VIEW,
     PERMISSIONS.EVENT_DETAIL_VIEW,
     PERMISSIONS.CATEGORY_VIEW,

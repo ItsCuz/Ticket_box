@@ -14,7 +14,7 @@ async function seedRoles() {
 
     const rolesToSeed = [
       { code: ROLES.GUEST, name: 'Guest', description: 'Unauthenticated user', is_system: true },
-      { code: ROLES.AUDIENCE, name: 'Audience', description: 'Regular customer', is_system: true },
+      { code: ROLES.CUSTOMER, name: 'Customer', description: 'Regular customer', is_system: true },
       { code: ROLES.ORGANIZER, name: 'Organizer', description: 'Event organizer', is_system: true },
       { code: ROLES.STAFF, name: 'Staff', description: 'Event staff for check-in', is_system: true },
       { code: ROLES.ADMIN, name: 'Admin', description: 'System administrator', is_system: true },

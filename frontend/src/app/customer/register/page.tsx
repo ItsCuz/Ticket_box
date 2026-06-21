@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
+import { axiosInstance } from '@/lib/axios';
 
 export default function CustomerRegisterPage() {
   const router = useRouter();
@@ -32,28 +33,14 @@ export default function CustomerRegisterPage() {
     setIsLoading(true);
 
     try {
-      // TODO: Replace with the actual API endpoint when backend is ready
-      // const response = await axiosInstance.post('/auth/register', { fullName, email, password });
+      await axiosInstance.post('/auth/register', {
+        full_name: fullName,
+        email,
+        password,
+      });
 
-      // Simulating a successful registration for demonstration
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Simulated response
-      const mockResponse = {
-        accessToken: 'mock_jwt_token',
-        user: {
-          sub: '3',
-          email,
-          fullName,
-          roles: ['Customer'],
-          permissions: [],
-        },
-      };
-
-      document.cookie = 'refresh_token=dummy_refresh_token; path=/';
-
-      setAuth(mockResponse.accessToken, mockResponse.user);
-      router.push('/customer');
+      // Backend returns a success message, user needs to login
+      router.push('/customer/login');
     } catch (err) {
       const error = err as Error & {
         response?: { data?: { message?: string } };

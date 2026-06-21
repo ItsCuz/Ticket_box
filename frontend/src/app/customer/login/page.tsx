@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
+import { axiosInstance } from '@/lib/axios';
 
 export default function CustomerLoginPage() {
   const router = useRouter();
@@ -24,22 +25,21 @@ export default function CustomerLoginPage() {
     setIsLoading(true);
 
     try {
-      // TODO: Replace with the actual API endpoint when backend is ready
-      // const response = await axiosInstance.post('/auth/login', { email, password });
+      const response = await axiosInstance.post('/auth/login', {
+        email,
+        password,
+      });
 
-      // Simulating a successful login for demonstration
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const { access_token, user } = response.data.data;
 
-      // Simulated response
-      const mockResponse = {
-        accessToken: 'mock_jwt_token',
-        user: { sub: '1', email, roles: ['Customer'], permissions: [] },
+      const mappedUser = {
+        sub: user.id,
+        email: user.email,
+        roles: [user.role],
+        permissions: [],
       };
 
-      // For testing middleware locally without backend: Set a dummy cookie
-      document.cookie = 'refresh_token=dummy_refresh_token; path=/';
-
-      setAuth(mockResponse.accessToken, mockResponse.user);
+      setAuth(access_token, mappedUser);
       router.push('/customer');
     } catch (err) {
       const error = err as Error & {

@@ -23,6 +23,11 @@ export class RbacGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Skip guard for non-HTTP contexts (e.g., RabbitMQ, WebSockets)
+    if (context.getType() !== 'http') {
+      return true;
+    }
+
     const requiredPermissions = this.reflector.getAllAndOverride<Permission[]>(
       PERMISSIONS_KEY,
       [context.getHandler(), context.getClass()],

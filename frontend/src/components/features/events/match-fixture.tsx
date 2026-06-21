@@ -1,6 +1,7 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 export interface FixtureData {
@@ -68,13 +69,15 @@ export function MatchFixture({ fixture }: { fixture: FixtureData }) {
         <span className="text-xs text-[#A1A1AA] mb-1">
           Vé từ {fixture.minPrice.toLocaleString()}đ
         </span>
-        <Button
-          size="sm"
-          asChild
-          className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-white"
+        <Link
+          href={`/events/${fixture.id}`}
+          className={cn(
+            buttonVariants({ size: 'sm' }),
+            'w-full sm:w-auto bg-primary hover:bg-primary/90 text-white',
+          )}
         >
-          <Link href={`/events/${fixture.id}`}>Mua Vé</Link>
-        </Button>
+          Mua Vé
+        </Link>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/slider';
@@ -139,29 +139,27 @@ export function SearchFilters() {
       <div className="space-y-3">
         <Label className="text-white">Thời gian diễn ra</Label>
         <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              id="date"
-              variant={'outline'}
-              className={cn(
-                'w-full justify-start text-left font-normal bg-[#1A1633] border-[#2A254D] text-white hover:bg-[#2A254D] hover:text-white',
-                !date && 'text-muted-foreground',
-              )}
-            >
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {date?.from ? (
-                date.to ? (
-                  <>
-                    {format(date.from, 'dd/MM/yyyy', { locale: vi })} -{' '}
-                    {format(date.to, 'dd/MM/yyyy', { locale: vi })}
-                  </>
-                ) : (
-                  format(date.from, 'dd/MM/yyyy', { locale: vi })
-                )
+          <PopoverTrigger
+            id="date"
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'w-full justify-start text-left font-normal bg-[#1A1633] border-[#2A254D] text-white hover:bg-[#2A254D] hover:text-white',
+              !date && 'text-muted-foreground',
+            )}
+          >
+            <CalendarIcon className="mr-2 h-4 w-4" />
+            {date?.from ? (
+              date.to ? (
+                <>
+                  {format(date.from, 'dd/MM/yyyy', { locale: vi })} -{' '}
+                  {format(date.to, 'dd/MM/yyyy', { locale: vi })}
+                </>
               ) : (
-                <span className="text-[#A1A1AA]">Chọn khoảng thời gian</span>
-              )}
-            </Button>
+                format(date.from, 'dd/MM/yyyy', { locale: vi })
+              )
+            ) : (
+              <span className="text-[#A1A1AA]">Chọn khoảng thời gian</span>
+            )}
           </PopoverTrigger>
           <PopoverContent
             className="w-auto p-0 bg-[#1A1633] border-[#2A254D]"

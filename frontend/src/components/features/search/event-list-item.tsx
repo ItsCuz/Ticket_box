@@ -1,7 +1,8 @@
 import React from 'react';
 import { CalendarIcon, MapPinIcon, TicketIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 export interface EventData {
@@ -72,16 +73,20 @@ export function EventListItem({ event }: { event: EventData }) {
           </div>
         </div>
 
-        <div className="mt-4 md:mt-0 flex items-end justify-between">
-          <div className="flex flex-col">
-            <span className="text-xs text-[#A1A1AA]">Giá vé từ</span>
-            <span className="text-lg font-bold text-primary">
-              {event.minPrice.toLocaleString()} đ
-            </span>
-          </div>
-          <Button asChild>
-            <Link href={`/events/${event.id}`}>Mua vé ngay</Link>
-          </Button>
+        <div className="flex flex-col items-end justify-end w-full sm:w-1/4 border-t sm:border-t-0 sm:border-l border-[#2A254D] pt-4 sm:pt-0 pl-0 sm:pl-4 mt-4 sm:mt-0">
+          <span className="text-xs text-[#A1A1AA] mb-1">Giá từ</span>
+          <span className="text-lg font-bold text-primary mb-3">
+            {event.minPrice.toLocaleString()} đ
+          </span>
+          <Link
+            href={`/events/${event.id}`}
+            className={cn(
+              buttonVariants({ size: 'default' }),
+              'w-full sm:w-auto font-semibold shadow-lg shadow-primary/20',
+            )}
+          >
+            Mua Vé
+          </Link>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { CalendarDays, Clock, Ticket, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -7,7 +8,7 @@ import { LocationCard } from './LocationCard';
 
 export function ConcertDetailsSidebar() {
   // Simulating ticket status data
-  const ticketStatus: 'AVAILABLE' | 'FAST_SELLING' | 'SOLD_OUT' = 'SOLD_OUT';
+  const ticketStatus: 'AVAILABLE' | 'FAST_SELLING' | 'SOLD_OUT' = 'AVAILABLE';
 
   const artists = [
     {
@@ -197,12 +198,14 @@ export function ConcertDetailsSidebar() {
             </span>
           </Button>
         ) : (
-          <Button className="w-full py-6 text-lg font-semibold group transition-all duration-300 hover:shadow-[0_0_20px_-5px_hsl(var(--primary))]">
-            <span className="flex items-center gap-2">
-              Select Tickets
-              <Ticket className="w-5 h-5 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:rotate-12" />
-            </span>
-          </Button>
+          <Link href="/concerts/1/zones" className="w-full block">
+            <Button className="w-full py-6 text-lg font-semibold group transition-all duration-300 hover:shadow-[0_0_20px_-5px_hsl(var(--primary))]">
+              <span className="flex items-center gap-2">
+                Select Tickets
+                <Ticket className="w-5 h-5 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:rotate-12" />
+              </span>
+            </Button>
+          </Link>
         )}
       </div>
     </div>

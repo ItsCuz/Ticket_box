@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { EventCard } from '@/components/features/events/event-card';
 import { FeaturedCarousel } from '@/components/features/events/featured-carousel';
 import { EventData } from '@/components/features/search/event-list-item';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { getEvents } from '@/lib/api/events';
 
 const THEATER_CATEGORIES = [
   'Tất cả',
@@ -17,84 +18,28 @@ const THEATER_CATEGORIES = [
   'Xiếc & Nghệ thuật',
 ];
 
-const MOCK_THEATER_EVENTS: EventData[] = [
-  {
-    id: 't1',
-    title: 'Ngày Xửa Ngày Xưa 35: Cuộc Phiêu Lưu Của Thuyền Trưởng Sinbad',
-    date: '10/08/2026 20:00',
-    location: 'Sân khấu Idecaf, TP.HCM',
-    minPrice: 350000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1507676184212-d0330a151f84?q=80&w=800&auto=format&fit=crop',
-    status: 'Hết vé',
-    category: 'Kịch nói',
-  },
-  {
-    id: 't2',
-    title: 'Nhạc kịch Bóng Ma Trong Nhà Hát (The Phantom of the Opera)',
-    date: '15/09/2026 19:30',
-    location: 'Nhà hát Lớn Hà Nội',
-    minPrice: 1500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1514306191717-452ec28c7814?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'Nhạc kịch',
-  },
-  {
-    id: 't3',
-    title: 'Hài kịch: Chuyện Làng Khóc Cười',
-    date: '20/08/2026 20:00',
-    location: 'Sân khấu Thế Giới Trẻ, TP.HCM',
-    minPrice: 200000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Hài kịch',
-  },
-  {
-    id: 't4',
-    title: 'Vở Diễn À Ố Show',
-    date: '05/09/2026 18:00',
-    location: 'Nhà hát Thành Phố, TP.HCM',
-    minPrice: 700000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1511210459520-2580a65bb742?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Xiếc & Nghệ thuật',
-  },
-  {
-    id: 't5',
-    title: 'Cải lương Tuồng Cổ: Thái Hậu Dương Vân Nga',
-    date: '12/10/2026 20:00',
-    location: 'Rạp Trần Hữu Trang, TP.HCM',
-    minPrice: 300000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1563841930606-67e2bce48b78?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Cải lương / Tuồng',
-  },
-  {
-    id: 't6',
-    title: 'Kịch Tình Cảm: Họa Mi Hót Trong Mưa',
-    date: '25/08/2026 20:00',
-    location: 'Sân khấu Hoàng Thái Thanh, TP.HCM',
-    minPrice: 250000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1507676184212-d0330a151f84?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Kịch nói',
-  },
-];
-
 export default function TheatersPage() {
-  const [activeCategory, setActiveCategory] = useState('Tất cả');
+  const [activeCategory, setActiveCategory] = React.useState('Tất cả');
+  const [events, setEvents] = React.useState<EventData[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
-  const filteredEvents =
-    activeCategory === 'Tất cả'
-      ? MOCK_THEATER_EVENTS
-      : MOCK_THEATER_EVENTS.filter((e) => e.category === activeCategory);
+  React.useEffect(() => {
+    const loadEvents = async () => {
+      try {
+        const response = await getEvents({ category: 'THEATER' });
+        setEvents(response.data);
+      } catch (err) {
+        console.error('Failed to load theater events', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadEvents();
+  }, []);
 
-  const trendingEvents = MOCK_THEATER_EVENTS.slice(0, 5);
+  const filteredEvents = events;
+
+  const trendingEvents = events.slice(0, 5);
 
   return (
     <div className="bg-[#0A0505] min-h-screen pb-20 font-sans">
@@ -117,6 +62,7 @@ export default function TheatersPage() {
       <section className="relative h-[75vh] min-h-[600px] w-full bg-[#050202] overflow-hidden flex flex-col items-center justify-center pt-16">
         {/* Background & Spotlight */}
         <div className="absolute inset-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="https://images.unsplash.com/photo-1514306191717-452ec28c7814?q=80&w=1600&auto=format&fit=crop"
             alt="Theater Hero"
@@ -217,7 +163,15 @@ export default function TheatersPage() {
         </div>
 
         {/* Grid */}
-        {filteredEvents.length > 0 ? (
+        {loading ? (
+          <div className="py-32 text-center border border-[#D4AF37]/20 bg-[#0A0505]/50 relative overflow-hidden">
+            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10" />
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#D4AF37] mx-auto mb-4 relative z-10"></div>
+            <p className="text-[#A1A1AA] relative z-10 font-light">
+              Đang tải sự kiện...
+            </p>
+          </div>
+        ) : filteredEvents.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
             {filteredEvents.map((event) => (
               <div key={event.id} className="h-full">
@@ -232,7 +186,7 @@ export default function TheatersPage() {
               Màn nhung chưa mở
             </h3>
             <p className="text-[#A1A1AA] relative z-10 font-light">
-              Chưa có tác phẩm nào thuộc thể loại này trong thời gian tới.
+              Hiện chưa có tác phẩm nào thuộc thể loại này trên hệ thống.
             </p>
           </div>
         )}

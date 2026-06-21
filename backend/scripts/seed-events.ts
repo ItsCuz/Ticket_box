@@ -61,6 +61,7 @@ async function seedEvents() {
         seat_map_url: 'https://upload.wikimedia.org/wikipedia/commons/d/df/Sample_SVG_Seat_Map.svg',
         venue_name: 'Sân vận động Mỹ Đình',
         venue_address: 'Đường Lê Đức Thọ, Nam Từ Liêm, Hà Nội',
+        city_code: 'hn',
         google_map_url: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3724.304882944535!2d105.76391939999999!3d21.020483499999994!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31345574d20b8f67%3A0xb34019170665308c!2zU8OibiB24bqtbiDEkeG7mW5nIFF14buRYyBnaWEgTeG7uSDEkMOsbmg!5e0!3m2!1svi!2s!4v1782056154944!5m2!1svi!2s",
         starts_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days later
         ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000 + 4 * 60 * 60 * 1000), // + 4 hours
@@ -83,6 +84,7 @@ async function seedEvents() {
         seat_map_url: 'https://upload.wikimedia.org/wikipedia/commons/d/df/Sample_SVG_Seat_Map.svg',
         venue_name: 'Sân vận động Hàng Đẫy',
         venue_address: 'Trịnh Hoài Đức, Đống Đa, Hà Nội',
+        city_code: 'hn',
         google_map_url: null,
         starts_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), // 10 days later
         ends_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000),
@@ -104,6 +106,7 @@ async function seedEvents() {
         seat_map_url: 'https://upload.wikimedia.org/wikipedia/commons/d/df/Sample_SVG_Seat_Map.svg',
         venue_name: 'Nhà hát Bến Thành',
         venue_address: 'Mạc Đĩnh Chi, Quận 1, TP.HCM',
+        city_code: 'hcm',
         google_map_url: null,
         starts_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
         ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000 + 3 * 60 * 60 * 1000),
@@ -124,6 +127,7 @@ async function seedEvents() {
         seat_map_url: 'https://upload.wikimedia.org/wikipedia/commons/d/df/Sample_SVG_Seat_Map.svg',
         venue_name: 'Công viên Yên Sở',
         venue_address: 'Hoàng Mai, Hà Nội',
+        city_code: 'hn',
         google_map_url: null,
         starts_at: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
         ends_at: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000),
@@ -147,6 +151,7 @@ async function seedEvents() {
         const concert = await prisma.concert.create({
           data: {
             ...eventDataInput,
+            min_price: 0,
             organizer_id: organizer.id,
             status: 'PUBLISHED'
           }
@@ -217,6 +222,13 @@ async function seedEvents() {
           }))
         });
         console.log(`Created ${ticketData.length} ticket types for ${concert.title}`);
+
+        // Update min_price for concert
+        const minPrice = Math.min(...ticketData.map(t => t.price));
+        await prisma.concert.update({
+          where: { id: concert.id },
+          data: { min_price: minPrice }
+        });
 
         // Generate Seats for SEATING ticket types
         const createdTicketTypes = await prisma.ticketType.findMany({

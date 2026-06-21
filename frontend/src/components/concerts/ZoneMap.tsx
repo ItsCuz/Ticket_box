@@ -1,54 +1,51 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ZoneDefinition } from '@/store/useSeatStore';
 import { StandingTicketModal } from './StandingTicketModal';
+import { getEventZones, ZoneData } from '@/lib/api/events';
 
-const ZONES: ZoneDefinition[] = [
-  // Standing Zones
-  {
-    id: 'fz1',
-    name: 'FAN ZONE 1',
-    type: 'STANDING',
-    price: 280,
-    color: '#d946ef',
-  }, // Mock price 280 for $280
-  {
-    id: 'fz2',
-    name: 'FAN ZONE 2',
-    type: 'STANDING',
-    price: 280,
-    color: '#d946ef',
-  },
-  { id: 'ga1', name: 'GA 1', type: 'STANDING', price: 150, color: '#eab308' },
-  { id: 'ga2', name: 'GA 2', type: 'STANDING', price: 150, color: '#eab308' },
-  // Seating Zones
-  { id: 'vip1', name: 'VIP 1', type: 'SEATED', price: 340, color: '#14b8a6' },
-  { id: 'vip2', name: 'VIP 2', type: 'SEATED', price: 340, color: '#14b8a6' },
-  { id: 'svip', name: 'SVIP', type: 'SEATED', price: 460, color: '#3b82f6' },
-  {
-    id: 'deluxe',
-    name: 'DELUXE',
-    type: 'SEATED',
-    price: 200,
-    color: '#f97316',
-  },
-];
-
-export function ZoneMap() {
+export function ZoneMap({ eventId }: { eventId: string }) {
   const router = useRouter();
+  const [zones, setZones] = useState<ZoneData[]>([]);
   const [selectedStandingZone, setSelectedStandingZone] =
     useState<ZoneDefinition | null>(null);
 
-  const handleZoneClick = (zoneId: string) => {
-    const zone = ZONES.find((z) => z.id === zoneId);
+  useEffect(() => {
+    if (eventId) {
+      getEventZones(eventId)
+        .then((data) => setZones(data))
+        .catch(console.error);
+    }
+  }, [eventId]);
+
+  // Mapping SVG ids to Database svg_refs
+  const getZoneBySvgRef = (svgRef: string) =>
+    zones.find((z) => z.svgRef === svgRef);
+
+  const handleZoneClick = (svgRef: string) => {
+    const zone = getZoneBySvgRef(svgRef);
     if (!zone) return;
 
     if (zone.type === 'STANDING') {
-      setSelectedStandingZone(zone);
+      setSelectedStandingZone({
+        id: zone.id,
+        name: zone.name,
+        type: 'STANDING',
+        price: zone.price,
+        color: zone.colorCode || '#d946ef',
+      });
     } else {
-      router.push(`/concerts/1/zones/${zone.id}`);
+      router.push(`/concerts/${eventId}/zones/${zone.id}`);
     }
   };
+
+  if (zones.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-full text-muted-foreground">
+        Loading Map...
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full w-full bg-[#121212] p-4 lg:p-8 rounded-xl border border-border/20">
@@ -95,7 +92,7 @@ export function ZoneMap() {
 
           {/* Fan Zones (Center) */}
           <g
-            onClick={() => handleZoneClick('fz1')}
+            onClick={() => handleZoneClick('zone_standing')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
             style={{ transformOrigin: '345px 180px' }}
           >
@@ -105,7 +102,7 @@ export function ZoneMap() {
               width="130"
               height="180"
               rx="12"
-              fill="#d946ef"
+              fill={getZoneBySvgRef('zone_standing')?.colorCode || '#d946ef'}
             />
             <text
               x="325"
@@ -130,7 +127,7 @@ export function ZoneMap() {
           </g>
 
           <g
-            onClick={() => handleZoneClick('fz2')}
+            onClick={() => handleZoneClick('zone_standing')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
           >
             <rect
@@ -139,7 +136,7 @@ export function ZoneMap() {
               width="130"
               height="180"
               rx="12"
-              fill="#d946ef"
+              fill={getZoneBySvgRef('zone_standing')?.colorCode || '#d946ef'}
             />
             <text
               x="475"
@@ -165,7 +162,7 @@ export function ZoneMap() {
 
           {/* GA Zones (Flanking Fan Zones) */}
           <g
-            onClick={() => handleZoneClick('ga1')}
+            onClick={() => handleZoneClick('zone_ga')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
           >
             <rect
@@ -174,7 +171,7 @@ export function ZoneMap() {
               width="130"
               height="180"
               rx="12"
-              fill="#eab308"
+              fill={getZoneBySvgRef('zone_ga')?.colorCode || '#eab308'}
             />
             <text
               x="175"
@@ -199,7 +196,7 @@ export function ZoneMap() {
           </g>
 
           <g
-            onClick={() => handleZoneClick('ga2')}
+            onClick={() => handleZoneClick('zone_ga')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
           >
             <rect
@@ -208,7 +205,7 @@ export function ZoneMap() {
               width="130"
               height="180"
               rx="12"
-              fill="#eab308"
+              fill={getZoneBySvgRef('zone_ga')?.colorCode || '#eab308'}
             />
             <text
               x="625"
@@ -234,7 +231,7 @@ export function ZoneMap() {
 
           {/* SVIP (Below Fan Zones) */}
           <g
-            onClick={() => handleZoneClick('svip')}
+            onClick={() => handleZoneClick('zone_vvip')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
           >
             <rect
@@ -243,7 +240,7 @@ export function ZoneMap() {
               width="280"
               height="80"
               rx="12"
-              fill="#3b82f6"
+              fill={getZoneBySvgRef('zone_vvip')?.colorCode || '#3b82f6'}
             />
             <text
               x="400"
@@ -269,12 +266,12 @@ export function ZoneMap() {
 
           {/* VIP (Outer Arcs/Blocks) */}
           <g
-            onClick={() => handleZoneClick('vip1')}
+            onClick={() => handleZoneClick('zone_vip')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
           >
             <path
               d="M 90 130 Q 30 250 90 400 L 150 380 Q 100 250 150 130 Z"
-              fill="#14b8a6"
+              fill={getZoneBySvgRef('zone_vip')?.colorCode || '#14b8a6'}
             />
             <text
               x="100"
@@ -290,12 +287,12 @@ export function ZoneMap() {
           </g>
 
           <g
-            onClick={() => handleZoneClick('vip2')}
+            onClick={() => handleZoneClick('zone_vip')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
           >
             <path
               d="M 710 130 Q 770 250 710 400 L 650 380 Q 700 250 650 130 Z"
-              fill="#14b8a6"
+              fill={getZoneBySvgRef('zone_vip')?.colorCode || '#14b8a6'}
             />
             <text
               x="700"
@@ -312,12 +309,12 @@ export function ZoneMap() {
 
           {/* Deluxe (Bottom Outer) */}
           <g
-            onClick={() => handleZoneClick('deluxe')}
+            onClick={() => handleZoneClick('zone_early')}
             className="cursor-pointer hover:opacity-80 transition-opacity"
           >
             <path
               d="M 180 430 Q 400 550 620 430 L 590 380 Q 400 480 210 380 Z"
-              fill="#f97316"
+              fill={getZoneBySvgRef('zone_early')?.colorCode || '#f97316'}
             />
             <text
               x="400"

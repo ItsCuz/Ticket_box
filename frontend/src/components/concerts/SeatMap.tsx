@@ -1,54 +1,69 @@
-import { useState, useMemo } from 'react';
-import { useSeatStore, Seat, Zone } from '@/store/useSeatStore';
+import { useState, useEffect } from 'react';
+import { useSeatStore, Seat } from '@/store/useSeatStore';
 import { ZoomIn, ZoomOut, Maximize } from 'lucide-react';
+import { getZoneSeats, getEventZones, ZoneData } from '@/lib/api/events';
 
-const ZONE_COLORS: Record<Zone, string> = {
-  SVIP: '#f472b6', // pink-400
-  VIP: '#a78bfa', // purple-400
-  GA: '#60a5fa', // blue-400
-  CAT: '#9ca3af', // gray-400
-  SOLD_OUT: '#374151', // gray-700
+const ZONE_COLORS: Record<string, string> = {
+  SVIP: '#3b82f6',
+  VIP: '#14b8a6',
+  GA: '#eab308',
+  DELUXE: '#f97316',
+  VVIP: '#FF0000',
+  SOLD_OUT: '#374151',
+  DEFAULT: '#9ca3af',
 };
 
-const ZONE_CONFIG: Record<string, { zone: Zone; price: number }> = {
-  svip: { zone: 'SVIP', price: 460 },
-  vip1: { zone: 'VIP', price: 340 },
-  vip2: { zone: 'VIP', price: 340 },
-  deluxe: { zone: 'CAT', price: 200 },
-};
-
-const generateSeats = (zoneId: string = 'vip1'): Seat[] => {
-  const seats: Seat[] = [];
-  const config = ZONE_CONFIG[zoneId.toLowerCase()] || {
-    zone: 'VIP',
-    price: 250,
-  };
-  let idCounter = 1;
-
-  for (let rowIdx = 0; rowIdx < 12; rowIdx++) {
-    const rowLetter = String.fromCharCode(65 + rowIdx); // A, B, C...
-    for (let colIdx = 0; colIdx < 20; colIdx++) {
-      seats.push({
-        id: `${zoneId}-${idCounter++}`,
-        cx: 115 + colIdx * 30,
-        cy: 100 + rowIdx * 30,
-        zone: config.zone,
-        price: config.price,
-        status: (rowIdx * 20 + colIdx) % 7 === 0 ? 'sold_out' : 'available', // Deterministic generation to prevent SSR hydration errors
-        row: rowLetter,
-        number: `${colIdx + 1}`,
-      });
-    }
-  }
-  return seats;
-};
-
-export function SeatMap({ zoneId }: { zoneId?: string }) {
+export function SeatMap({
+  eventId,
+  zoneId,
+}: {
+  eventId: string;
+  zoneId: string;
+}) {
   const { selectedSeats, toggleSeat } = useSeatStore();
   const [zoom, setZoom] = useState(1);
+  const [seats, setSeats] = useState<Seat[]>([]);
+  const [zoneInfo, setZoneInfo] = useState<ZoneData | null>(null);
 
-  // Memoize so random generation doesn't trigger on every timer tick
-  const currentSeats = useMemo(() => generateSeats(zoneId), [zoneId]);
+  useEffect(() => {
+    if (eventId && zoneId) {
+      Promise.all([getEventZones(eventId), getZoneSeats(eventId, zoneId)])
+        .then(([zones, seatsData]) => {
+          const zone = zones.find((z) => z.id === zoneId) || null;
+          setZoneInfo(zone);
+
+          const mappedSeats = seatsData.map((dbSeat) => {
+            // Parse row and col from seatCode (e.g. A1, B12)
+            const rowStr = dbSeat.seatCode.charAt(0);
+            const colStr = dbSeat.seatCode.substring(1);
+            const rowIdx = rowStr.charCodeAt(0) - 65;
+            const colIdx = parseInt(colStr, 10) - 1;
+
+            return {
+              id: dbSeat.id,
+              zoneId: dbSeat.zoneId,
+              cx: 115 + colIdx * 30,
+              cy: 100 + rowIdx * 30,
+              price: zone ? zone.price : 0,
+              status:
+                dbSeat.status.toLowerCase() === 'sold'
+                  ? 'sold_out'
+                  : 'available',
+              row: rowStr,
+              number: colStr,
+              zone: zone ? zone.code : 'DEFAULT',
+            } as Seat;
+          });
+
+          setSeats(mappedSeats);
+          setLoading(false);
+        })
+        .catch((err) => {
+          console.error(err);
+          setLoading(false);
+        });
+    }
+  }, [eventId, zoneId]);
 
   const handleZoomIn = () => setZoom((z) => Math.min(2.5, z + 0.2));
   const handleZoomOut = () => setZoom((z) => Math.max(0.5, z - 0.2));
@@ -61,9 +76,7 @@ export function SeatMap({ zoneId }: { zoneId?: string }) {
       <div className="flex justify-between items-start mb-6 shrink-0">
         <div>
           <h2 className="text-2xl font-bold text-foreground">
-            {zoneId
-              ? `Seat Matrix: ${zoneId.toUpperCase()}`
-              : 'Anh Trai Say Hi: The Grand Finale'}
+            {zoneInfo ? `Seat Matrix: ${zoneInfo.name}` : 'Loading Map...'}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
             My Dinh Stadium • Oct 24, 2024
@@ -108,7 +121,7 @@ export function SeatMap({ zoneId }: { zoneId?: string }) {
               transformOrigin: 'center center',
             }}
           >
-            {currentSeats.map((seat) => {
+            {seats.map((seat) => {
               const isSelected = selectedSeats.some((s) => s.id === seat.id);
               const isSoldOut = seat.status === 'sold_out';
 
@@ -119,7 +132,11 @@ export function SeatMap({ zoneId }: { zoneId?: string }) {
                   cy={seat.cy}
                   r="8"
                   fill={
-                    isSoldOut ? ZONE_COLORS['SOLD_OUT'] : ZONE_COLORS[seat.zone]
+                    isSoldOut
+                      ? ZONE_COLORS['SOLD_OUT']
+                      : zoneInfo?.colorCode ||
+                        ZONE_COLORS[seat.zone] ||
+                        ZONE_COLORS['DEFAULT']
                   }
                   stroke={isSelected ? '#ffffff' : 'transparent'}
                   strokeWidth={isSelected ? '3' : '0'}
@@ -135,33 +152,19 @@ export function SeatMap({ zoneId }: { zoneId?: string }) {
 
       {/* Legend */}
       <div className="mt-6 flex flex-wrap items-center justify-center gap-6 bg-[#1a1a1a] p-4 rounded-xl border border-border/10">
-        <div className="flex items-center gap-2">
-          <div
-            className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: ZONE_COLORS['SVIP'] }}
-          />
-          <span className="text-xs font-semibold text-muted-foreground">
-            SVIP • $450
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div
-            className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: ZONE_COLORS['VIP'] }}
-          />
-          <span className="text-xs font-semibold text-muted-foreground">
-            VIP • $250
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div
-            className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: ZONE_COLORS['GA'] }}
-          />
-          <span className="text-xs font-semibold text-muted-foreground">
-            GA • $120
-          </span>
-        </div>
+        {zoneInfo && (
+          <div className="flex items-center gap-2">
+            <div
+              className="w-3 h-3 rounded-full"
+              style={{
+                backgroundColor: zoneInfo.colorCode || ZONE_COLORS['DEFAULT'],
+              }}
+            />
+            <span className="text-xs font-semibold text-muted-foreground">
+              {zoneInfo.name} • {zoneInfo.price.toLocaleString('vi-VN')}đ
+            </span>
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <div
             className="w-3 h-3 rounded-full"

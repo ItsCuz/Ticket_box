@@ -2,20 +2,122 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../core/database/prisma.service';
 import { EventCategory, ConcertStatus } from '@prisma/client';
 
+export interface GetEventsQuery {
+  q?: string;
+  category?: string | string[];
+  location?: string;
+  status?: string | string[];
+  minPrice?: string;
+  maxPrice?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  sort?: string;
+  limit: number;
+  page: number;
+}
+
 @Injectable()
 export class EventsService {
   constructor(private prisma: PrismaService) {}
 
-  async getEvents(category?: string, limit: number = 10, page: number = 1) {
+  async getEvents(query: GetEventsQuery) {
+    const { limit = 10, page = 1, q, category, location, status, minPrice, maxPrice, dateFrom, dateTo, sort } = query;
     const skip = (page - 1) * limit;
 
     const whereClause: any = {
       status: ConcertStatus.PUBLISHED,
     };
 
-    if (category && Object.values(EventCategory).includes(category as EventCategory)) {
-      whereClause.category = category;
+    if (q) {
+      whereClause.OR = [
+        { title: { contains: q, mode: 'insensitive' } },
+        { artist_name: { contains: q, mode: 'insensitive' } }
+      ];
     }
+
+    if (location && location !== 'all') {
+      whereClause.city_code = location;
+    }
+
+    if (category) {
+      const categories = Array.isArray(category) ? category : [category];
+      const categoryMap: any = {
+        'Âm nhạc': EventCategory.CONCERT,
+        'Thể thao': EventCategory.SPORTS,
+        'Sân khấu': EventCategory.THEATER,
+        'Hội thảo': EventCategory.FESTIVAL,
+        'Khóa học': EventCategory.FESTIVAL,
+        'Triển lãm': EventCategory.FESTIVAL
+      };
+      
+      const enumCategories = categories.map(c => {
+        // If it's already an enum value, use it directly
+        if (Object.values(EventCategory).includes(c as EventCategory)) {
+          return c as EventCategory;
+        }
+        // Otherwise, try to map from Vietnamese name
+        return categoryMap[c];
+      }).filter(Boolean);
+      
+      if (enumCategories.length > 0) {
+        whereClause.category = { in: enumCategories };
+      }
+    }
+
+    if (minPrice || maxPrice) {
+      whereClause.min_price = {};
+      if (minPrice) whereClause.min_price.gte = Number(minPrice);
+      if (maxPrice) whereClause.min_price.lte = Number(maxPrice);
+    }
+
+    if (dateFrom || dateTo) {
+      whereClause.starts_at = {};
+      if (dateFrom) whereClause.starts_at.gte = new Date(dateFrom);
+      if (dateTo) whereClause.starts_at.lte = new Date(dateTo);
+    }
+
+    const now = new Date();
+    if (status) {
+      const statuses = Array.isArray(status) ? status : [status];
+      const statusConditions = [];
+      if (statuses.includes('Sắp mở bán')) {
+        statusConditions.push({ sales_starts_at: { gt: now } });
+      }
+      if (statuses.includes('Đang mở bán')) {
+        statusConditions.push({ 
+          sales_starts_at: { lte: now },
+          sales_ends_at: { gt: now }
+        });
+      }
+      if (statusConditions.length > 0) {
+        if (whereClause.OR) {
+          whereClause.AND = [{ OR: statusConditions }];
+        } else {
+          whereClause.OR = statusConditions;
+        }
+      }
+    }
+
+    let orderByClause: any = { starts_at: 'asc' };
+    switch (sort) {
+      case 'newest':
+        orderByClause = { created_at: 'desc' };
+        break;
+      case 'upcoming':
+        orderByClause = { starts_at: 'asc' };
+        break;
+      case 'price-asc':
+        orderByClause = { min_price: 'asc' };
+        break;
+      case 'price-desc':
+        orderByClause = { min_price: 'desc' };
+        break;
+      case 'trending':
+        orderByClause = { starts_at: 'asc' }; // Optional: we can sort by views or sales_quantity if we had it
+        break;
+    }
+
+    const total = await this.prisma.concert.count({ where: whereClause });
 
     const events = await this.prisma.concert.findMany({
       where: whereClause,
@@ -28,13 +130,11 @@ export class EventsService {
           },
         },
       },
-      orderBy: {
-        starts_at: 'asc',
-      },
+      orderBy: orderByClause,
     });
 
     // Format to match frontend EventData interface
-    return events.map((event: any) => {
+    const formattedEvents = events.map((event: any) => {
       // Find minimum price
       const prices = event.ticket_types.map((t: any) => Number(t.price));
       const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
@@ -56,12 +156,22 @@ export class EventsService {
         title: event.title,
         date: dateStr,
         location: event.venue_name,
-        minPrice: minPrice,
+        minPrice: event.min_price ? Number(event.min_price) : minPrice,
         imageUrl: event.thumbnail_url || event.cover_image_url || '',
         status: statusStr,
         category: event.category,
       };
     });
+
+    return {
+      data: formattedEvents,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      }
+    };
   }
 
   async getTrendingConcert() {

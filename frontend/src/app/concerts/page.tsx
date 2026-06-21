@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { EventCard } from '@/components/features/events/event-card';
 import { FeaturedCarousel } from '@/components/features/events/featured-carousel';
 import { EventData } from '@/components/features/search/event-list-item';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { getEvents } from '@/lib/api/events';
 
 const GENRES = [
   'Tất cả',
@@ -18,85 +19,30 @@ const GENRES = [
   'Acoustic',
 ];
 
-const MOCK_CONCERTS: EventData[] = [
-  {
-    id: 'c1',
-    title: 'The Eras Tour - Taylor Swift Experience',
-    date: '15/08/2026 19:00',
-    location: 'Sân vận động Mỹ Đình, Hà Nội',
-    minPrice: 1500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1540039155732-6761b54f6c4d?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Pop',
-  },
-  {
-    id: 'c2',
-    title: 'Rock Xuyên Việt 2026',
-    date: '20/09/2026 18:00',
-    location: 'Sân vận động Hoa Lư, TP.HCM',
-    minPrice: 500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Rock',
-  },
-  {
-    id: 'c3',
-    title: 'Đêm Nhạc Acoustic: Chuyện Của Mùa Đông',
-    date: '05/11/2026 20:00',
-    location: 'Nhà hát lớn, Hà Nội',
-    minPrice: 800000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1485145782098-4f5fd605a66b?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'Acoustic',
-  },
-  {
-    id: 'c4',
-    title: 'Ravolution Music Festival - EDM Nite',
-    date: '31/12/2026 16:00',
-    location: 'Khu công nghệ cao, TP.HCM',
-    minPrice: 1200000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1470229722913-7c090be5f56b?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'EDM',
-  },
-  {
-    id: 'c5',
-    title: 'Indie Show: Những Kẻ Mộng Mơ',
-    date: '12/10/2026 19:30',
-    location: 'Cung Văn hóa Hữu nghị Việt Xô',
-    minPrice: 350000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Indie',
-  },
-  {
-    id: 'c6',
-    title: 'Rap Việt All-Star Concert 2026',
-    date: '25/07/2026 20:00',
-    location: 'SECC, Quận 7, TP.HCM',
-    minPrice: 900000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1493225457124-a1a2a44bb447?q=80&w=800&auto=format&fit=crop',
-    status: 'Hết vé',
-    category: 'Rap/Hip-hop',
-  },
-];
-
 export default function ConcertsPage() {
-  const [activeGenre, setActiveGenre] = useState('Tất cả');
+  const [activeGenre, setActiveGenre] = React.useState('Tất cả');
+  const [concerts, setConcerts] = React.useState<EventData[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
-  const filteredConcerts =
-    activeGenre === 'Tất cả'
-      ? MOCK_CONCERTS
-      : MOCK_CONCERTS.filter((c) => c.category === activeGenre);
+  React.useEffect(() => {
+    const loadEvents = async () => {
+      try {
+        const response = await getEvents({ category: 'CONCERT' });
+        setConcerts(response.data);
+      } catch (err) {
+        console.error('Failed to load concerts', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadEvents();
+  }, []);
+
+  // Tạm thời bỏ qua filter theo genre vì backend chưa hỗ trợ trường genre
+  const filteredConcerts = concerts;
 
   // Trending (random subset for demo)
-  const trendingConcerts = MOCK_CONCERTS.slice(0, 5); // Take 5 for carousel
+  const trendingConcerts = concerts.slice(0, 5); // Take 5 for carousel
 
   return (
     <div className="bg-background min-h-screen pb-20">
@@ -194,7 +140,12 @@ export default function ConcertsPage() {
         </div>
 
         {/* Grid */}
-        {filteredConcerts.length > 0 ? (
+        {loading ? (
+          <div className="py-20 text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-[#A1A1AA]">Đang tải sự kiện...</p>
+          </div>
+        ) : filteredConcerts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredConcerts.map((event) => (
               <div key={event.id} className="h-full">
@@ -208,7 +159,7 @@ export default function ConcertsPage() {
               Không tìm thấy sự kiện nào
             </h3>
             <p className="text-[#A1A1AA]">
-              Thử chọn một thể loại âm nhạc khác nhé!
+              Hiện chưa có sự kiện âm nhạc nào trên hệ thống!
             </p>
           </div>
         )}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -29,6 +29,7 @@ export function MatchFixture({ fixture }: { fixture: FixtureData }) {
       <div className="flex items-center justify-center flex-1 w-full gap-4 sm:gap-8">
         <div className="flex flex-col items-center flex-1">
           <div className="w-12 h-12 rounded-full bg-white p-1 mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={fixture.teamA.logo}
               alt={fixture.teamA.name}
@@ -53,6 +54,7 @@ export function MatchFixture({ fixture }: { fixture: FixtureData }) {
 
         <div className="flex flex-col items-center flex-1">
           <div className="w-12 h-12 rounded-full bg-white p-1 mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={fixture.teamB.logo}
               alt={fixture.teamB.name}

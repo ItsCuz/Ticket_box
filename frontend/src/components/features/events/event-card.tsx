@@ -18,8 +18,25 @@ export function EventCard({ event }: { event: EventData }) {
     }
   };
 
+  const getEventPath = (category: string) => {
+    switch (category?.toUpperCase()) {
+      case 'CONCERT':
+        return '/concerts';
+      case 'SPORTS':
+        return '/sports';
+      case 'THEATER':
+        return '/theaters';
+      case 'FESTIVAL':
+        return '/festivals';
+      default:
+        return '/concerts'; // Fallback
+    }
+  };
+
+  const href = `${getEventPath(event.category)}/${event.id}`;
+
   return (
-    <Link href={`/events/${event.id}`} className="block group h-full">
+    <Link href={href} className="block group h-full">
       <div className="flex flex-col h-full rounded-2xl bg-[#0C0A20]/80 overflow-hidden border border-[#2A254D] hover:border-primary/60 transition-all duration-300 hover:-translate-y-1 shadow-lg hover:shadow-primary/20">
         {/* Image Section */}
         <div className="relative h-56 w-full overflow-hidden">

@@ -1,16 +1,31 @@
 import React from 'react';
 import { TrendingUp, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EventDetailsData } from '@/lib/api/events';
+import Link from 'next/link';
 
-export function HeroBanner() {
+interface HeroBannerProps {
+  concert?: EventDetailsData;
+}
+
+export function HeroBanner({ concert }: HeroBannerProps) {
+  if (!concert) {
+    return (
+      <section className="relative w-full h-[85vh] min-h-[600px] flex items-center bg-black">
+        <div className="container mx-auto px-4 text-center">
+          <p className="text-white text-xl">Loading trending concert...</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="relative w-full h-[85vh] min-h-[600px] flex items-center">
       {/* Background Image */}
       <div
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage:
-            "url('https://images.unsplash.com/photo-1540039155732-6871683dfcc3?q=80&w=2940&auto=format&fit=crop')",
+          backgroundImage: `url('${concert.coverImageUrl || concert.imageUrl || 'https://images.unsplash.com/photo-1540039155732-6871683dfcc3?q=80&w=2940&auto=format&fit=crop'}')`,
         }}
       >
         {/* Overlays for dark mode blending */}
@@ -31,27 +46,32 @@ export function HeroBanner() {
           </div>
 
           {/* Title */}
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6">
-            Anh Trai Say Hi: <br />
-            The Grand Finale
+          <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6 drop-shadow-lg">
+            {concert.title}
           </h1>
 
           {/* Description */}
           <p className="text-lg md:text-xl text-[#A1A1AA] mb-10 leading-relaxed max-w-xl">
-            Witness the most explosive musical competition of the year live.
-            Join the top artists for a night of unforgettable performances and
-            spectacular visuals.
+            {concert.description ||
+              'Witness the most explosive musical event of the year live.'}
+            {concert.minPrice > 0 && (
+              <span className="block mt-2 text-white font-semibold">
+                Tickets from {concert.minPrice.toLocaleString('vi-VN')}đ
+              </span>
+            )}
           </p>
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center gap-4">
-            <Button
-              size="lg"
-              className="w-full sm:w-auto bg-[#D946EF] hover:bg-[#C026D3] text-white px-8 h-14 text-base font-semibold"
-            >
-              Buy Tickets
-              <Ticket className="ml-2 h-5 w-5" />
-            </Button>
+            <Link href={`/concerts/${concert.id}`} className="w-full sm:w-auto">
+              <Button
+                size="lg"
+                className="w-full bg-[#D946EF] hover:bg-[#C026D3] text-white px-8 h-14 text-base font-semibold"
+              >
+                Buy Tickets
+                <Ticket className="ml-2 h-5 w-5" />
+              </Button>
+            </Link>
             <Button
               size="lg"
               variant="outline"

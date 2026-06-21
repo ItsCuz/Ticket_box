@@ -1,61 +1,24 @@
 import React, { Suspense } from 'react';
 import { SearchFilters } from '@/components/features/search/search-filters';
 import { SearchSort } from '@/components/features/search/search-sort';
-import {
-  EventListItem,
-  EventData,
-} from '@/components/features/search/event-list-item';
+import { EventListItem } from '@/components/features/search/event-list-item';
 import { SearchPagination } from '@/components/features/search/search-pagination';
 
-// Mock data
-const mockEvents: EventData[] = [
-  {
-    id: '1',
-    title: 'The Eras Tour - Taylor Swift Experience',
-    date: '15/08/2026 19:00',
-    location: 'Sân vận động Mỹ Đình, Hà Nội',
-    minPrice: 1500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1540039155732-6761b54f6c4d?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Âm nhạc',
-  },
-  {
-    id: '2',
-    title: 'Hội thảo Công nghệ Tech Summit 2026',
-    date: '20/09/2026 08:00',
-    location: 'SECC, Quận 7, TP.HCM',
-    minPrice: 500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'Hội thảo',
-  },
-  {
-    id: '3',
-    title: 'Kịch nói: Tiếng Chuông Cảnh Tỉnh',
-    date: '05/07/2026 20:00',
-    location: 'Nhà hát kịch Idecaf, TP.HCM',
-    minPrice: 250000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1507676184212-d0c30a377bb5?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Sân khấu',
-  },
-  {
-    id: '4',
-    title: 'Giải bóng đá tứ hùng quốc tế',
-    date: '10/10/2026 18:00',
-    location: 'Sân vận động Thống Nhất, TP.HCM',
-    minPrice: 100000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1518605368461-1ee7e551fb2e?q=80&w=800&auto=format&fit=crop',
-    status: 'Hết vé',
-    category: 'Thể thao',
-  },
-];
+import { getEvents } from '@/lib/api/events';
 
-export default function SearchPage() {
+interface SearchPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  // Extract query parameters correctly, awaiting searchParams if necessary in newer Next.js versions
+  const params = await searchParams; // Next.js 15+ sometimes requires awaiting searchParams, we do it safely here.
+
+  const eventsResponse = await getEvents(
+    params as Record<string, string | string[] | undefined>,
+  );
+  const events = eventsResponse.data || [];
+  const totalPages = eventsResponse.meta?.totalPages || 1;
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-8">
@@ -83,7 +46,7 @@ export default function SearchPage() {
             <h2 className="text-lg font-medium text-white">
               Tìm thấy{' '}
               <span className="font-bold text-primary">
-                {mockEvents.length}
+                {eventsResponse.meta?.total || 0}
               </span>{' '}
               sự kiện
             </h2>
@@ -98,17 +61,24 @@ export default function SearchPage() {
 
           {/* Event List */}
           <div className="space-y-4">
-            {mockEvents.map((event) => (
-              <EventListItem key={event.id} event={event} />
-            ))}
+            {events.length > 0 ? (
+              events.map((event) => (
+                <EventListItem key={event.id} event={event} />
+              ))
+            ) : (
+              <div className="text-center py-10 text-[#A1A1AA]">
+                Không tìm thấy sự kiện nào phù hợp.
+              </div>
+            )}
           </div>
 
-          {/* Pagination */}
-          <Suspense
-            fallback={<div className="h-10 w-full animate-pulse"></div>}
-          >
-            <SearchPagination totalPages={5} />
-          </Suspense>
+          {totalPages > 1 && (
+            <Suspense
+              fallback={<div className="h-10 w-full animate-pulse"></div>}
+            >
+              <SearchPagination totalPages={totalPages} />
+            </Suspense>
+          )}
         </div>
       </div>
     </div>

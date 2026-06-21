@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { EventCard } from '@/components/features/events/event-card';
 import { FeaturedCarousel } from '@/components/features/events/featured-carousel';
@@ -9,8 +9,8 @@ import {
   FixtureData,
 } from '@/components/features/events/match-fixture';
 import { EventData } from '@/components/features/search/event-list-item';
-import Link from 'next/link';
-import { ChevronRight, Trophy } from 'lucide-react';
+import { Trophy, ChevronRight } from 'lucide-react';
+import { getEvents } from '@/lib/api/events';
 
 const SPORTS_CATEGORIES = [
   'Tất cả',
@@ -72,73 +72,28 @@ const MOCK_FIXTURES: FixtureData[] = [
   },
 ];
 
-const MOCK_SPORTS_EVENTS: EventData[] = [
-  {
-    id: 's1',
-    title: 'VnExpress Marathon Marvelous Nha Trang 2026',
-    date: '16/08/2026 03:00',
-    location: 'Quảng trường 2/4, Nha Trang',
-    minPrice: 990000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1552674605-152ff530cb5e?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Marathon',
-  },
-  {
-    id: 's2',
-    title: 'Giao hữu quốc tế: ĐTQG Việt Nam vs ĐTQG Hàn Quốc',
-    date: '12/10/2026 20:00',
-    location: 'Sân vận động Mỹ Đình, Hà Nội',
-    minPrice: 500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1518605368461-1ee7e551fb2e?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'Bóng đá',
-  },
-  {
-    id: 's3',
-    title: 'Giải Vô địch MMA LION Championship 2026',
-    date: '05/09/2026 18:00',
-    location: 'Nhà thi đấu Rạch Miễu, TP.HCM',
-    minPrice: 300000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1555597673-b21d5c935865?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Võ thuật',
-  },
-  {
-    id: 's4',
-    title: 'Chung kết Thế giới Liên Minh Huyền Thoại - Viewing Party',
-    date: '19/11/2026 15:00',
-    location: 'Nhà thi đấu Phú Thọ, TP.HCM',
-    minPrice: 250000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'eSports',
-  },
-  {
-    id: 's5',
-    title: 'Techcombank Ho Chi Minh City International Marathon',
-    date: '12/12/2026 04:00',
-    location: 'Thảo Điền, TP.HCM',
-    minPrice: 1200000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Marathon',
-  },
-];
-
 export default function SportsPage() {
-  const [activeCategory, setActiveCategory] = useState('Tất cả');
+  const [activeCategory, setActiveCategory] = React.useState('Tất cả');
+  const [events, setEvents] = React.useState<EventData[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
-  const filteredEvents =
-    activeCategory === 'Tất cả'
-      ? MOCK_SPORTS_EVENTS
-      : MOCK_SPORTS_EVENTS.filter((e) => e.category === activeCategory);
+  React.useEffect(() => {
+    const loadEvents = async () => {
+      try {
+        const response = await getEvents({ category: 'SPORTS' });
+        setEvents(response.data);
+      } catch (err) {
+        console.error('Failed to load sports events', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadEvents();
+  }, []);
 
-  const trendingEvents = MOCK_SPORTS_EVENTS.slice(0, 5);
+  const filteredEvents = events;
+
+  const trendingEvents = events.slice(0, 5);
 
   return (
     <div className="bg-[#080808] min-h-screen pb-20">
@@ -146,6 +101,7 @@ export default function SportsPage() {
       <section className="relative h-[60vh] min-h-[500px] w-full bg-[#121212] overflow-hidden flex">
         {/* Team A Side */}
         <div className="w-1/2 h-full relative overflow-hidden group">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="https://images.unsplash.com/photo-1518605368461-1ee7e551fb2e?q=80&w=1000&auto=format&fit=crop"
             alt="Team A"
@@ -273,7 +229,12 @@ export default function SportsPage() {
         </div>
 
         {/* Grid */}
-        {filteredEvents.length > 0 ? (
+        {loading ? (
+          <div className="py-24 text-center border border-dashed border-[#2A254D] bg-[#121212]">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-[#A1A1AA]">Đang tải sự kiện...</p>
+          </div>
+        ) : filteredEvents.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredEvents.map((event) => (
               <div key={event.id} className="h-full">
@@ -287,7 +248,7 @@ export default function SportsPage() {
               Không tìm thấy sự kiện
             </h3>
             <p className="text-[#A1A1AA]">
-              Hãy thử chọn một môn thể thao khác nhé!
+              Hiện chưa có sự kiện thể thao nào trên hệ thống!
             </p>
           </div>
         )}

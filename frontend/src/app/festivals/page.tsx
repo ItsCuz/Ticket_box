@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { EventCard } from '@/components/features/events/event-card';
 import { FeaturedCarousel } from '@/components/features/events/featured-carousel';
 import { EventData } from '@/components/features/search/event-list-item';
 import Link from 'next/link';
 import { ChevronRight, Sparkles, Map, Music, Tent } from 'lucide-react';
+import { getEvents } from '@/lib/api/events';
 
 const CATEGORIES = [
   'Tất cả',
@@ -16,84 +17,28 @@ const CATEGORIES = [
   'Ẩm thực & Âm nhạc',
 ];
 
-const MOCK_FESTIVALS: EventData[] = [
-  {
-    id: 'f1',
-    title: 'Tomorrowland Asia 2026',
-    date: '15/07 - 17/07/2026',
-    location: 'Khu du lịch sinh thái, Bangkok',
-    minPrice: 4500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1470229722913-7c090be5f56b?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'EDM / Rave',
-  },
-  {
-    id: 'f2',
-    title: 'Hội An Lantern & Music Festival',
-    date: '10/08 - 12/08/2026',
-    location: 'Phố cổ Hội An, Quảng Nam',
-    minPrice: 800000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1533174000243-ea84c9b0e277?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Văn hóa',
-  },
-  {
-    id: 'f3',
-    title: 'Măng Đen Camping & Indie Fest',
-    date: '02/09 - 04/09/2026',
-    location: 'Thị trấn Măng Đen, Kon Tum',
-    minPrice: 1200000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'Indie / Camping',
-  },
-  {
-    id: 'f4',
-    title: 'Saigon Beer & BBQ Festival',
-    date: '20/10 - 22/10/2026',
-    location: 'Khu đô thị Sala, TP.HCM',
-    minPrice: 350000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=800&auto=format&fit=crop',
-    status: 'Sắp mở bán',
-    category: 'Ẩm thực & Âm nhạc',
-  },
-  {
-    id: 'f5',
-    title: 'Color Me Run & Rave',
-    date: '15/11/2026',
-    location: 'Khu công nghệ cao, TP.HCM',
-    minPrice: 650000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?q=80&w=800&auto=format&fit=crop',
-    status: 'Hết vé',
-    category: 'EDM / Rave',
-  },
-  {
-    id: 'f6',
-    title: 'Hanoi Rock City Anniversary Fest',
-    date: '05/12 - 06/12/2026',
-    location: 'Tây Hồ, Hà Nội',
-    minPrice: 500000,
-    imageUrl:
-      'https://images.unsplash.com/photo-1533147670608-2a2f9776d3ac?q=80&w=800&auto=format&fit=crop',
-    status: 'Đang mở bán',
-    category: 'Indie / Camping',
-  },
-];
-
 export default function FestivalsPage() {
-  const [activeCategory, setActiveCategory] = useState('Tất cả');
+  const [activeCategory, setActiveCategory] = React.useState('Tất cả');
+  const [events, setEvents] = React.useState<EventData[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
-  const filteredFestivals =
-    activeCategory === 'Tất cả'
-      ? MOCK_FESTIVALS
-      : MOCK_FESTIVALS.filter((f) => f.category === activeCategory);
+  React.useEffect(() => {
+    const loadEvents = async () => {
+      try {
+        const response = await getEvents({ category: 'FESTIVAL' });
+        setEvents(response.data);
+      } catch (err) {
+        console.error('Failed to load festival events', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadEvents();
+  }, []);
 
-  const trendingFestivals = MOCK_FESTIVALS.slice(0, 5);
+  const filteredFestivals = events;
+
+  const trendingFestivals = events.slice(0, 5);
 
   return (
     <div className="bg-[#050510] min-h-screen pb-20">
@@ -142,6 +87,7 @@ export default function FestivalsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-auto md:h-[500px]">
           {/* Main Large Item */}
           <div className="md:col-span-2 relative rounded-3xl overflow-hidden group">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://images.unsplash.com/photo-1533174000243-ea84c9b0e277?q=80&w=1200&auto=format&fit=crop"
               alt="Main Festival"
@@ -297,7 +243,12 @@ export default function FestivalsPage() {
         </div>
 
         {/* Grid */}
-        {filteredFestivals.length > 0 ? (
+        {loading ? (
+          <div className="py-24 text-center border border-dashed border-[#2A254D] rounded-3xl bg-[#0C0A20]/20">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500 mx-auto mb-4"></div>
+            <p className="text-[#A1A1AA]">Đang tải lễ hội...</p>
+          </div>
+        ) : filteredFestivals.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredFestivals.map((festival) => (
               <div key={festival.id} className="h-full">
@@ -311,7 +262,7 @@ export default function FestivalsPage() {
               Chưa có lễ hội nào
             </h3>
             <p className="text-[#A1A1AA]">
-              Hãy quay lại sau hoặc thử một trải nghiệm khác nhé!
+              Hiện hệ thống chưa có dữ liệu lễ hội nào!
             </p>
           </div>
         )}

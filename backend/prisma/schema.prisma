@@ -21,6 +21,12 @@ enum EventCategory {
   CONCERT
   SPORTS
   THEATER
+  FESTIVAL
+}
+
+enum TicketZoneType {
+  SEATING
+  STANDING
 }
 
 enum ConcertStatus {
@@ -204,6 +210,7 @@ model Concert {
   seat_map_url     String?
   venue_name       String
   venue_address    String?
+  google_map_url   String?
   starts_at        DateTime      @db.Timestamptz
   ends_at          DateTime?     @db.Timestamptz
   sales_starts_at  DateTime      @db.Timestamptz
@@ -222,6 +229,7 @@ model Concert {
   guest_import_batches GuestImportBatch[]
   vip_guests           VipGuest[]
   notifications        Notification[]
+  concert_artists      ConcertArtist[]
 
   @@index([status, starts_at])
   @@map("concerts")
@@ -237,10 +245,14 @@ model TicketType {
   total_quantity    Int
   reserved_quantity Int       @default(0)
   sold_quantity     Int       @default(0)
-  max_per_user      Int       @default(2)
-  sales_starts_at   DateTime? @db.Timestamptz
-  sales_ends_at     DateTime? @db.Timestamptz
-  created_at        DateTime  @default(now()) @db.Timestamptz
+  max_per_user      Int             @default(2)
+  type              TicketZoneType  @default(SEATING)
+  color_code        String?
+  svg_ref           String?
+  detailed_map_url  String?
+  sales_starts_at   DateTime?       @db.Timestamptz
+  sales_ends_at     DateTime?       @db.Timestamptz
+  created_at        DateTime        @default(now()) @db.Timestamptz
   updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz
 
   concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
@@ -512,4 +524,32 @@ model AuditLog {
   @@index([created_at(sort: Desc)])
   @@index([ip_address, created_at])
   @@map("audit_logs")
+}
+
+model Artist {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  role       String?
+  bio        String?
+  image_url  String?
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  concert_artists ConcertArtist[]
+
+  @@map("artists")
+}
+
+model ConcertArtist {
+  id         String   @id @default(uuid()) @db.Uuid
+  concert_id String   @db.Uuid
+  artist_id  String   @db.Uuid
+  is_headliner Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+  artist  Artist  @relation(fields: [artist_id], references: [id], onDelete: Cascade)
+
+  @@unique([concert_id, artist_id])
+  @@map("concert_artists")
 }

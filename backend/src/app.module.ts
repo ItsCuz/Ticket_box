@@ -3,6 +3,7 @@ import { UploadModule } from './modules/upload/upload.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { OrganizerModule } from './modules/organizer/organizer.module';
+import { PublicModule } from './modules/public/public.module';
 import { Module, MiddlewareConsumer, NestModule, RequestMethod } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
@@ -30,6 +31,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     CustomerModule,
     StaffModule,
     UploadModule,
+    PublicModule,
     ScheduleModule.forRoot(),
   ],
 })

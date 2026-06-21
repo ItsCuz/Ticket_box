@@ -19,28 +19,28 @@ export function CustomerHeader() {
         {/* Navigation Links */}
         <nav className="hidden md:flex items-center gap-6">
           <Link
-            href="/customer/concert"
+            href="/concerts"
             className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
           >
-            Concert
+            Concerts
           </Link>
           <Link
-            href="/customer/festival"
+            href="/festivals"
             className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
           >
-            Festival
+            Festivals
           </Link>
           <Link
-            href="/customer/spot"
+            href="/sports"
             className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
           >
-            Spot
+            Sports
           </Link>
           <Link
-            href="/customer/theater"
+            href="/theaters"
             className="text-sm font-medium text-[#A1A1AA] hover:text-white transition-colors"
           >
-            Theater
+            Theaters
           </Link>
         </nav>
 

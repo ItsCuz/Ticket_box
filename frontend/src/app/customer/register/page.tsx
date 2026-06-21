@@ -90,7 +90,7 @@ export default function CustomerRegisterPage() {
 
       setAuth(mockResponse.accessToken, mockResponse.user);
       router.push('/customer');
-    } catch (err) {
+    } catch {
       setError('Đăng ký bằng Google thất bại.');
     } finally {
       setIsGoogleLoading(false);

@@ -76,7 +76,7 @@ export default function CustomerLoginPage() {
 
       setAuth(mockResponse.accessToken, mockResponse.user);
       router.push('/customer');
-    } catch (err) {
+    } catch {
       setError('Đăng nhập Google thất bại.');
     } finally {
       setIsGoogleLoading(false);

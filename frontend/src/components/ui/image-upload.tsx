@@ -1,13 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import {
-  UploadCloud,
-  CheckCircle2,
-  AlertCircle,
-  X,
-  Image as ImageIcon,
-} from 'lucide-react';
+import { UploadCloud, AlertCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { uploadFileToS3 } from '@/lib/s3-upload';
 import { cn } from '@/lib/utils';
@@ -64,7 +58,7 @@ export function ImageUpload({
 
       onUploadSuccess(s3Url);
       setIsUploading(false);
-    } catch (err) {
+    } catch {
       setError('Tải ảnh thất bại. Vui lòng thử lại.');
       setIsUploading(false);
       setPreviewUrl(defaultImage || null); // revert preview on error

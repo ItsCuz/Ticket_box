@@ -33,6 +33,7 @@ export function EventListItem({ event }: { event: EventData }) {
     <div className="flex flex-col md:flex-row gap-6 p-4 rounded-xl bg-[#0C0A20]/60 hover:bg-[#0C0A20] transition-colors border border-[#2A254D] hover:border-primary/50 group">
       {/* Image */}
       <div className="relative w-full md:w-64 h-40 rounded-lg overflow-hidden shrink-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={event.imageUrl}
           alt={event.title}

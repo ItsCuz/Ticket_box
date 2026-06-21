@@ -17,6 +17,12 @@ enum UserStatus {
   DISABLED
 }
 
+enum EventCategory {
+  CONCERT
+  SPORTS
+  THEATER
+}
+
 enum ConcertStatus {
   DRAFT
   PUBLISHED
@@ -146,6 +152,7 @@ model User {
   phone         String?
   google_id     String?
   totp_secret   String?
+  avatar_url    String?
   role_id       String     @default("00000000-0000-0000-0000-000000000001") @db.Uuid
   status        UserStatus @default(ACTIVE)
   created_at    DateTime   @default(now()) @db.Timestamptz
@@ -184,21 +191,26 @@ model RefreshToken {
 }
 
 model Concert {
-  id              String        @id @default(uuid()) @db.Uuid
-  organizer_id    String        @db.Uuid
-  title           String
-  artist_name     String
-  artist_bio      String?
-  description     String?
-  venue_name      String
-  venue_address   String?
-  starts_at       DateTime      @db.Timestamptz
-  ends_at         DateTime?     @db.Timestamptz
-  sales_starts_at DateTime      @db.Timestamptz
-  sales_ends_at   DateTime      @db.Timestamptz
-  status          ConcertStatus @default(DRAFT)
-  created_at      DateTime      @default(now()) @db.Timestamptz
-  updated_at      DateTime      @default(now()) @updatedAt @db.Timestamptz
+  id               String        @id @default(uuid()) @db.Uuid
+  organizer_id     String        @db.Uuid
+  title            String
+  category         EventCategory @default(CONCERT)
+  artist_name      String
+  artist_bio       String?
+  description      String?
+  artist_image_url String?
+  cover_image_url  String?
+  thumbnail_url    String?
+  seat_map_url     String?
+  venue_name       String
+  venue_address    String?
+  starts_at        DateTime      @db.Timestamptz
+  ends_at          DateTime?     @db.Timestamptz
+  sales_starts_at  DateTime      @db.Timestamptz
+  sales_ends_at    DateTime      @db.Timestamptz
+  status           ConcertStatus @default(DRAFT)
+  created_at       DateTime      @default(now()) @db.Timestamptz
+  updated_at       DateTime      @default(now()) @updatedAt @db.Timestamptz
 
   organizer User @relation(fields: [organizer_id], references: [id])
 

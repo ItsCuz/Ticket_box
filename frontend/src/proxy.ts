@@ -2,7 +2,14 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // Define protected route prefixes
-const protectedRoutePrefixes = ['/admin', '/customer', '/organizer', '/staff'];
+const protectedRoutePrefixes = ['/admin', '/organizer', '/staff'];
+
+// Define specifically protected customer routes
+const customerProtectedRoutes = [
+  '/customer/profile',
+  '/customer/checkout',
+  '/customer/orders',
+];
 
 // Define login routes
 const loginRoutes = [
@@ -29,9 +36,13 @@ export function proxy(request: NextRequest) {
 
   const isLoginRoute = loginRoutes.includes(pathname);
   const isProtectedRoute =
-    protectedRoutePrefixes.some(
+    (protectedRoutePrefixes.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    ) && !isLoginRoute;
+    ) ||
+      customerProtectedRoutes.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`),
+      )) &&
+    !isLoginRoute;
 
   // Protect dashboard routes
   if (isProtectedRoute && !hasRefreshToken) {
@@ -54,7 +65,7 @@ export function proxy(request: NextRequest) {
     if (pathname.startsWith('/admin'))
       dashboardUrl = new URL('/admin/dashboard', request.url);
     if (pathname.startsWith('/customer'))
-      dashboardUrl = new URL('/customer/dashboard', request.url);
+      dashboardUrl = new URL('/customer', request.url);
     if (pathname.startsWith('/organizer'))
       dashboardUrl = new URL('/organizer/dashboard', request.url);
     if (pathname.startsWith('/staff'))

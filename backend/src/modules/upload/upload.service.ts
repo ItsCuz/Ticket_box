@@ -42,8 +42,11 @@ export class UploadService {
       const presignedUrl = await getSignedUrl(this.s3Client, command, { expiresIn: 300 });
 
       // Build the final public URL that will be stored in DB
-      // Note: Assuming standard S3 URL. If using CloudFront, replace this with CloudFront domain
-      const publicUrl = `https://${this.bucketName}.s3.${process.env.AWS_REGION}.amazonaws.com/${uniqueFileName}`;
+      // Uses CloudFront domain if configured, otherwise fallbacks to S3 domain
+      const cloudfrontDomain = process.env.AWS_CLOUDFRONT_DOMAIN;
+      const publicUrl = cloudfrontDomain
+        ? `https://${cloudfrontDomain}/${uniqueFileName}`
+        : `https://${this.bucketName}.s3.${process.env.AWS_REGION}.amazonaws.com/${uniqueFileName}`;
 
       return {
         presignedUrl,

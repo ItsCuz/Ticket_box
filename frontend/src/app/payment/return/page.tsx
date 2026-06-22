@@ -11,19 +11,21 @@ function PaymentReturnContent() {
 
   const status = searchParams.get('status');
   const orderId = searchParams.get('orderId');
+  const concertId = searchParams.get('concertId');
 
   useEffect(() => {
+    const redirectUrl = concertId
+      ? `/concerts/${concertId}`
+      : '/profile/account';
+
     if (status === 'SUCCESS') {
-      // In a real app we'd fetch order details to get concertId, etc.
-      // For now, redirect to the profile page since we don't have concertId
       toast.success('Payment completed successfully!');
-      router.push('/profile/account');
+      router.push(redirectUrl);
     } else {
       toast.error('Payment failed or cancelled.');
-      // Redirect back to profile or home
-      router.push('/profile/account');
+      router.push(redirectUrl);
     }
-  }, [status, orderId, router]);
+  }, [status, orderId, concertId, router]);
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-[#121212]">

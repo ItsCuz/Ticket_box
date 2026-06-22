@@ -1,50 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TicketCard, TicketData } from '@/components/profile/TicketCard';
 import { TicketQRModal } from '@/components/profile/TicketQRModal';
-import { Ticket } from 'lucide-react';
-
-const MOCK_TICKETS: TicketData[] = [
-  {
-    id: 'T-1001',
-    eventName: 'HÀ ANH TUẤN - SKETCH A ROSE (Singapore)',
-    date: '12 Tháng 6, 2026',
-    time: '20:00',
-    venue: 'Esplanade - Theatres on the Bay, Singapore',
-    seat: 'VIP A - Hàng 2 - Ghế 15',
-    qrCodeData: 'T-1001-VIP-A-2-15-VALID',
-    image:
-      'https://images.unsplash.com/photo-1540039155732-68473638c530?q=80&w=600&auto=format&fit=crop',
-    status: 'upcoming',
-  },
-  {
-    id: 'T-1003',
-    eventName: 'SƠN TÙNG M-TP - SKY TOUR',
-    date: '15 Tháng 8, 2026',
-    time: '19:00',
-    venue: 'Sân vận động Phú Thọ, TP.HCM',
-    seat: 'VVIP - Hàng 1 - Ghế 01',
-    qrCodeData: 'T-1003-VVIP-1-01-VALID',
-    image:
-      'https://images.unsplash.com/photo-1470229722913-7c090be5f524?q=80&w=600&auto=format&fit=crop',
-    status: 'upcoming',
-  },
-  {
-    id: 'T-1002',
-    eventName: 'BLACKPINK WORLD TOUR [BORN PINK]',
-    date: '29 Tháng 7, 2025',
-    time: '19:30',
-    venue: 'Sân vận động Quốc gia Mỹ Đình, Hà Nội',
-    seat: 'CAT 1 - Hàng 10 - Ghế 22',
-    qrCodeData: 'T-1002-CAT1-10-22-EXPIRED',
-    image:
-      'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?q=80&w=600&auto=format&fit=crop',
-    status: 'past',
-  },
-];
+import { Ticket, Loader2 } from 'lucide-react';
+import { axiosInstance } from '@/lib/axios';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -58,9 +20,67 @@ const containerVariants = {
 
 export default function MyTicketsPage() {
   const [selectedTicket, setSelectedTicket] = useState<TicketData | null>(null);
+  const [tickets, setTickets] = useState<TicketData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const upcomingTickets = MOCK_TICKETS.filter((t) => t.status === 'upcoming');
-  const pastTickets = MOCK_TICKETS.filter((t) => t.status === 'past');
+  useEffect(() => {
+    const fetchTickets = async () => {
+      try {
+        const response = await axiosInstance.get('/customer/tickets');
+        const data = response.data?.data || [];
+
+        const formattedTickets: TicketData[] = data.map(
+          (t: {
+            id: string;
+            concert: {
+              starts_at: string;
+              title: string;
+              venue_name: string;
+              cover_image_url: string;
+            };
+            ticket_type: { name: string };
+            seat: { seat_code: string };
+            qr_token_hash: string;
+          }) => {
+            const startDate = new Date(t.concert.starts_at);
+            const isPast = startDate < new Date();
+
+            return {
+              id: t.id,
+              eventName: t.concert.title,
+              date: startDate.toLocaleDateString('vi-VN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              }),
+              time: startDate.toLocaleTimeString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+              venue: t.concert.venue_name,
+              seat: `${t.ticket_type.name} - Ghế ${t.seat.seat_code}`,
+              qrCodeData: t.qr_token_hash,
+              image:
+                t.concert.cover_image_url ||
+                'https://images.unsplash.com/photo-1540039155732-68473638c530?q=80&w=600&auto=format&fit=crop',
+              status: isPast ? 'past' : 'upcoming',
+            };
+          },
+        );
+
+        setTickets(formattedTickets);
+      } catch (error) {
+        console.error('Failed to fetch tickets', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchTickets();
+  }, []);
+
+  const upcomingTickets = tickets.filter((t) => t.status === 'upcoming');
+  const pastTickets = tickets.filter((t) => t.status === 'past');
 
   return (
     <div className="w-full">
@@ -91,7 +111,11 @@ export default function MyTicketsPage() {
         </TabsList>
 
         <TabsContent value="upcoming" className="mt-0 outline-none">
-          {upcomingTickets.length > 0 ? (
+          {isLoading ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="h-8 w-8 text-[#7C3AED] animate-spin" />
+            </div>
+          ) : upcomingTickets.length > 0 ? (
             <motion.div
               variants={containerVariants}
               initial="hidden"
@@ -120,7 +144,11 @@ export default function MyTicketsPage() {
         </TabsContent>
 
         <TabsContent value="past" className="mt-0 outline-none">
-          {pastTickets.length > 0 ? (
+          {isLoading ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="h-8 w-8 text-[#7C3AED] animate-spin" />
+            </div>
+          ) : pastTickets.length > 0 ? (
             <motion.div
               variants={containerVariants}
               initial="hidden"

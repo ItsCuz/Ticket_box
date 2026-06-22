@@ -88,7 +88,12 @@ export class PaymentService {
     orderId: string,
     provider: 'MOMO' | 'VNPAY',
     amount: number,
+    frontendUrl?: string,
   ): Promise<PaymentResult> {
+    if (!frontendUrl) {
+      frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+    }
+
     const available = this.getAvailableGateways();
     if (!available.includes(provider)) {
       return {
@@ -99,11 +104,18 @@ export class PaymentService {
     }
 
     try {
+      // Find the order to get concertId
+      const order = await this.prisma.order.findUnique({
+        where: { id: orderId },
+        select: { concert_id: true }
+      });
+      const concertId = order?.concert_id || '';
+
       const breaker =
         provider === 'MOMO' ? this.momoBreaker : this.vnpayBreaker;
       // Execute the request through the circuit breaker
       // The backoff retry is handled INSIDE the breaker action methods.
-      const result: any = await breaker.fire({ orderId, amount });
+      const result: any = await breaker.fire({ orderId, amount, frontendUrl, concertId });
 
       return {
         status: 'REDIRECT',
@@ -153,7 +165,7 @@ export class PaymentService {
         if (Math.random() < 0.05)
           throw new AxiosError('Timeout', 'ECONNABORTED');
         return { 
-          redirectUrl: `http://localhost:3001/payment/mock?provider=MOMO&orderId=${payload.orderId}&amount=${payload.amount}` 
+          redirectUrl: `${payload.frontendUrl}/payment/mock?provider=MOMO&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}` 
         };
       },
       2,
@@ -170,7 +182,7 @@ export class PaymentService {
         if (Math.random() < 0.05)
           throw new AxiosError('Timeout', 'ECONNABORTED');
         return { 
-          redirectUrl: `http://localhost:3001/payment/mock?provider=VNPAY&orderId=${payload.orderId}&amount=${payload.amount}` 
+          redirectUrl: `${payload.frontendUrl}/payment/mock?provider=VNPAY&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}` 
         };
       },
       2,
@@ -226,7 +238,7 @@ export class PaymentService {
     
     await this.prisma.$transaction(async (tx) => {
       // Find order and acquire lock
-      const orders = await tx.$queryRaw<any[]>`SELECT * FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      const orders = await tx.$queryRaw<any[]>`SELECT * FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
       if (!orders || orders.length === 0) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }

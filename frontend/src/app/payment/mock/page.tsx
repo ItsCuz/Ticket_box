@@ -9,11 +9,12 @@ import { axiosInstance } from '@/lib/axios';
 
 function MockGatewayContent() {
   const searchParams = useSearchParams();
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  const provider = searchParams.get('provider') || 'GATEWAY';
-  const orderId = searchParams.get('orderId');
+  const provider = searchParams.get('provider') || 'UNKNOWN';
+  const orderId = searchParams.get('orderId') || '';
   const amount = searchParams.get('amount') || '0';
+  const concertId = searchParams.get('concertId') || '';
+
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleAction = async (status: 'SUCCESS' | 'FAILED') => {
     if (!orderId) {
@@ -39,7 +40,7 @@ function MockGatewayContent() {
 
       // Redirect back to our app return page
       // Using window.location.href to simulate real external redirect back
-      window.location.href = `/payment/return?orderId=${orderId}&status=${status}`;
+      window.location.href = `/payment/return?orderId=${orderId}&status=${status}&concertId=${concertId}`;
     } catch {
       toast.error('Failed to process mock payment');
       setIsProcessing(false);

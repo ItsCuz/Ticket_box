@@ -309,21 +309,36 @@ export class AuthService {
     }
 
     if (session.is_revoked) {
-      // Token reuse detected → revoke all sessions for this user
-      await this.revokeAllUserSessions(session.user_id);
-      this.auditService.publish({
-        action_code: AUDIT_ACTIONS.SECURITY_ALERT,
-        status: 'FAILED',
-        user_id: session.user_id,
-        ip_address: context.ip,
-        user_agent: context.userAgent,
-        payload: { reason: 'REFRESH_TOKEN_REUSE_DETECTED' },
+      // Check if the user's latest token was created within the grace period (e.g. 20 seconds) 
+      // This handles F5 race conditions without needing an updated_at column
+      const latestToken = await this.prisma.refreshToken.findFirst({
+        where: { user_id: session.user_id },
+        orderBy: { created_at: 'desc' },
       });
-      throw new UnauthorizedException({
-        code: 'REFRESH_TOKEN_REUSE',
-        message:
-          'Security alert: refresh token reuse detected. All sessions revoked.',
-      });
+
+      const REUSE_GRACE_PERIOD_MS = 20 * 1000;
+      const timeSinceLatestIssued = latestToken 
+        ? Date.now() - latestToken.created_at.getTime() 
+        : Infinity;
+
+      if (timeSinceLatestIssued > REUSE_GRACE_PERIOD_MS) {
+        // Token reuse detected outside grace period → revoke all sessions for this user
+        await this.revokeAllUserSessions(session.user_id);
+        this.auditService.publish({
+          action_code: AUDIT_ACTIONS.SECURITY_ALERT,
+          status: 'FAILED',
+          user_id: session.user_id,
+          ip_address: context.ip,
+          user_agent: context.userAgent,
+          payload: { reason: 'REFRESH_TOKEN_REUSE_DETECTED' },
+        });
+        throw new UnauthorizedException({
+          code: 'REFRESH_TOKEN_REUSE',
+          message:
+            'Security alert: refresh token reuse detected. All sessions revoked.',
+        });
+      }
+      // If within grace period, we proceed to generate a new token
     }
 
     // Revoke old token and issue new pair

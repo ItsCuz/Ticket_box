@@ -76,7 +76,7 @@ export class AuthController {
       res.cookie('refresh_token', result.refresh_token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: 'lax',
         path: '/',
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       });
@@ -104,7 +104,7 @@ export class AuthController {
     res.cookie('refresh_token', result.refresh_token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
@@ -123,6 +123,9 @@ export class AuthController {
     const oldRefreshToken = req.cookies?.['refresh_token'] as
       | string
       | undefined;
+      
+    console.log('[AuthController] Received refresh token from cookies:', !!oldRefreshToken);
+
     if (!oldRefreshToken) {
       return res.status(HttpStatus.UNAUTHORIZED).json({
         success: false,
@@ -146,7 +149,7 @@ export class AuthController {
       res.cookie('refresh_token', result.new_refresh_token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: 'lax',
         path: '/',
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
@@ -220,7 +223,7 @@ export class AuthController {
     res.cookie('refresh_token', result.refresh_token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });

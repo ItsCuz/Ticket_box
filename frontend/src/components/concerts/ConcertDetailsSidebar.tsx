@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CalendarDays, Clock, Ticket, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 import { Badge } from '@/components/ui/badge';
+import { FavoriteButton } from '@/components/ui/favorite-button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,9 +39,12 @@ export function ConcertDetailsSidebar({ event }: ConcertDetailsSidebarProps) {
     <div className="flex flex-col h-full lg:max-h-screen overflow-y-auto custom-scrollbar p-6 md:p-12 pb-32 lg:pb-12 bg-background">
       {/* Header Info */}
       <div className="mb-8 animate-in fade-in slide-in-from-right-8 duration-500">
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4 text-foreground">
-          {event.title}
-        </h2>
+        <div className="flex justify-between items-start mb-4 gap-4">
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground flex-1">
+            {event.title}
+          </h2>
+          <FavoriteButton concertId={event.id} className="shrink-0" />
+        </div>
         <div className="flex flex-wrap items-center gap-6 text-muted-foreground text-sm font-medium">
           <div className="flex items-center gap-2">
             <CalendarDays className="w-4 h-4" />

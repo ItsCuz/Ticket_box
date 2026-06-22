@@ -47,7 +47,7 @@ function LoginForm() {
       const decodedUser = jwtDecode<CustomJwtPayload>(access_token);
 
       const mappedUser = {
-        sub: decodedUser.sub || decodedUser.id,
+        sub: decodedUser.sub || decodedUser.id || '',
         email: decodedUser.email,
         roles:
           decodedUser.roles || (decodedUser.role ? [decodedUser.role] : []),
@@ -84,7 +84,7 @@ function LoginForm() {
       const decodedUser = jwtDecode<CustomJwtPayload>(access_token);
 
       const mappedUser = {
-        sub: decodedUser.sub || decodedUser.id,
+        sub: decodedUser.sub || decodedUser.id || '',
         email: decodedUser.email,
         roles:
           decodedUser.roles || (decodedUser.role ? [decodedUser.role] : []),

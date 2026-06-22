@@ -19,6 +19,7 @@ export interface Seat {
   status: 'available' | 'sold_out';
   row: string;
   number: string;
+  zone: string;
 }
 
 export interface StandingTicketSelection {

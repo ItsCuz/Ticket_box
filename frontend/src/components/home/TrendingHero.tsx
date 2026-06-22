@@ -17,7 +17,6 @@ export function TrendingHero({ concert }: TrendingHeroProps) {
         <Image
           src={
             concert.coverImageUrl ||
-            concert.imageUrl ||
             'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1600&h=900&fit=crop'
           }
           alt={concert.title}

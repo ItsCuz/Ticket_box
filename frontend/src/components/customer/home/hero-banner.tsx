@@ -25,7 +25,7 @@ export function HeroBanner({ concert }: HeroBannerProps) {
       <div
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
-          backgroundImage: `url('${concert.coverImageUrl || concert.imageUrl || 'https://images.unsplash.com/photo-1540039155732-6871683dfcc3?q=80&w=2940&auto=format&fit=crop'}')`,
+          backgroundImage: `url('${concert.coverImageUrl || 'https://images.unsplash.com/photo-1540039155732-6871683dfcc3?q=80&w=2940&auto=format&fit=crop'}')`,
         }}
       >
         {/* Overlays for dark mode blending */}

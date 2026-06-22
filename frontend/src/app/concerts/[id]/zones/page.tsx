@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import { ZoneMap } from '@/components/concerts/ZoneMap';
 import { SeatCartSidebar } from '@/components/concerts/SeatCartSidebar';
 

@@ -122,7 +122,10 @@ export function SearchFilters() {
       {/* Địa điểm */}
       <div className="space-y-3">
         <Label className="text-white">Địa điểm</Label>
-        <Select value={location} onValueChange={setLocation}>
+        <Select
+          value={location}
+          onValueChange={(val) => setLocation(val || '')}
+        >
           <SelectTrigger className="bg-[#1A1633] border-[#2A254D] text-white">
             <SelectValue placeholder="Chọn khu vực" />
           </SelectTrigger>
@@ -166,7 +169,6 @@ export function SearchFilters() {
             align="start"
           >
             <Calendar
-              initialFocus
               mode="range"
               defaultMonth={date?.from}
               selected={date}
@@ -214,7 +216,7 @@ export function SearchFilters() {
           max={10000000}
           step={50000}
           value={priceRange}
-          onValueChange={setPriceRange}
+          onValueChange={(val) => setPriceRange(val as number[])}
           className="py-4 cursor-pointer"
         />
         <div className="flex items-center justify-between text-xs text-[#A1A1AA]">

@@ -24,6 +24,7 @@ export function SeatMap({
   const [zoom, setZoom] = useState(1);
   const [seats, setSeats] = useState<Seat[]>([]);
   const [zoneInfo, setZoneInfo] = useState<ZoneData | null>(null);
+  const [, setLoading] = useState(true);
 
   useEffect(() => {
     if (eventId && zoneId) {

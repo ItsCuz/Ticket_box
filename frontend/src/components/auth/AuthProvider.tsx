@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const user = jwtDecode<CustomJwtPayload>(access_token);
 
             mappedUser = {
-              sub: user.sub || user.id,
+              sub: user.sub || user.id || '',
               email: user.email,
               roles: user.roles || (user.role ? [user.role] : []),
               permissions: user.permissions || [],

@@ -176,6 +176,7 @@ model User {
   notifications        Notification[]
   audit_logs           AuditLog[]
   refresh_tokens       RefreshToken[]
+  user_favorites       UserFavorite[]
 
   @@index([role_id])
   @@map("users")
@@ -232,6 +233,7 @@ model Concert {
   vip_guests           VipGuest[]
   notifications        Notification[]
   concert_artists      ConcertArtist[]
+  user_favorites       UserFavorite[]
 
   @@index([status, starts_at])
   @@map("concerts")
@@ -554,4 +556,18 @@ model ConcertArtist {
 
   @@unique([concert_id, artist_id])
   @@map("concert_artists")
+}
+
+model UserFavorite {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  concert_id String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, concert_id])
+  @@index([user_id])
+  @@map("user_favorites")
 }

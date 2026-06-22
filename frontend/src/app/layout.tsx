@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { GoogleAuthProvider } from '@/components/auth/GoogleAuthProvider';
+import { AuthProvider } from '@/components/auth/AuthProvider';
 import './globals.css';
 
 const geistSans = Geist({
@@ -29,7 +30,9 @@ export default function RootLayout({
       className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
-        <GoogleAuthProvider>{children}</GoogleAuthProvider>
+        <GoogleAuthProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </GoogleAuthProvider>
       </body>
     </html>
   );

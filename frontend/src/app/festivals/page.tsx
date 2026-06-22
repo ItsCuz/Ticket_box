@@ -115,6 +115,7 @@ export default function FestivalsPage() {
           {/* Side Items */}
           <div className="grid grid-cols-2 md:grid-cols-1 gap-4">
             <div className="relative rounded-3xl overflow-hidden group h-48 md:h-auto">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?q=80&w=600&auto=format&fit=crop"
                 alt="Camping"
@@ -132,6 +133,7 @@ export default function FestivalsPage() {
             </div>
 
             <div className="relative rounded-3xl overflow-hidden group h-48 md:h-auto">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="https://images.unsplash.com/photo-1470229722913-7c090be5f56b?q=80&w=600&auto=format&fit=crop"
                 alt="Rave"

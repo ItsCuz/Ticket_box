@@ -112,6 +112,7 @@ export default function SportsPage() {
 
         {/* Team B Side */}
         <div className="w-1/2 h-full relative overflow-hidden group">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="https://images.unsplash.com/photo-1522778119026-d647f0596c20?q=80&w=1000&auto=format&fit=crop"
             alt="Team B"

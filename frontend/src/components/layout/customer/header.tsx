@@ -30,7 +30,7 @@ export function CustomerHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
-  const { isAuthenticated, user, clearAuth } = useAuthStore();
+  const { isAuthenticated, isInitializing, user, clearAuth } = useAuthStore();
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -116,94 +116,98 @@ export function CustomerHeader() {
             <Search className="h-5 w-5" />
           </Button>
 
-          {isAuthenticated ? (
-            <DropdownMenu
-              open={isDropdownOpen}
-              onOpenChange={setIsDropdownOpen}
-            >
-              <DropdownMenuTrigger
-                className={cn(
-                  buttonVariants({ variant: 'ghost', size: 'icon' }),
-                  'text-white hover:bg-[#1C1836] relative outline-none',
-                )}
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
+          {!isInitializing ? (
+            isAuthenticated ? (
+              <DropdownMenu
+                open={isDropdownOpen}
+                onOpenChange={setIsDropdownOpen}
               >
-                <UserCircle className="h-6 w-6" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-56 bg-[#1C1836]/95 backdrop-blur-md border-[#2A254D] text-[#E4E4E7] shadow-2xl rounded-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 p-1.5"
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
-              >
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="font-normal px-2 py-1.5">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none text-white">
-                        Tài khoản của bạn
-                      </p>
-                      <p className="text-xs leading-none text-[#A1A1AA]">
-                        {user?.email || 'user@example.com'}
-                      </p>
-                    </div>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator className="bg-[#2A254D] my-1" />
-                <DropdownMenuItem
-                  onClick={() => router.push('/profile/tickets')}
-                  className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
+                <DropdownMenuTrigger
+                  className={cn(
+                    buttonVariants({ variant: 'ghost', size: 'icon' }),
+                    'text-white hover:bg-[#1C1836] relative outline-none',
+                  )}
+                  onMouseEnter={handleMouseEnter}
+                  onMouseLeave={handleMouseLeave}
                 >
-                  <Ticket className="mr-2 h-4 w-4" />
-                  <span>Vé của tôi</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push('/profile/account')}
-                  className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
+                  <UserCircle className="h-6 w-6" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 bg-[#1C1836]/95 backdrop-blur-md border-[#2A254D] text-[#E4E4E7] shadow-2xl rounded-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 p-1.5"
+                  onMouseEnter={handleMouseEnter}
+                  onMouseLeave={handleMouseLeave}
                 >
-                  <UserCog className="mr-2 h-4 w-4" />
-                  <span>Thông tin tài khoản</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push('/profile/favorites')}
-                  className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
-                >
-                  <Heart className="mr-2 h-4 w-4" />
-                  <span>Sự kiện yêu thích</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push('/profile/notifications')}
-                  className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
-                >
-                  <Bell className="mr-2 h-4 w-4" />
-                  <span>Thông báo</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-[#2A254D] my-1" />
-                <DropdownMenuItem
-                  onClick={() => clearAuth()}
-                  className="text-red-400 hover:bg-red-500/10 hover:text-red-300 cursor-pointer transition-colors rounded-md focus:bg-red-500/10 focus:text-red-300 px-2 py-2"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Đăng xuất</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="font-normal px-2 py-1.5">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none text-white">
+                          Tài khoản của bạn
+                        </p>
+                        <p className="text-xs leading-none text-[#A1A1AA]">
+                          {user?.email || 'user@example.com'}
+                        </p>
+                      </div>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator className="bg-[#2A254D] my-1" />
+                  <DropdownMenuItem
+                    onClick={() => router.push('/profile/tickets')}
+                    className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
+                  >
+                    <Ticket className="mr-2 h-4 w-4" />
+                    <span>Vé của tôi</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => router.push('/profile/account')}
+                    className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
+                  >
+                    <UserCog className="mr-2 h-4 w-4" />
+                    <span>Thông tin tài khoản</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => router.push('/profile/favorites')}
+                    className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
+                  >
+                    <Heart className="mr-2 h-4 w-4" />
+                    <span>Sự kiện yêu thích</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => router.push('/profile/notifications')}
+                    className="hover:bg-[#7C3AED] hover:text-white cursor-pointer transition-colors rounded-md focus:bg-[#7C3AED] focus:text-white px-2 py-2 flex items-center"
+                  >
+                    <Bell className="mr-2 h-4 w-4" />
+                    <span>Thông báo</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-[#2A254D] my-1" />
+                  <DropdownMenuItem
+                    onClick={() => clearAuth()}
+                    className="text-red-400 hover:bg-red-500/10 hover:text-red-300 cursor-pointer transition-colors rounded-md focus:bg-red-500/10 focus:text-red-300 px-2 py-2"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Đăng xuất</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Link href="/register" className="hidden sm:block">
+                  <Button
+                    variant="outline"
+                    className="border-[#2A254D] text-white hover:bg-[#1C1836] bg-transparent"
+                  >
+                    Đăng ký
+                  </Button>
+                </Link>
+                <Link href="/login">
+                  <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
+                    Đăng nhập
+                  </Button>
+                </Link>
+              </>
+            )
           ) : (
-            <>
-              <Link href="/register" className="hidden sm:block">
-                <Button
-                  variant="outline"
-                  className="border-[#2A254D] text-white hover:bg-[#1C1836] bg-transparent"
-                >
-                  Đăng ký
-                </Button>
-              </Link>
-              <Link href="/login">
-                <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
-                  Đăng nhập
-                </Button>
-              </Link>
-            </>
+            <div className="w-10 h-10 rounded-full bg-[#1C1836] animate-pulse"></div>
           )}
         </div>
       </div>

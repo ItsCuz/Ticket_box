@@ -11,14 +11,17 @@ interface AuthState {
   accessToken: string | null;
   user: UserPayload | null;
   isAuthenticated: boolean;
+  isInitializing: boolean;
   setAuth: (token: string, userPayload: UserPayload) => void;
   clearAuth: () => void;
+  setInitializing: (isInit: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   user: null,
   isAuthenticated: false,
+  isInitializing: true,
   setAuth: (token, userPayload) =>
     set({
       accessToken: token,
@@ -30,5 +33,9 @@ export const useAuthStore = create<AuthState>((set) => ({
       accessToken: null,
       user: null,
       isAuthenticated: false,
+    }),
+  setInitializing: (isInit) =>
+    set({
+      isInitializing: isInit,
     }),
 }));

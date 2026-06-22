@@ -56,6 +56,7 @@ export class OrderService {
         // a. Verify seats are still AVAILABLE in DB
         const seats = await tx.seat.findMany({
           where: { id: { in: seatIds } },
+          include: { ticket_type: true }
         });
 
         if (seats.length !== seatIds.length) {
@@ -67,14 +68,12 @@ export class OrderService {
           throw new ConflictException('Some seats have already been booked.');
         }
 
-        // Calculate amount (simplified, assume ticket_type price)
-        const ticketType = await tx.ticketType.findUnique({
-          where: { id: ticketTypeId },
-        });
-        if (!ticketType) throw new BadRequestException('Invalid ticket type');
-
-        const totalAmount = Number(ticketType.price) * seatIds.length;
-        const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+        // Calculate amount based on each seat's ticket type
+        let totalAmount = 0;
+        for (const seat of seats) {
+          totalAmount += Number(seat.ticket_type.price);
+        }
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
         // b. Create Order
         const newOrder = await tx.order.create({
@@ -93,9 +92,9 @@ export class OrderService {
           await tx.orderItem.create({
             data: {
               order_id: newOrder.id,
-              ticket_type_id: ticketTypeId,
+              ticket_type_id: seat.ticket_type_id,
               seat_id: seat.id,
-              unit_price: ticketType.price,
+              unit_price: seat.ticket_type.price,
               status: 'RESERVED',
             },
           });

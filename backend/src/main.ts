@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './core/gateway/filters/http-exception.filter';
 import { RequestIdMiddleware } from './core/gateway/middleware/request-id.middleware';
@@ -13,6 +14,9 @@ async function bootstrap() {
 
   // Security headers
   app.use(helmet());
+
+  // Cookie parser
+  app.use(cookieParser());
 
   // CORS
   app.enableCors({

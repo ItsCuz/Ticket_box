@@ -248,6 +248,10 @@ export class EventsService {
   }
 
   async getEventDetails(id: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new NotFoundException('Event not found');
+    }
+
     const event = await this.prisma.concert.findUnique({
       where: { id },
       include: {
@@ -319,6 +323,10 @@ export class EventsService {
   }
 
   async getEventZones(eventId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
+      throw new NotFoundException('Event not found');
+    }
+
     const event = await this.prisma.concert.findUnique({
       where: { id: eventId },
     });
@@ -345,6 +353,9 @@ export class EventsService {
   }
 
   async getZoneSeats(eventId: string, zoneId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
+      throw new NotFoundException('Event not found');
+    }
     // Check if event and zone exist
     const ticketType = await this.prisma.ticketType.findFirst({
       where: { id: zoneId, concert_id: eventId },
@@ -354,9 +365,7 @@ export class EventsService {
       throw new NotFoundException('Zone not found for this event');
     }
 
-    if (ticketType.type === 'STANDING') {
-      return []; // Standing zones don't have individual seats
-    }
+    // Standing zones now have virtual seat records in DB, so we fetch them too
 
     const seats = await this.prisma.seat.findMany({
       where: { ticket_type_id: zoneId },

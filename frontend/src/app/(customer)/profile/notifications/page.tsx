@@ -117,7 +117,10 @@ export default function NotificationsPage() {
                   <div
                     className={`text-sm leading-relaxed ${notif.is_read ? 'text-[#807D94]' : 'text-[#E4E4E7]'}`}
                   >
-                    {notif.payload?.message || 'Không có nội dung'}
+                    {String(
+                      (notif.payload as Record<string, unknown>)?.message ||
+                        'Không có nội dung',
+                    )}
                   </div>
                   <div className="mt-4 text-xs text-[#6B7280] font-medium">
                     {new Date(notif.created_at).toLocaleString('vi-VN', {

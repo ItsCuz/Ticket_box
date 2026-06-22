@@ -1,21 +1,79 @@
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Wallet, ShieldCheck, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSeatStore } from '@/store/useSeatStore';
+import { axiosInstance } from '@/lib/axios';
+import { toast } from 'sonner';
 
-export function PaymentMethods() {
-  const router = useRouter();
+interface PaymentMethodsProps {
+  orderId: string;
+}
+
+export function PaymentMethods({ orderId }: PaymentMethodsProps) {
   const [method, setMethod] = useState<'momo' | 'vnpay'>('momo');
   const [isProcessing, setIsProcessing] = useState(false);
-  const { getTotalTickets } = useSeatStore();
+  const { getTotalTickets, clearCart } = useSeatStore();
 
-  const handlePay = () => {
+  const handlePay = async () => {
     setIsProcessing(true);
-    // Simulate API delay
-    setTimeout(() => {
-      router.push('/concerts/1/checkout/success');
-    }, 2000);
+
+    try {
+      const idempotencyKey = crypto.randomUUID();
+      const response = await axiosInstance.post(
+        '/payments/initiate',
+        {
+          orderId,
+          provider: method.toUpperCase(),
+          amount: getTotalTickets() * 500000, // In a real app we'd get the actual amount from order
+        },
+        {
+          headers: {
+            'idempotency-key': idempotencyKey,
+          },
+        },
+      );
+
+      console.log('Payment initiate response:', response.data);
+
+      if (
+        response.data?.success &&
+        response.data.data.status === 'REDIRECT' &&
+        response.data.data.redirectUrl
+      ) {
+        clearCart();
+        window.location.href = response.data.data.redirectUrl;
+      } else if (
+        response.data?.success &&
+        response.data.data.status === 'RECONCILE_PENDING'
+      ) {
+        toast.info(
+          response.data.data.message ||
+            'Payment is pending. Please wait for confirmation.',
+        );
+        setIsProcessing(false);
+      } else if (
+        response.data?.success &&
+        response.data.data.status === 'FAILED'
+      ) {
+        throw new Error(
+          response.data.data.message || 'Payment gateway rejected the request.',
+        );
+      } else {
+        throw new Error('Failed to initiate payment');
+      }
+    } catch (error) {
+      const err = error as {
+        response?: { data?: { message?: string } };
+        message?: string;
+      };
+      console.error('Payment initiation error:', err?.response?.data || err);
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Could not connect to payment gateway. Please try again.';
+      toast.error(msg);
+      setIsProcessing(false);
+    }
   };
 
   return (

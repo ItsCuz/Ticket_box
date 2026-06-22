@@ -4,10 +4,11 @@ import { PrismaService } from '../../../core/database/prisma.service';
 import axios, { AxiosError } from 'axios';
 
 export interface PaymentResult {
-  status: 'SUCCEEDED' | 'FAILED' | 'RECONCILE_PENDING';
+  status: 'SUCCEEDED' | 'FAILED' | 'RECONCILE_PENDING' | 'REDIRECT';
   transactionId?: string;
   gateway?: string;
   message?: string;
+  redirectUrl?: string;
   availableGateways?: string[];
 }
 
@@ -105,8 +106,8 @@ export class PaymentService {
       const result: any = await breaker.fire({ orderId, amount });
 
       return {
-        status: 'SUCCEEDED',
-        transactionId: result.transactionId,
+        status: 'REDIRECT',
+        redirectUrl: result.redirectUrl,
         gateway: provider,
       };
     } catch (error: any) {
@@ -151,7 +152,9 @@ export class PaymentService {
           throw new AxiosError('Connection refused', 'ECONNREFUSED');
         if (Math.random() < 0.05)
           throw new AxiosError('Timeout', 'ECONNABORTED');
-        return { success: true, transactionId: `MOMO-${Date.now()}` };
+        return { 
+          redirectUrl: `http://localhost:3001/payment/mock?provider=MOMO&orderId=${payload.orderId}&amount=${payload.amount}` 
+        };
       },
       2,
       500,
@@ -166,7 +169,9 @@ export class PaymentService {
           throw new AxiosError('Connection refused', 'ECONNREFUSED');
         if (Math.random() < 0.05)
           throw new AxiosError('Timeout', 'ECONNABORTED');
-        return { success: true, transactionId: `VNPAY-${Date.now()}` };
+        return { 
+          redirectUrl: `http://localhost:3001/payment/mock?provider=VNPAY&orderId=${payload.orderId}&amount=${payload.amount}` 
+        };
       },
       2,
       500,
@@ -214,5 +219,76 @@ export class PaymentService {
         await new Promise((resolve) => setTimeout(resolve, waitTime));
       }
     }
+  }
+
+  async processWebhook(provider: string, payload: any) {
+    const { orderId, status } = payload;
+    
+    await this.prisma.$transaction(async (tx) => {
+      // Find order and acquire lock
+      const orders = await tx.$queryRaw<any[]>`SELECT * FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      if (!orders || orders.length === 0) {
+        throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
+      }
+      
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        include: { items: true }
+      });
+      
+      if (!order || order.status !== 'PENDING') {
+        // Idempotency: if already processed, ignore
+        return;
+      }
+
+      if (status === 'SUCCESS') {
+        await tx.order.update({
+          where: { id: orderId },
+          data: { status: 'PAID' }
+        });
+
+        for (const item of order.items) {
+          if (item.seat_id) {
+            await tx.seat.update({
+              where: { id: item.seat_id },
+              data: { status: 'SOLD' }
+            });
+            await tx.orderItem.update({
+              where: { id: item.id },
+              data: { status: 'PAID' }
+            });
+            await tx.ticket.create({
+              data: {
+                order_id: order.id,
+                order_item_id: item.id,
+                seat_id: item.seat_id,
+                ticket_type_id: item.ticket_type_id,
+                user_id: order.user_id,
+                concert_id: order.concert_id,
+                status: 'VALID',
+                qr_token_hash: `qr-${Date.now()}-${item.id}`
+              }
+            });
+          }
+        }
+      } else {
+        await tx.order.update({
+          where: { id: orderId },
+          data: { status: 'CANCELLED' }
+        });
+        for (const item of order.items) {
+          if (item.seat_id) {
+            await tx.seat.update({
+              where: { id: item.seat_id },
+              data: { status: 'AVAILABLE' }
+            });
+            await tx.orderItem.update({
+              where: { id: item.id },
+              data: { status: 'CANCELLED' }
+            });
+          }
+        }
+      }
+    });
   }
 }

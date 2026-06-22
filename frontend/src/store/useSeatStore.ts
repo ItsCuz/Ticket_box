@@ -50,7 +50,7 @@ export const useSeatStore = create<SeatStore>((set, get) => ({
   maxTicketsPerOrder: 4, // Organizer limit
   selectedSeats: [],
   standingTickets: [],
-  timeLeft: 300, // 5 minutes
+  timeLeft: 600, // 10 minutes
   isExpired: false,
 
   tick: () =>
@@ -59,7 +59,7 @@ export const useSeatStore = create<SeatStore>((set, get) => ({
       return { timeLeft: state.timeLeft - 1 };
     }),
 
-  resetTimer: () => set({ timeLeft: 300, isExpired: false }),
+  resetTimer: () => set({ timeLeft: 600, isExpired: false }),
 
   getTotalTickets: () => {
     const { selectedSeats, standingTickets } = get();

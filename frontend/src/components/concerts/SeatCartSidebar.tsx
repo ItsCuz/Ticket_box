@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useSeatStore } from '@/store/useSeatStore';
 import { Clock, Armchair, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,8 @@ const ZONE_COLORS: Record<string, string> = {
 
 export function SeatCartSidebar() {
   const router = useRouter();
+  const params = useParams();
+  const concertId = params.id as string;
   const {
     selectedSeats,
     removeSeat,
@@ -38,7 +40,7 @@ export function SeatCartSidebar() {
   const handleExpireConfirm = () => {
     clearCart();
     resetTimer();
-    router.push('/concerts/1');
+    router.push(`/concerts/${concertId}`);
   };
 
   const formatTime = (seconds: number) => {
@@ -199,7 +201,7 @@ export function SeatCartSidebar() {
           <Button
             className="w-full py-7 text-lg font-bold bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 border-none shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:shadow-[0_0_30px_rgba(236,72,153,0.5)] transition-all duration-300"
             disabled={totalTickets === 0}
-            onClick={() => router.push('/concerts/1/checkout')}
+            onClick={() => router.push(`/concerts/${concertId}/checkout`)}
           >
             Proceed to Checkout
           </Button>

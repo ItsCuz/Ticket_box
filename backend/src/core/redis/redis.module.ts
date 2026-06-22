@@ -20,7 +20,9 @@ import { REDIS_CLIENT } from './redis-keys.constants';
         });
 
         client.on('connect', () => console.log('✅ Redis connected'));
-        client.on('error', (err) => console.error('❌ Redis error:', err.message));
+        client.on('error', (err) =>
+          console.error('❌ Redis error:', err.message),
+        );
 
         return client;
       },

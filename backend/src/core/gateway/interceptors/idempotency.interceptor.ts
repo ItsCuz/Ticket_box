@@ -83,7 +83,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
         throw new HttpException(
           {
             code: 'IDEMPOTENCY_CONFLICT',
-            message: 'Idempotency-Key reused with different payload. This may indicate a replay attack.',
+            message:
+              'Idempotency-Key reused with different payload. This may indicate a replay attack.',
           },
           HttpStatus.BAD_REQUEST,
         );
@@ -107,7 +108,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
       if (existing.status === 'Failed') {
         // Allow retry for failed requests
-        await this.redisService.setIdempotencyProcessing(redisKey, payloadFingerprint);
+        await this.redisService.setIdempotencyProcessing(
+          redisKey,
+          payloadFingerprint,
+        );
       }
     }
 

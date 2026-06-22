@@ -1,7 +1,15 @@
-import { Injectable, Logger, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { RedisService } from '../../../core/redis/redis.service';
-import { REDIS_KEYS, REDIS_TTL } from '../../../core/redis/redis-keys.constants';
+import {
+  REDIS_KEYS,
+  REDIS_TTL,
+} from '../../../core/redis/redis-keys.constants';
 
 @Injectable()
 export class OrderService {
@@ -29,10 +37,16 @@ export class OrderService {
       // 1. Acquire Redis Locks for all seats
       for (const seatId of seatIds) {
         const lockKey = REDIS_KEYS.SEAT_LOCK(seatId);
-        const lockResult = await this.redisService.lockSeat(lockKey, userId, REDIS_TTL.SEAT_LOCK);
-        
+        const lockResult = await this.redisService.lockSeat(
+          lockKey,
+          userId,
+          REDIS_TTL.SEAT_LOCK,
+        );
+
         if (lockResult !== 'OK') {
-          throw new ConflictException(`Seat ${seatId} is already locked or booked.`);
+          throw new ConflictException(
+            `Seat ${seatId} is already locked or booked.`,
+          );
         }
         acquiredLocks.push(lockKey);
       }
@@ -48,7 +62,7 @@ export class OrderService {
           throw new BadRequestException('Some seats do not exist');
         }
 
-        const unavailableSeats = seats.filter(s => s.status !== 'AVAILABLE');
+        const unavailableSeats = seats.filter((s) => s.status !== 'AVAILABLE');
         if (unavailableSeats.length > 0) {
           throw new ConflictException('Some seats have already been booked.');
         }
@@ -58,7 +72,7 @@ export class OrderService {
           where: { id: ticketTypeId },
         });
         if (!ticketType) throw new BadRequestException('Invalid ticket type');
-        
+
         const totalAmount = Number(ticketType.price) * seatIds.length;
         const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
@@ -92,7 +106,11 @@ export class OrderService {
           });
 
           // Update seat cache incrementally
-          await this.redisService.updateSeatStatus(concertId, seat.seat_code, 'RESERVED');
+          await this.redisService.updateSeatStatus(
+            concertId,
+            seat.seat_code,
+            'RESERVED',
+          );
         }
 
         return newOrder;
@@ -104,7 +122,9 @@ export class OrderService {
       for (const lockKey of acquiredLocks) {
         await this.redisService.releaseSeatLock(lockKey);
       }
-      this.logger.warn(`Failed to create order for user ${userId}. Locks released.`);
+      this.logger.warn(
+        `Failed to create order for user ${userId}. Locks released.`,
+      );
       throw error;
     }
   }

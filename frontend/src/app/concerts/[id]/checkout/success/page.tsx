@@ -99,7 +99,7 @@ export default function PaymentSuccessPage() {
             <Button
               variant="outline"
               className="flex-1 py-6 font-bold"
-              onClick={() => router.push('/customer/')}
+              onClick={() => router.push('/')}
             >
               <Home className="w-5 h-5 mr-2" /> Back to Home
             </Button>

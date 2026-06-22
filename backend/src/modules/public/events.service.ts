@@ -21,7 +21,19 @@ export class EventsService {
   constructor(private prisma: PrismaService) {}
 
   async getEvents(query: GetEventsQuery) {
-    const { limit = 10, page = 1, q, category, location, status, minPrice, maxPrice, dateFrom, dateTo, sort } = query;
+    const {
+      limit = 10,
+      page = 1,
+      q,
+      category,
+      location,
+      status,
+      minPrice,
+      maxPrice,
+      dateFrom,
+      dateTo,
+      sort,
+    } = query;
     const skip = (page - 1) * limit;
 
     const whereClause: any = {
@@ -31,7 +43,7 @@ export class EventsService {
     if (q) {
       whereClause.OR = [
         { title: { contains: q, mode: 'insensitive' } },
-        { artist_name: { contains: q, mode: 'insensitive' } }
+        { artist_name: { contains: q, mode: 'insensitive' } },
       ];
     }
 
@@ -47,18 +59,20 @@ export class EventsService {
         'Sân khấu': EventCategory.THEATER,
         'Hội thảo': EventCategory.FESTIVAL,
         'Khóa học': EventCategory.FESTIVAL,
-        'Triển lãm': EventCategory.FESTIVAL
+        'Triển lãm': EventCategory.FESTIVAL,
       };
-      
-      const enumCategories = categories.map(c => {
-        // If it's already an enum value, use it directly
-        if (Object.values(EventCategory).includes(c as EventCategory)) {
-          return c as EventCategory;
-        }
-        // Otherwise, try to map from Vietnamese name
-        return categoryMap[c];
-      }).filter(Boolean);
-      
+
+      const enumCategories = categories
+        .map((c) => {
+          // If it's already an enum value, use it directly
+          if (Object.values(EventCategory).includes(c as EventCategory)) {
+            return c as EventCategory;
+          }
+          // Otherwise, try to map from Vietnamese name
+          return categoryMap[c];
+        })
+        .filter(Boolean);
+
       if (enumCategories.length > 0) {
         whereClause.category = { in: enumCategories };
       }
@@ -84,9 +98,9 @@ export class EventsService {
         statusConditions.push({ sales_starts_at: { gt: now } });
       }
       if (statuses.includes('Đang mở bán')) {
-        statusConditions.push({ 
+        statusConditions.push({
           sales_starts_at: { lte: now },
-          sales_ends_at: { gt: now }
+          sales_ends_at: { gt: now },
         });
       }
       if (statusConditions.length > 0) {
@@ -170,7 +184,7 @@ export class EventsService {
         page,
         limit,
         totalPages: Math.ceil(total / limit),
-      }
+      },
     };
   }
 
@@ -207,8 +221,16 @@ export class EventsService {
     const prices = event.ticket_types.map((t: any) => Number(t.price));
     const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
 
-    const dateStr = event.starts_at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const timeStr = event.starts_at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    const dateStr = event.starts_at.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const timeStr = event.starts_at.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
 
     return {
       id: event.id,
@@ -221,7 +243,7 @@ export class EventsService {
       coverImageUrl: event.cover_image_url || '',
       minPrice,
       category: event.category,
-      artists: event.concert_artists.map(ca => ca.artist.name),
+      artists: event.concert_artists.map((ca) => ca.artist.name),
     };
   }
 
@@ -260,8 +282,16 @@ export class EventsService {
       else if (soldQty / totalQty >= 0.8) ticketStatus = 'FAST_SELLING';
     }
 
-    const dateStr = event.starts_at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const timeStr = event.starts_at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    const dateStr = event.starts_at.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const timeStr = event.starts_at.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
 
     const artists = event.concert_artists.map((ca: any) => ({
       name: ca.artist.name,
@@ -319,7 +349,7 @@ export class EventsService {
     const ticketType = await this.prisma.ticketType.findFirst({
       where: { id: zoneId, concert_id: eventId },
     });
-    
+
     if (!ticketType) {
       throw new NotFoundException('Zone not found for this event');
     }
@@ -339,7 +369,7 @@ export class EventsService {
       seatCode: s.seat_code,
       svgRef: s.svg_ref,
       status: s.status, // AVAILABLE, RESERVED, SOLD, BLOCKED
-      // Optional: row and number can be parsed from seatCode if needed, 
+      // Optional: row and number can be parsed from seatCode if needed,
       // but UI mainly relies on svgRef to bind to the SVG
     }));
   }

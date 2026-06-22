@@ -33,25 +33,46 @@ export class PaymentService {
     };
 
     // Initialize Momo circuit breaker
-    this.momoBreaker = new CircuitBreaker(this.callMomoGateway.bind(this), breakerOptions);
+    this.momoBreaker = new CircuitBreaker(
+      this.callMomoGateway.bind(this),
+      breakerOptions,
+    );
     this.setupBreakerEvents(this.momoBreaker, 'MoMo');
 
     // Initialize VNPay circuit breaker
-    this.vnpayBreaker = new CircuitBreaker(this.callVnpayGateway.bind(this), breakerOptions);
+    this.vnpayBreaker = new CircuitBreaker(
+      this.callVnpayGateway.bind(this),
+      breakerOptions,
+    );
     this.setupBreakerEvents(this.vnpayBreaker, 'VNPay');
   }
 
   private setupBreakerEvents(breaker: CircuitBreaker, provider: string) {
-    breaker.on('open', () => this.logger.warn(`Circuit breaker for ${provider} is OPEN`));
-    breaker.on('halfOpen', () => this.logger.log(`Circuit breaker for ${provider} is HALF-OPEN`));
-    breaker.on('close', () => this.logger.log(`Circuit breaker for ${provider} is CLOSED`));
+    breaker.on('open', () =>
+      this.logger.warn(`Circuit breaker for ${provider} is OPEN`),
+    );
+    breaker.on('halfOpen', () =>
+      this.logger.log(`Circuit breaker for ${provider} is HALF-OPEN`),
+    );
+    breaker.on('close', () =>
+      this.logger.log(`Circuit breaker for ${provider} is CLOSED`),
+    );
   }
 
   getGatewayStatus(): GatewayStatusResponse {
     return {
-      momo: this.momoBreaker.opened ? 'OPEN' : (this.momoBreaker.halfOpen ? 'HALF_OPEN' : 'CLOSED'),
-      vnpay: this.vnpayBreaker.opened ? 'OPEN' : (this.vnpayBreaker.halfOpen ? 'HALF_OPEN' : 'CLOSED'),
-      asynchronousPaymentMode: this.momoBreaker.opened || this.vnpayBreaker.opened,
+      momo: this.momoBreaker.opened
+        ? 'OPEN'
+        : this.momoBreaker.halfOpen
+          ? 'HALF_OPEN'
+          : 'CLOSED',
+      vnpay: this.vnpayBreaker.opened
+        ? 'OPEN'
+        : this.vnpayBreaker.halfOpen
+          ? 'HALF_OPEN'
+          : 'CLOSED',
+      asynchronousPaymentMode:
+        this.momoBreaker.opened || this.vnpayBreaker.opened,
     };
   }
 
@@ -62,7 +83,11 @@ export class PaymentService {
     return available;
   }
 
-  async initiatePayment(orderId: string, provider: 'MOMO' | 'VNPAY', amount: number): Promise<PaymentResult> {
+  async initiatePayment(
+    orderId: string,
+    provider: 'MOMO' | 'VNPAY',
+    amount: number,
+  ): Promise<PaymentResult> {
     const available = this.getAvailableGateways();
     if (!available.includes(provider)) {
       return {
@@ -73,11 +98,12 @@ export class PaymentService {
     }
 
     try {
-      const breaker = provider === 'MOMO' ? this.momoBreaker : this.vnpayBreaker;
+      const breaker =
+        provider === 'MOMO' ? this.momoBreaker : this.vnpayBreaker;
       // Execute the request through the circuit breaker
       // The backoff retry is handled INSIDE the breaker action methods.
       const result: any = await breaker.fire({ orderId, amount });
-      
+
       return {
         status: 'SUCCEEDED',
         transactionId: result.transactionId,
@@ -86,21 +112,24 @@ export class PaymentService {
     } catch (error: any) {
       if (error instanceof AxiosError && error.code === 'ECONNABORTED') {
         // Timeout handling -> No retry, mark as pending for async reconcile
-        this.logger.warn(`Payment to ${provider} for order ${orderId} timed out. Marking for reconciliation.`);
-        
+        this.logger.warn(
+          `Payment to ${provider} for order ${orderId} timed out. Marking for reconciliation.`,
+        );
+
         await this.prisma.payment.create({
           data: {
             order_id: orderId,
             amount: amount,
             status: 'TIMEOUT',
             provider: provider,
-          }
+          },
         });
 
         return {
           status: 'RECONCILE_PENDING',
           gateway: provider,
-          message: 'Payment request timed out. We will verify the status shortly.',
+          message:
+            'Payment request timed out. We will verify the status shortly.',
         };
       }
 
@@ -115,21 +144,33 @@ export class PaymentService {
   }
 
   private async callMomoGateway(payload: any): Promise<any> {
-    return this.executeWithRetry(async () => {
-      // Simulated gateway call
-      if (Math.random() < 0.1) throw new AxiosError('Connection refused', 'ECONNREFUSED');
-      if (Math.random() < 0.05) throw new AxiosError('Timeout', 'ECONNABORTED');
-      return { success: true, transactionId: `MOMO-${Date.now()}` };
-    }, 2, 500);
+    return this.executeWithRetry(
+      async () => {
+        // Simulated gateway call
+        if (Math.random() < 0.1)
+          throw new AxiosError('Connection refused', 'ECONNREFUSED');
+        if (Math.random() < 0.05)
+          throw new AxiosError('Timeout', 'ECONNABORTED');
+        return { success: true, transactionId: `MOMO-${Date.now()}` };
+      },
+      2,
+      500,
+    );
   }
 
   private async callVnpayGateway(payload: any): Promise<any> {
-    return this.executeWithRetry(async () => {
-      // Simulated gateway call
-      if (Math.random() < 0.1) throw new AxiosError('Connection refused', 'ECONNREFUSED');
-      if (Math.random() < 0.05) throw new AxiosError('Timeout', 'ECONNABORTED');
-      return { success: true, transactionId: `VNPAY-${Date.now()}` };
-    }, 2, 500);
+    return this.executeWithRetry(
+      async () => {
+        // Simulated gateway call
+        if (Math.random() < 0.1)
+          throw new AxiosError('Connection refused', 'ECONNREFUSED');
+        if (Math.random() < 0.05)
+          throw new AxiosError('Timeout', 'ECONNABORTED');
+        return { success: true, transactionId: `VNPAY-${Date.now()}` };
+      },
+      2,
+      500,
+    );
   }
 
   /**
@@ -166,8 +207,10 @@ export class PaymentService {
         // Wait = Random(0, baseDelay * 2^attempt)
         const maxBackoff = baseDelayMs * Math.pow(2, attempt);
         const waitTime = Math.random() * maxBackoff;
-        
-        this.logger.warn(`Retry attempt ${attempt}/${maxRetries} after ${Math.round(waitTime)}ms`);
+
+        this.logger.warn(
+          `Retry attempt ${attempt}/${maxRetries} after ${Math.round(waitTime)}ms`,
+        );
         await new Promise((resolve) => setTimeout(resolve, waitTime));
       }
     }

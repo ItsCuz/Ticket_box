@@ -8,11 +8,12 @@ import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
 import { axiosInstance } from '@/lib/axios';
+import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnUrl = searchParams.get('returnUrl') || '/customer';
+  const returnUrl = searchParams.get('returnUrl') || '/';
   const setAuth = useAuthStore((state) => state.setAuth);
 
   const [email, setEmail] = useState('');
@@ -56,30 +57,33 @@ function LoginForm() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleSuccess = async (
+    credentialResponse: CredentialResponse,
+  ) => {
     setError('');
     setIsGoogleLoading(true);
 
     try {
-      // TODO: Replace with Google OAuth endpoint
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const response = await axiosInstance.post('/auth/google', {
+        id_token: credentialResponse.credential,
+      });
 
-      const mockResponse = {
-        accessToken: 'mock_google_jwt_token',
-        user: {
-          sub: '2',
-          email: 'google_user@gmail.com',
-          roles: ['Customer'],
-          permissions: [],
-        },
+      const { access_token, user } = response.data.data;
+
+      const mappedUser = {
+        sub: user.id,
+        email: user.email,
+        roles: [user.role],
+        permissions: [],
       };
 
-      document.cookie = 'refresh_token=dummy_refresh_token; path=/';
-
-      setAuth(mockResponse.accessToken, mockResponse.user);
+      setAuth(access_token, mappedUser);
       router.push(returnUrl);
-    } catch {
-      setError('Đăng nhập Google thất bại.');
+    } catch (err) {
+      const error = err as Error & {
+        response?: { data?: { message?: string } };
+      };
+      setError(error.response?.data?.message || 'Đăng nhập Google thất bại.');
     } finally {
       setIsGoogleLoading(false);
     }
@@ -119,7 +123,7 @@ function LoginForm() {
                   Mật khẩu
                 </Label>
                 <Link
-                  href="/customer/forgot-password"
+                  href="/forgot-password"
                   className="text-xs text-[#A1A1AA] hover:text-primary transition-colors"
                 >
                   Quên mật khẩu?
@@ -157,41 +161,29 @@ function LoginForm() {
             </div>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full bg-transparent border-[#2A254D] text-white hover:bg-[#2A254D] hover:text-white"
-            onClick={handleGoogleLogin}
-            disabled={isLoading || isGoogleLoading}
-          >
-            {isGoogleLoading ? (
-              'Đang xử lý...'
-            ) : (
-              <>
-                <svg
-                  className="mr-2 h-4 w-4"
-                  aria-hidden="true"
-                  focusable="false"
-                  data-prefix="fab"
-                  data-icon="google"
-                  role="img"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 488 512"
-                >
-                  <path
-                    fill="currentColor"
-                    d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"
-                  ></path>
-                </svg>
-                Đăng nhập bằng Google
-              </>
-            )}
-          </Button>
+          {isGoogleLoading ? (
+            <Button
+              disabled
+              className="w-full bg-transparent border-[#2A254D] text-[#A1A1AA]"
+              variant="outline"
+            >
+              Đang xử lý...
+            </Button>
+          ) : (
+            <div className="flex justify-center w-full overflow-hidden rounded-md">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError('Đăng nhập Google thất bại.')}
+                theme="filled_black"
+                text="signin_with"
+              />
+            </div>
+          )}
 
           <div className="text-center text-sm">
             <span className="text-[#A1A1AA]">Chưa có tài khoản? </span>
             <Link
-              href="/customer/register"
+              href="/register"
               className="text-primary hover:underline font-medium"
             >
               Đăng ký ngay

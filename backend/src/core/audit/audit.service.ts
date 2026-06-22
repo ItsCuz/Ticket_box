@@ -13,18 +13,29 @@ export class AuditService {
   private isConnected = false;
 
   constructor(private readonly configService: ConfigService) {
-    this.exchange = this.configService.get('RABBITMQ_AUDIT_EXCHANGE', 'ticketbox.audit.exchange');
-    this.queue = this.configService.get('RABBITMQ_AUDIT_QUEUE', 'ticketbox.audit.auth-queue');
+    this.exchange = this.configService.get(
+      'RABBITMQ_AUDIT_EXCHANGE',
+      'ticketbox.audit.exchange',
+    );
+    this.queue = this.configService.get(
+      'RABBITMQ_AUDIT_QUEUE',
+      'ticketbox.audit.auth-queue',
+    );
     void this.connect();
   }
 
   private async connect(): Promise<void> {
     try {
-      const url = this.configService.get<string>('RABBITMQ_URL', 'amqp://guest:guest@localhost:5672');
+      const url = this.configService.get<string>(
+        'RABBITMQ_URL',
+        'amqp://guest:guest@localhost:5672',
+      );
       this.connection = await amqplib.connect(url);
       this.channel = await this.connection.createChannel();
 
-      await this.channel.assertExchange(this.exchange, 'topic', { durable: true });
+      await this.channel.assertExchange(this.exchange, 'topic', {
+        durable: true,
+      });
       await this.channel.assertQueue(this.queue, {
         durable: true,
         arguments: {
@@ -38,13 +49,19 @@ export class AuditService {
 
       this.connection.on('error', () => {
         this.isConnected = false;
-        setTimeout(() => { void this.connect(); }, 5000);
+        setTimeout(() => {
+          void this.connect();
+        }, 5000);
       });
     } catch (error) {
-      this.logger.warn(`⚠️  RabbitMQ not available, audit logs will go to local logger`);
+      this.logger.warn(
+        `⚠️  RabbitMQ not available, audit logs will go to local logger`,
+      );
       this.isConnected = false;
       // Retry after 10s
-      setTimeout(() => { void this.connect(); }, 10000);
+      setTimeout(() => {
+        void this.connect();
+      }, 10000);
     }
   }
 

@@ -18,11 +18,10 @@ export class RecaptchaGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
-    
+
     // Extract token from body or headers
     const token =
-      request.body?.recaptcha_token ||
-      request.headers['x-recaptcha-token'];
+      request.body?.recaptcha_token || request.headers['x-recaptcha-token'];
 
     if (!token) {
       throw new HttpException(
@@ -34,8 +33,13 @@ export class RecaptchaGuard implements CanActivate {
       );
     }
 
-    const secretKey = this.configService.get<string>('RECAPTCHA_SECRET_KEY', '');
-    const minScore = parseFloat(this.configService.get('RECAPTCHA_MIN_SCORE', '0.5'));
+    const secretKey = this.configService.get<string>(
+      'RECAPTCHA_SECRET_KEY',
+      '',
+    );
+    const minScore = parseFloat(
+      this.configService.get('RECAPTCHA_MIN_SCORE', '0.5'),
+    );
     const ip =
       (request.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
       request.socket.remoteAddress ||
@@ -52,7 +56,9 @@ export class RecaptchaGuard implements CanActivate {
       );
 
       if (!response.data.success || response.data.score < minScore) {
-        this.logger.warn(`reCAPTCHA verification failed. Score: ${response.data.score}`);
+        this.logger.warn(
+          `reCAPTCHA verification failed. Score: ${response.data.score}`,
+        );
         throw new HttpException(
           {
             code: 'RECAPTCHA_FAILED',

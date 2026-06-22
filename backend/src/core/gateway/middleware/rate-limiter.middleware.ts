@@ -1,4 +1,9 @@
-import { Injectable, NestMiddleware, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Injectable,
+  NestMiddleware,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { createHash } from 'crypto';
 import { RedisService } from '../../redis/redis.service';
@@ -28,10 +33,7 @@ export class RateLimiterMiddleware implements NestMiddleware {
     const user = (req as Request & { user?: { sub: string } }).user;
 
     // Bypass: staff sync and webhooks
-    if (
-      path.includes('/checkin/sync') ||
-      path.includes('/payments/webhook')
-    ) {
+    if (path.includes('/checkin/sync') || path.includes('/payments/webhook')) {
       return next();
     }
 
@@ -64,13 +66,15 @@ export class RateLimiterMiddleware implements NestMiddleware {
 
     // Check suspect spam status for order endpoints (active blocking)
     if (path.includes('/orders') && user?.sub) {
-      const concertId = (req.body as Record<string, string>)?.concert_id || 'unknown';
+      const concertId =
+        (req.body as Record<string, string>)?.concert_id || 'unknown';
       const spamKey = REDIS_KEYS.SUSPECT_SPAM(user.sub, concertId);
       if (await this.redisService.isSuspectSpam(spamKey)) {
         throw new HttpException(
           {
             code: 'ACCOUNT_SUSPECTED_SPAM',
-            message: 'Your account has been temporarily restricted for this event due to suspicious activity.',
+            message:
+              'Your account has been temporarily restricted for this event due to suspicious activity.',
           },
           HttpStatus.TOO_MANY_REQUESTS,
         );
@@ -91,7 +95,8 @@ export class RateLimiterMiddleware implements NestMiddleware {
     if (!allowed) {
       // Track anti-scalping for order endpoints
       if (path.includes('/orders') && user?.sub) {
-        const concertId = (req.body as Record<string, string>)?.concert_id || 'unknown';
+        const concertId =
+          (req.body as Record<string, string>)?.concert_id || 'unknown';
         const spamKey = REDIS_KEYS.SUSPECT_SPAM(user.sub, concertId);
         await this.redisService.markSuspectSpam(spamKey);
       }
@@ -120,7 +125,10 @@ export class RateLimiterMiddleware implements NestMiddleware {
     // Auth login
     if (path.includes('/auth/login') && method === 'POST') {
       const emailHash = body?.email
-        ? createHash('sha256').update(body.email.toLowerCase()).digest('hex').slice(0, 16)
+        ? createHash('sha256')
+            .update(body.email.toLowerCase())
+            .digest('hex')
+            .slice(0, 16)
         : 'unknown';
       return {
         key: REDIS_KEYS.RATE_LIMIT_AUTH(ip, emailHash),

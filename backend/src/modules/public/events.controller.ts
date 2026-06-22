@@ -63,14 +63,19 @@ export class EventsController {
   }
 
   @Get(':id/zones')
-  @ApiOperation({ summary: 'Lấy danh sách các khu vực (Ticket Types) của sự kiện' })
+  @ApiOperation({
+    summary: 'Lấy danh sách các khu vực (Ticket Types) của sự kiện',
+  })
   async getEventZones(@Param('id') id: string) {
     return this.eventsService.getEventZones(id);
   }
 
   @Get(':id/zones/:zoneId/seats')
   @ApiOperation({ summary: 'Lấy danh sách các ghế ngồi của một khu vực' })
-  async getZoneSeats(@Param('id') eventId: string, @Param('zoneId') zoneId: string) {
+  async getZoneSeats(
+    @Param('id') eventId: string,
+    @Param('zoneId') zoneId: string,
+  ) {
     return this.eventsService.getZoneSeats(eventId, zoneId);
   }
 }

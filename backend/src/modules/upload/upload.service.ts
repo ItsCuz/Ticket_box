@@ -10,7 +10,7 @@ export class UploadService {
 
   constructor() {
     this.bucketName = process.env.AWS_S3_BUCKET_NAME || '';
-    
+
     // Initialize S3 Client
     this.s3Client = new S3Client({
       region: process.env.AWS_REGION || 'ap-southeast-1',
@@ -39,7 +39,9 @@ export class UploadService {
       });
 
       // URL expires in 5 minutes (300 seconds)
-      const presignedUrl = await getSignedUrl(this.s3Client, command, { expiresIn: 300 });
+      const presignedUrl = await getSignedUrl(this.s3Client, command, {
+        expiresIn: 300,
+      });
 
       // Build the final public URL that will be stored in DB
       // Uses CloudFront domain if configured, otherwise fallbacks to S3 domain

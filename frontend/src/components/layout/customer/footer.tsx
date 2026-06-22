@@ -11,7 +11,7 @@ export function CustomerFooter() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
           {/* Column 1: Brand & Social */}
           <div className="space-y-4">
-            <Link href="/customer" className="flex items-center gap-2 mb-6">
+            <Link href="/" className="flex items-center gap-2 mb-6">
               <Ticket className="h-6 w-6 text-primary" />
               <span className="text-2xl font-bold tracking-tight text-white">
                 TicketBox

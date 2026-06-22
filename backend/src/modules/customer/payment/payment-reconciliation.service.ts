@@ -29,10 +29,15 @@ export class PaymentReconciliationService {
 
     for (const payment of pendingPayments) {
       try {
-        this.logger.log(`Reconciling payment ${payment.id} for order ${payment.order_id}`);
-        
+        this.logger.log(
+          `Reconciling payment ${payment.id} for order ${payment.order_id}`,
+        );
+
         // 1. Ping Payment Gateway via an API call (simulated)
-        const gatewayStatus = await this.queryGatewayStatus(payment.provider, payment.order_id);
+        const gatewayStatus = await this.queryGatewayStatus(
+          payment.provider,
+          payment.order_id,
+        );
 
         // 2. Update status based on response
         if (gatewayStatus === 'SUCCEEDED') {
@@ -63,17 +68,21 @@ export class PaymentReconciliationService {
           // Still pending, leave for next cycle
           this.logger.log(`Payment ${payment.id} is still PENDING at gateway.`);
         }
-
       } catch (error: any) {
-        this.logger.error(`Failed to reconcile payment ${payment.id}: ${error.message}`);
+        this.logger.error(
+          `Failed to reconcile payment ${payment.id}: ${error.message}`,
+        );
       }
     }
   }
 
-  private async queryGatewayStatus(provider: string, orderId: string): Promise<'SUCCEEDED' | 'FAILED' | 'PENDING'> {
+  private async queryGatewayStatus(
+    provider: string,
+    orderId: string,
+  ): Promise<'SUCCEEDED' | 'FAILED' | 'PENDING'> {
     // In a real application, make HTTP request to MoMo / VNPay
     // Example: axios.post('https://api.momo.vn/v2/gateway/api/query', ...)
-    
+
     // Simulating gateway response
     const rand = Math.random();
     if (rand < 0.6) return 'SUCCEEDED';

@@ -37,17 +37,25 @@ export class CheckinService {
             },
           });
 
-          let checkinResult: 'ACCEPTED' | 'DUPLICATE' | 'INVALID' | 'CANCELLED' = 'ACCEPTED';
+          let checkinResult:
+            | 'ACCEPTED'
+            | 'DUPLICATE'
+            | 'INVALID'
+            | 'CANCELLED' = 'ACCEPTED';
           let note = 'Success';
 
           if (existing) {
             checkinResult = 'DUPLICATE';
             note = `Already checked in at ${existing.scanned_at} on device ${existing.device_id}`;
-            this.logger.warn(`Double check-in detected for ticket ${record.ticket_id}`);
+            this.logger.warn(
+              `Double check-in detected for ticket ${record.ticket_id}`,
+            );
           }
 
           // Verify ticket exists
-          const ticket = await tx.ticket.findUnique({ where: { id: record.ticket_id } });
+          const ticket = await tx.ticket.findUnique({
+            where: { id: record.ticket_id },
+          });
           if (!ticket) {
             checkinResult = 'INVALID';
             note = 'Ticket not found';
@@ -70,10 +78,10 @@ export class CheckinService {
           });
 
           if (checkinResult === 'ACCEPTED' && ticket) {
-             await tx.ticket.update({
-                 where: { id: ticket.id },
-                 data: { status: 'SCANNED' }
-             });
+            await tx.ticket.update({
+              where: { id: ticket.id },
+              data: { status: 'SCANNED' },
+            });
           }
 
           return log;
@@ -81,8 +89,14 @@ export class CheckinService {
 
         results.push({ ticket_id: record.ticket_id, result: result.result });
       } catch (error: any) {
-        this.logger.error(`Error processing check-in for ticket ${record.ticket_id}: ${error.message}`);
-        results.push({ ticket_id: record.ticket_id, result: 'ERROR', error: error.message });
+        this.logger.error(
+          `Error processing check-in for ticket ${record.ticket_id}: ${error.message}`,
+        );
+        results.push({
+          ticket_id: record.ticket_id,
+          result: 'ERROR',
+          error: error.message,
+        });
       }
     }
 
@@ -110,7 +124,7 @@ export class CheckinService {
       },
     });
 
-    return tickets.map(t => ({
+    return tickets.map((t) => ({
       ticket_id: t.id,
       seat_code: t.order_item?.seat?.seat_code,
       ticket_type: t.order_item?.ticket_type?.name,

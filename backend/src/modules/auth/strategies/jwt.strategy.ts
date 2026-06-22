@@ -21,16 +21,23 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  async validate(request: Request & { headers: Record<string, string> }, payload: UserContext): Promise<UserContext> {
+  async validate(
+    request: Request & { headers: Record<string, string> },
+    payload: UserContext,
+  ): Promise<UserContext> {
     // Extract the JWT signature (last segment) for blacklist check
     const authHeader = request.headers['authorization'] || '';
     const token = authHeader.replace('Bearer ', '');
     const tokenSignature = token.split('.')[2] || '';
-    const sigHash = createHash('sha256').update(tokenSignature).digest('hex').slice(0, 32);
+    const sigHash = createHash('sha256')
+      .update(tokenSignature)
+      .digest('hex')
+      .slice(0, 32);
 
     // Check token blacklist (logout)
     const blacklistKey = REDIS_KEYS.BLACKLIST_JWT(sigHash);
-    const isBlacklisted = await this.redisService.isJwtBlacklisted(blacklistKey);
+    const isBlacklisted =
+      await this.redisService.isJwtBlacklisted(blacklistKey);
 
     if (isBlacklisted) {
       throw new UnauthorizedException({

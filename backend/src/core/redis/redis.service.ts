@@ -105,8 +105,18 @@ export class RedisService {
     key: string,
     fingerprint: string,
   ): Promise<boolean> {
-    const value = JSON.stringify({ status: 'Processing', fingerprint, response_body: null });
-    const result = await this.redis.set(key, value, 'EX', REDIS_TTL.IDEMPOTENCY, 'NX');
+    const value = JSON.stringify({
+      status: 'Processing',
+      fingerprint,
+      response_body: null,
+    });
+    const result = await this.redis.set(
+      key,
+      value,
+      'EX',
+      REDIS_TTL.IDEMPOTENCY,
+      'NX',
+    );
     return result === 'OK';
   }
 
@@ -126,13 +136,22 @@ export class RedisService {
     responseBody: unknown,
     fingerprint: string,
   ): Promise<void> {
-    const value = JSON.stringify({ status, fingerprint, response_body: responseBody });
+    const value = JSON.stringify({
+      status,
+      fingerprint,
+      response_body: responseBody,
+    });
     await this.redis.set(key, value, 'EX', REDIS_TTL.IDEMPOTENCY);
   }
 
   // ── MFA Ticket ───────────────────────────────────────────
   async setMfaTicket(ticketId: string, userId: string): Promise<void> {
-    await this.redis.set(`mfa_ticket:${ticketId}`, userId, 'EX', REDIS_TTL.MFA_TICKET);
+    await this.redis.set(
+      `mfa_ticket:${ticketId}`,
+      userId,
+      'EX',
+      REDIS_TTL.MFA_TICKET,
+    );
   }
 
   async getMfaTicket(ticketId: string): Promise<string | null> {
@@ -169,7 +188,11 @@ export class RedisService {
   }
 
   // ── Seat Lock ────────────────────────────────────────────
-  async lockSeat(key: string, userId: string, ttl = REDIS_TTL.SEAT_LOCK): Promise<string> {
+  async lockSeat(
+    key: string,
+    userId: string,
+    ttl = REDIS_TTL.SEAT_LOCK,
+  ): Promise<string> {
     const result = await this.redis.eval(
       this.seatLockScript,
       1,
@@ -189,7 +212,11 @@ export class RedisService {
     return this.redis.get(key);
   }
 
-  async cacheSet(key: string, value: string, ttlSeconds: number): Promise<void> {
+  async cacheSet(
+    key: string,
+    value: string,
+    ttlSeconds: number,
+  ): Promise<void> {
     await this.redis.set(key, value, 'EX', ttlSeconds);
   }
 
@@ -267,13 +294,7 @@ export class RedisService {
    * Returns true if the lock was successfully acquired, false otherwise.
    */
   async acquireCacheLock(key: string, ttlMs = 5000): Promise<boolean> {
-    const result = await this.redis.set(
-      `${key}:lock`,
-      '1',
-      'PX',
-      ttlMs,
-      'NX',
-    );
+    const result = await this.redis.set(`${key}:lock`, '1', 'PX', ttlMs, 'NX');
     return result === 'OK';
   }
 

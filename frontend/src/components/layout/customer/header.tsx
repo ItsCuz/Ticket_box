@@ -85,7 +85,7 @@ export function CustomerHeader() {
           </Button>
 
           {isAuthenticated ? (
-            <Link href="/customer/profile">
+            <Link href="/profile">
               <Button
                 variant="ghost"
                 size="icon"
@@ -96,7 +96,7 @@ export function CustomerHeader() {
             </Link>
           ) : (
             <>
-              <Link href="/customer/register" className="hidden sm:block">
+              <Link href="/register" className="hidden sm:block">
                 <Button
                   variant="outline"
                   className="border-[#2A254D] text-white hover:bg-[#1C1836] bg-transparent"
@@ -104,7 +104,7 @@ export function CustomerHeader() {
                   Đăng ký
                 </Button>
               </Link>
-              <Link href="/customer/login">
+              <Link href="/login">
                 <Button className="bg-[#7C3AED] text-white hover:bg-[#6D28D9]">
                   Đăng nhập
                 </Button>

@@ -16,7 +16,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (mounted && !isAuthenticated) {
-      router.push(`/customer/login?returnUrl=${encodeURIComponent(pathname)}`);
+      router.push(`/login?returnUrl=${encodeURIComponent(pathname)}`);
     }
   }, [mounted, isAuthenticated, pathname, router]);
 

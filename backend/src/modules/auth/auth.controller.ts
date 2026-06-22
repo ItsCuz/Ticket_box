@@ -11,7 +11,12 @@ import {
   Get,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiHeader } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiHeader,
+} from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto, RegisterDto, MfaDto, GoogleAuthDto } from './dto/auth.dto';
 import { Public } from '../../core/gateway/decorators/public.decorator';
@@ -39,7 +44,11 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login with email and password' })
-  @ApiHeader({ name: 'Device-ID', required: false, description: 'Required for Staff role' })
+  @ApiHeader({
+    name: 'Device-ID',
+    required: false,
+    description: 'Required for Staff role',
+  })
   async login(
     @Body() dto: LoginDto,
     @Req() req: Request,
@@ -78,7 +87,10 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const context = { ip: this.getIp(req), userAgent: req.headers['user-agent'] || '' };
+    const context = {
+      ip: this.getIp(req),
+      userAgent: req.headers['user-agent'] || '',
+    };
     const result = await this.authService.verifyMfa(dto, context);
 
     res.cookie('refresh_token', result.refresh_token, {
@@ -100,7 +112,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const oldRefreshToken = req.cookies?.['refresh_token'] as string | undefined;
+    const oldRefreshToken = req.cookies?.['refresh_token'] as
+      | string
+      | undefined;
     if (!oldRefreshToken) {
       return res.status(HttpStatus.UNAUTHORIZED).json({
         success: false,
@@ -109,8 +123,14 @@ export class AuthController {
       });
     }
 
-    const context = { ip: this.getIp(req), userAgent: req.headers['user-agent'] || '' };
-    const result = await this.authService.refreshToken(oldRefreshToken, context);
+    const context = {
+      ip: this.getIp(req),
+      userAgent: req.headers['user-agent'] || '',
+    };
+    const result = await this.authService.refreshToken(
+      oldRefreshToken,
+      context,
+    );
 
     // Rotate refresh token cookie
     res.cookie('refresh_token', result.new_refresh_token, {
@@ -137,9 +157,17 @@ export class AuthController {
     const authHeader = req.headers.authorization || '';
     const accessToken = authHeader.replace('Bearer ', '');
     const refreshToken = req.cookies?.['refresh_token'] as string | undefined;
-    const context = { ip: this.getIp(req), userAgent: req.headers['user-agent'] || '' };
+    const context = {
+      ip: this.getIp(req),
+      userAgent: req.headers['user-agent'] || '',
+    };
 
-    const result = await this.authService.logout(accessToken, refreshToken, user, context);
+    const result = await this.authService.logout(
+      accessToken,
+      refreshToken,
+      user,
+      context,
+    );
 
     // Clear refresh token cookie
     res.clearCookie('refresh_token', { path: '/api/v1/auth/refresh' });
@@ -156,7 +184,10 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const context = { ip: this.getIp(req), userAgent: req.headers['user-agent'] || '' };
+    const context = {
+      ip: this.getIp(req),
+      userAgent: req.headers['user-agent'] || '',
+    };
     const result = await this.authService.googleLogin(dto, context);
 
     res.cookie('refresh_token', result.refresh_token, {
@@ -172,6 +203,7 @@ export class AuthController {
       data: {
         access_token: result.access_token,
         is_new_user: result.is_new_user,
+        user: result.user,
       },
     };
   }

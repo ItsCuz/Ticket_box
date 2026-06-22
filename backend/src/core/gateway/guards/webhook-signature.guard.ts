@@ -27,7 +27,9 @@ export class WebhookSignatureGuard implements CanActivate {
 
     // Step 1: IP Whitelist check
     if (!this.isIpAllowed(ip, provider)) {
-      this.logger.warn(`Webhook from unauthorized IP: ${ip}, provider: ${provider}`);
+      this.logger.warn(
+        `Webhook from unauthorized IP: ${ip}, provider: ${provider}`,
+      );
       this.auditService.publish({
         action_code: AUDIT_ACTIONS.DATA_OWNERSHIP_VIOLATION,
         status: 'FAILED',
@@ -40,12 +42,17 @@ export class WebhookSignatureGuard implements CanActivate {
           endpoint: `${request.method} ${request.path}`,
         },
       });
-      throw new ForbiddenException({ code: 'WEBHOOK_UNAUTHORIZED', message: 'Forbidden' });
+      throw new ForbiddenException({
+        code: 'WEBHOOK_UNAUTHORIZED',
+        message: 'Forbidden',
+      });
     }
 
     // Step 2: HMAC Signature validation
     if (!this.validateSignature(request, provider)) {
-      this.logger.warn(`Invalid webhook signature from ${ip}, provider: ${provider}`);
+      this.logger.warn(
+        `Invalid webhook signature from ${ip}, provider: ${provider}`,
+      );
       this.auditService.publish({
         action_code: AUDIT_ACTIONS.DATA_OWNERSHIP_VIOLATION,
         status: 'FAILED',
@@ -72,11 +79,16 @@ export class WebhookSignatureGuard implements CanActivate {
       return true; // Allow all IPs in development
     }
 
-    const whitelistKey = provider === 'vnpay' ? 'VNPAY_IP_WHITELIST' : 'MOMO_IP_WHITELIST';
-    const whitelist = this.configService.get<string>(whitelistKey, '').split(',');
+    const whitelistKey =
+      provider === 'vnpay' ? 'VNPAY_IP_WHITELIST' : 'MOMO_IP_WHITELIST';
+    const whitelist = this.configService
+      .get<string>(whitelistKey, '')
+      .split(',');
 
     // Simple IP/CIDR check (production should use ip-range-check library)
-    return whitelist.some((range) => ip.startsWith(range.split('/')[0].split('.').slice(0, 2).join('.')));
+    return whitelist.some((range) =>
+      ip.startsWith(range.split('/')[0].split('.').slice(0, 2).join('.')),
+    );
   }
 
   private validateSignature(request: Request, provider: string): boolean {
@@ -115,7 +127,8 @@ export class WebhookSignatureGuard implements CanActivate {
     headers: Request['headers'],
   ): boolean {
     const secretKey = this.configService.get<string>('MOMO_SECRET_KEY', '');
-    const receivedSignature = (body['signature'] as string) || (headers['x-momo-signature'] as string);
+    const receivedSignature =
+      (body['signature'] as string) || (headers['x-momo-signature'] as string);
     if (!receivedSignature) return false;
 
     const rawSignData = [

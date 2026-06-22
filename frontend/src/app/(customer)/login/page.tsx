@@ -9,6 +9,16 @@ import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
 import { axiosInstance } from '@/lib/axios';
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
+import { jwtDecode } from 'jwt-decode';
+
+interface CustomJwtPayload {
+  sub?: string;
+  id?: string;
+  email: string;
+  roles?: string[];
+  role?: string;
+  permissions?: string[];
+}
 
 function LoginForm() {
   const router = useRouter();
@@ -33,13 +43,15 @@ function LoginForm() {
         password,
       });
 
-      const { access_token, user } = response.data.data;
+      const { access_token } = response.data.data;
+      const decodedUser = jwtDecode<CustomJwtPayload>(access_token);
 
       const mappedUser = {
-        sub: user.id,
-        email: user.email,
-        roles: [user.role],
-        permissions: [],
+        sub: decodedUser.sub || decodedUser.id,
+        email: decodedUser.email,
+        roles:
+          decodedUser.roles || (decodedUser.role ? [decodedUser.role] : []),
+        permissions: decodedUser.permissions || [],
       };
 
       setAuth(access_token, mappedUser);
@@ -68,13 +80,15 @@ function LoginForm() {
         id_token: credentialResponse.credential,
       });
 
-      const { access_token, user } = response.data.data;
+      const { access_token } = response.data.data;
+      const decodedUser = jwtDecode<CustomJwtPayload>(access_token);
 
       const mappedUser = {
-        sub: user.id,
-        email: user.email,
-        roles: [user.role],
-        permissions: [],
+        sub: decodedUser.sub || decodedUser.id,
+        email: decodedUser.email,
+        roles:
+          decodedUser.roles || (decodedUser.role ? [decodedUser.role] : []),
+        permissions: decodedUser.permissions || [],
       };
 
       setAuth(access_token, mappedUser);

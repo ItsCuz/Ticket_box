@@ -68,3 +68,27 @@ export class GoogleAuthDto {
 export class StaffLoginDto extends LoginDto {
   // Device-ID comes from header, handled in controller
 }
+
+export class UpdateProfileDto {
+  @ApiPropertyOptional({ example: 'Nguyen Van A' })
+  @IsOptional()
+  @IsString()
+  full_name?: string;
+
+  @ApiPropertyOptional({ example: '0912345678' })
+  @IsOptional()
+  @IsString()
+  phone?: string;
+}
+
+export class ChangePasswordDto {
+  @ApiPropertyOptional({ example: 'OldPassword@123' })
+  @IsOptional()
+  @IsString()
+  current_password?: string;
+
+  @ApiProperty({ example: 'NewPassword@123' })
+  @IsString()
+  @MinLength(8)
+  new_password: string;
+}

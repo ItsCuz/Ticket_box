@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuthStore } from '@/stores/auth.store';
+import { axiosInstance } from '@/lib/axios';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -181,7 +182,15 @@ export function CustomerHeader() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-[#2A254D] my-1" />
                   <DropdownMenuItem
-                    onClick={() => clearAuth()}
+                    onClick={async () => {
+                      try {
+                        await axiosInstance.post('/auth/logout');
+                      } catch {
+                        // Ignore
+                      } finally {
+                        clearAuth();
+                      }
+                    }}
                     className="text-red-400 hover:bg-red-500/10 hover:text-red-300 cursor-pointer transition-colors rounded-md focus:bg-red-500/10 focus:text-red-300 px-2 py-2"
                   >
                     <LogOut className="mr-2 h-4 w-4" />

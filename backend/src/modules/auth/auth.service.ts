@@ -22,7 +22,14 @@ import { PrismaService } from '../../core/database/prisma.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-events.enum';
 import { REDIS_KEYS, REDIS_TTL } from '../../core/redis/redis-keys.constants';
 import { ROLE_PERMISSIONS } from '../../core/common/constants/roles.constants';
-import { LoginDto, RegisterDto, MfaDto, GoogleAuthDto } from './dto/auth.dto';
+import {
+  LoginDto,
+  RegisterDto,
+  MfaDto,
+  GoogleAuthDto,
+  UpdateProfileDto,
+  ChangePasswordDto,
+} from './dto/auth.dto';
 import { UserContext } from '../../core/common/types/user-context.type';
 import { Permission } from '../../core/common/constants/permissions.constants';
 
@@ -696,5 +703,98 @@ export class AuthService {
     }
 
     return { id: user.id, email: user.email, role: 'CUSTOMER', is_new };
+  }
+
+  // ── Profile Management ─────────────────────────────────────
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        full_name: true,
+        phone: true,
+        avatar_url: true,
+        password_hash: true,
+        role: {
+          select: { code: true },
+        },
+      },
+    });
+    if (!user) throw new UnauthorizedException('User not found');
+    return {
+      success: true,
+      data: {
+        id: user.id,
+        email: user.email,
+        full_name: user.full_name,
+        phone: user.phone,
+        avatar_url: user.avatar_url,
+        has_password: user.password_hash !== '',
+        role: user.role.code,
+      },
+    };
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const dataToUpdate: any = {};
+    if (dto.full_name !== undefined) dataToUpdate.full_name = dto.full_name;
+    if (dto.phone !== undefined) dataToUpdate.phone = dto.phone;
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: dataToUpdate,
+      select: {
+        id: true,
+        email: true,
+        full_name: true,
+        phone: true,
+      },
+    });
+
+    return {
+      success: true,
+      data: user,
+      message: 'Profile updated successfully',
+    };
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) throw new UnauthorizedException('User not found');
+
+    // If user does not have a password yet (e.g. Google Login), they don't need to provide current_password
+    if (user.password_hash !== '') {
+      if (!dto.current_password) {
+        throw new ConflictException('Vui lòng nhập mật khẩu hiện tại');
+      }
+      const isMatch = await bcrypt.compare(
+        dto.current_password,
+        user.password_hash,
+      );
+      if (!isMatch) {
+        throw new ConflictException('Mật khẩu hiện tại không chính xác');
+      }
+    }
+
+    const newHash = await bcrypt.hash(dto.new_password, 10);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password_hash: newHash },
+    });
+
+    // Optionally clear all refresh tokens to force re-login on other devices
+    await this.prisma.refreshToken.updateMany({
+      where: { user_id: userId },
+      data: { is_revoked: true },
+    });
+
+    return {
+      success: true,
+      message: 'Password changed successfully',
+    };
   }
 }

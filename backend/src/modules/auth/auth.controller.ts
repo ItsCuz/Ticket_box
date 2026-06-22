@@ -18,11 +18,19 @@ import {
   ApiHeader,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto, MfaDto, GoogleAuthDto } from './dto/auth.dto';
+import {
+  LoginDto,
+  RegisterDto,
+  MfaDto,
+  GoogleAuthDto,
+  UpdateProfileDto,
+  ChangePasswordDto,
+} from './dto/auth.dto';
 import { Public } from '../../core/gateway/decorators/public.decorator';
 import { JwtAuthGuard } from '../../core/gateway/guards/jwt-auth.guard';
 import { CurrentUser } from '../../core/gateway/decorators/current-user.decorator';
 import type { UserContext } from '../../core/common/types/user-context.type';
+import { Put } from '@nestjs/common';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -127,33 +135,34 @@ export class AuthController {
       ip: this.getIp(req),
       userAgent: req.headers['user-agent'] || '',
     };
-    const result = await this.authService.refreshToken(
-      oldRefreshToken,
-      context,
-    );
 
-    // Rotate refresh token cookie
-    res.cookie('refresh_token', result.new_refresh_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    try {
+      const result = await this.authService.refreshToken(
+        oldRefreshToken,
+        context,
+      );
 
-    return { success: true, data: { access_token: result.access_token } };
+      // Rotate refresh token cookie
+      res.cookie('refresh_token', result.new_refresh_token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+
+      return { success: true, data: { access_token: result.access_token } };
+    } catch (error) {
+      res.clearCookie('refresh_token', { path: '/' });
+      throw error;
+    }
   }
 
-  @UseGuards(JwtAuthGuard)
+  @Public() // Allow public so even if access_token expired, they can still clear the cookie
   @Post('logout')
   @HttpCode(HttpStatus.OK)
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Logout and invalidate tokens' })
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-    @CurrentUser() user: UserContext,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const authHeader = req.headers.authorization || '';
     const accessToken = authHeader.replace('Bearer ', '');
     const refreshToken = req.cookies?.['refresh_token'] as string | undefined;
@@ -162,17 +171,35 @@ export class AuthController {
       userAgent: req.headers['user-agent'] || '',
     };
 
-    const result = await this.authService.logout(
-      accessToken,
-      refreshToken,
-      user,
-      context,
-    );
+    try {
+      // Decode access token to get user context if possible
+      let userContext: any = null;
+      if (accessToken) {
+        try {
+          const decoded = this.authService['jwtService'].decode(accessToken);
+          if (decoded)
+            userContext = {
+              sub: decoded.sub || decoded.id,
+              email: decoded.email,
+              role: decoded.role,
+            };
+        } catch (e) {}
+      }
+
+      await this.authService.logout(
+        accessToken,
+        refreshToken,
+        userContext,
+        context,
+      );
+    } catch (error) {
+      // Ignore errors during logout (e.g., token already invalid) to ensure cookie is always cleared
+    }
 
     // Clear refresh token cookie
     res.clearCookie('refresh_token', { path: '/' });
 
-    return { success: true, data: result };
+    return { success: true, data: null };
   }
 
   @Public()
@@ -206,6 +233,36 @@ export class AuthController {
         user: result.user,
       },
     };
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  @ApiOperation({ summary: 'Get current user profile' })
+  async getProfile(@CurrentUser() user: UserContext) {
+    return this.authService.getProfile(user.sub);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Put('me')
+  @ApiOperation({ summary: 'Update current user profile' })
+  async updateProfile(
+    @CurrentUser() user: UserContext,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    return this.authService.updateProfile(user.sub, dto);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Put('me/password')
+  @ApiOperation({ summary: 'Change current user password' })
+  async changePassword(
+    @CurrentUser() user: UserContext,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(user.sub, dto);
   }
 
   private getIp(req: Request): string {

@@ -79,7 +79,7 @@ export default function CheckoutPage() {
           },
           {
             headers: {
-              'idempotency-key': idempotencyKey,
+              'Idempotency-Key': idempotencyKey,
             },
           },
         );

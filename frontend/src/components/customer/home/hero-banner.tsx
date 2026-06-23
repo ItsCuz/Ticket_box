@@ -11,7 +11,7 @@ interface HeroBannerProps {
 export function HeroBanner({ concert }: HeroBannerProps) {
   if (!concert) {
     return (
-      <section className="relative w-full h-[85vh] min-h-[600px] flex items-center bg-black">
+      <section className="relative w-full min-h-[600px] md:min-h-[85vh] py-20 flex items-center bg-black">
         <div className="container mx-auto px-4 text-center">
           <p className="text-white text-xl">Loading trending concert...</p>
         </div>
@@ -20,7 +20,7 @@ export function HeroBanner({ concert }: HeroBannerProps) {
   }
 
   return (
-    <section className="relative w-full h-[85vh] min-h-[600px] flex items-center">
+    <section className="relative w-full min-h-[600px] md:min-h-[85vh] py-20 flex items-center">
       {/* Background Image */}
       <div
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
@@ -46,20 +46,22 @@ export function HeroBanner({ concert }: HeroBannerProps) {
           </div>
 
           {/* Title */}
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6 drop-shadow-lg">
+          <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6 drop-shadow-lg line-clamp-3">
             {concert.title}
           </h1>
 
           {/* Description */}
-          <p className="text-lg md:text-xl text-[#A1A1AA] mb-10 leading-relaxed max-w-xl">
-            {concert.description ||
-              'Witness the most explosive musical event of the year live.'}
+          <div className="mb-10 max-w-xl">
+            <p className="text-lg md:text-xl text-[#A1A1AA] leading-relaxed line-clamp-4">
+              {concert.description ||
+                'Witness the most explosive musical event of the year live.'}
+            </p>
             {concert.minPrice > 0 && (
-              <span className="block mt-2 text-white font-semibold">
+              <p className="mt-2 text-lg md:text-xl text-white font-semibold">
                 Tickets from {concert.minPrice.toLocaleString('vi-VN')}đ
-              </span>
+              </p>
             )}
-          </p>
+          </div>
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center gap-4">

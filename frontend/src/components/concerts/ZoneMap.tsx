@@ -18,14 +18,21 @@ export function ZoneMap({ eventId }: { eventId: string }) {
     }
   }, [eventId]);
 
-  // Mapping SVG ids to Database svg_refs
-  const getZoneBySvgRef = (svgRef: string) =>
-    zones.find((z) => z.svgRef === svgRef);
+  // Enhanced Mapping: Try to match by svgRef, then try fallback to code/name
+  const getZoneBySvgRef = (svgRef: string) => {
+    const directMatch = zones.find((z) => z.svgRef === svgRef);
+    if (directMatch) return directMatch;
 
-  const handleZoneClick = (svgRef: string) => {
-    const zone = getZoneBySvgRef(svgRef);
-    if (!zone) return;
+    // Fallback logic
+    const keyword = svgRef.replace('zone_', '').toLowerCase();
+    return zones.find(
+      (z) =>
+        z.code.toLowerCase().includes(keyword) ||
+        z.name.toLowerCase().includes(keyword),
+    );
+  };
 
+  const proceedWithZone = (zone: ZoneData) => {
     if (zone.type === 'STANDING') {
       setSelectedStandingZone({
         id: zone.id,
@@ -39,6 +46,18 @@ export function ZoneMap({ eventId }: { eventId: string }) {
     }
   };
 
+  const handleZoneClick = (svgRef: string) => {
+    const zone = getZoneBySvgRef(svgRef);
+    if (!zone) return;
+
+    // Ngăn chặn bấm nếu hết vé
+    if (zone.totalQuantity > 0 && zone.soldQuantity >= zone.totalQuantity) {
+      return;
+    }
+
+    proceedWithZone(zone);
+  };
+
   if (zones.length === 0) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground">
@@ -48,15 +67,16 @@ export function ZoneMap({ eventId }: { eventId: string }) {
   }
 
   return (
-    <div className="flex flex-col h-full w-full bg-[#121212] p-4 lg:p-8 rounded-xl border border-border/20">
+    <div className="flex flex-col h-full w-full bg-[#121212] p-4 lg:p-8 rounded-xl border border-border/20 overflow-y-auto">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-foreground">Select a Zone</h2>
+        <h2 className="text-2xl font-bold text-foreground">Sơ đồ phân khu</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Click a colored block to proceed.
+          Bấm vào phân khu trên bản đồ hoặc chọn từ danh sách bên dưới.
         </p>
       </div>
 
-      <div className="flex-grow bg-[#1a1a1a] rounded-xl border border-border/10 flex items-center justify-center p-8 relative min-h-[500px]">
+      {/* SVG Map Section */}
+      <div className="w-full bg-[#1a1a1a] rounded-xl border border-border/10 flex items-center justify-center p-8 relative min-h-[400px] lg:min-h-[500px]">
         {/* Simplified Geometric SVG Map */}
         <svg
           viewBox="0 0 800 600"
@@ -338,6 +358,62 @@ export function ZoneMap({ eventId }: { eventId: string }) {
             </text>
           </g>
         </svg>
+      </div>
+
+      {/* Fallback Zone List */}
+      <div className="mt-8">
+        <h3 className="text-xl font-semibold text-foreground mb-4">
+          Danh sách phân khu
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {zones.map((zone) => {
+            const isSoldOut =
+              zone.totalQuantity > 0 && zone.soldQuantity >= zone.totalQuantity;
+            const available = zone.totalQuantity - zone.soldQuantity;
+
+            return (
+              <button
+                key={zone.id}
+                onClick={() => !isSoldOut && proceedWithZone(zone)}
+                disabled={isSoldOut}
+                className={`p-4 rounded-xl border flex flex-col items-start text-left transition-all ${
+                  isSoldOut
+                    ? 'opacity-50 border-border/20 cursor-not-allowed bg-[#1a1a1a]'
+                    : 'border-border/30 hover:border-primary/50 hover:bg-[#222] cursor-pointer'
+                }`}
+              >
+                <div className="flex items-center gap-3 mb-2 w-full">
+                  <div
+                    className="w-4 h-4 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: zone.colorCode || '#666' }}
+                  />
+                  <span className="font-semibold text-foreground truncate">
+                    {zone.name}
+                  </span>
+                </div>
+                <div className="text-sm text-muted-foreground w-full flex justify-between items-center mt-2">
+                  <span className="font-medium text-foreground">
+                    {new Intl.NumberFormat('vi-VN', {
+                      style: 'currency',
+                      currency: 'VND',
+                    }).format(zone.price)}
+                  </span>
+                  <span>
+                    {isSoldOut ? (
+                      <span className="text-destructive font-medium px-2 py-1 bg-destructive/10 rounded">
+                        Hết vé
+                      </span>
+                    ) : (
+                      <span className="text-emerald-500 font-medium px-2 py-1 bg-emerald-500/10 rounded">
+                        Còn {available > 0 ? available : 'vé'}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {selectedStandingZone && (

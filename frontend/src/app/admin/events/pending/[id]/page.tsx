@@ -20,7 +20,8 @@ export default function ApprovalDetailPage() {
     router.push('/admin/events/pending');
   };
 
-  const handleRejectConfirm = (reasons: string[], note: string) => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleRejectConfirm = (_reasons: string[], _note: string) => {
     toast.error(
       `Đã từ chối sự kiện ${id}! Thông báo đã được gửi cho Organizer.`,
     );

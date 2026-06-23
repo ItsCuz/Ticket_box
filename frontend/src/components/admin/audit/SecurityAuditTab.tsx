@@ -62,7 +62,7 @@ const initialLogs = [
 ];
 
 export function SecurityAuditTab() {
-  const [logs, setLogs] = useState(initialLogs);
+  const [logs] = useState(initialLogs);
 
   const handleBan = (id: string, actor: string) => {
     const confirm = window.confirm(

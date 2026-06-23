@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Ticket,
   Users,
-  CreditCard,
   BarChart3,
   Settings,
   ChevronDown,

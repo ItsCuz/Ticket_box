@@ -31,7 +31,9 @@ enum TicketZoneType {
 
 enum ConcertStatus {
   DRAFT
+  PENDING_REVIEW
   PUBLISHED
+  SUSPENDED
   CANCELLED
   FINISHED
 }
@@ -135,6 +137,12 @@ enum AuditLogStatus {
   FAILED
 }
 
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 // -----------------------------------------------------------------------------
 // MODELS
 // -----------------------------------------------------------------------------
@@ -164,6 +172,9 @@ model User {
   avatar_url    String?
   role_id       String     @default("00000000-0000-0000-0000-000000000001") @db.Uuid
   status        UserStatus @default(ACTIVE)
+  kyc_status    KycStatus  @default(VERIFIED)
+  ban_reason    String?
+  banned_at     DateTime?  @db.Timestamptz
   created_at    DateTime   @default(now()) @db.Timestamptz
   updated_at    DateTime   @default(now()) @updatedAt @db.Timestamptz
 

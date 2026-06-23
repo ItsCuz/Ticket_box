@@ -11,7 +11,6 @@ export interface AuditLogItem {
 
 export const updateProfile = async (data: {
   full_name: string;
-  email: string;
   avatar_url?: string;
 }) => {
   const response = await axiosInstance.put('/auth/me', data);

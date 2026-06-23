@@ -4,11 +4,13 @@ import {
   Query,
   UseGuards,
   BadRequestException,
+  Delete,
+  Body,
 } from '@nestjs/common';
 import { UploadService } from './upload.service';
 import { JwtAuthGuard } from '../../core/gateway/guards/jwt-auth.guard';
 
-@Controller('v1/upload')
+@Controller('upload')
 export class UploadController {
   constructor(private readonly uploadService: UploadService) {}
 
@@ -34,5 +36,15 @@ export class UploadController {
       fileType,
       targetFolder,
     );
+  }
+
+  @Delete()
+  @UseGuards(JwtAuthGuard)
+  async deleteFile(@Body('fileUrl') fileUrl: string) {
+    if (!fileUrl) {
+      throw new BadRequestException('fileUrl is required');
+    }
+    await this.uploadService.deleteFile(fileUrl);
+    return { success: true, message: 'File deleted successfully' };
   }
 }

@@ -102,9 +102,11 @@ export class AdminAuditService {
         computedSeverity = 'CRITICAL';
       } else if (
         log.status === 'SUCCESS' &&
-        ['USER_ROLE_UPDATED', 'CONCERT_DELETED', 'CONCERT_STATUS_CHANGED'].includes(
-          log.action_code,
-        )
+        [
+          'USER_ROLE_UPDATED',
+          'CONCERT_DELETED',
+          'CONCERT_STATUS_CHANGED',
+        ].includes(log.action_code)
       ) {
         computedSeverity = 'WARNING';
       }

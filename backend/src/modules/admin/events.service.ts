@@ -6,7 +6,11 @@ import { ConcertStatus, OrderStatus } from '@prisma/client';
 export class EventsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(query: { status?: ConcertStatus; search?: string; isUrgent?: boolean }) {
+  async findAll(query: {
+    status?: ConcertStatus;
+    search?: string;
+    isUrgent?: boolean;
+  }) {
     const where: any = {};
 
     if (query.status) {
@@ -48,9 +52,15 @@ export class EventsService {
 
     const result = await Promise.all(
       concerts.map(async (c) => {
-        const capacity = c.ticket_types.reduce((acc, curr) => acc + curr.total_quantity, 0);
-        const sold = c.ticket_types.reduce((acc, curr) => acc + curr.sold_quantity, 0);
-        
+        const capacity = c.ticket_types.reduce(
+          (acc, curr) => acc + curr.total_quantity,
+          0,
+        );
+        const sold = c.ticket_types.reduce(
+          (acc, curr) => acc + curr.sold_quantity,
+          0,
+        );
+
         // Calculate revenue
         const orders = await this.prisma.order.aggregate({
           where: {

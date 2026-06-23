@@ -8,6 +8,7 @@ import {
   getLoginHistory,
   AuditLogItem,
 } from '@/lib/api/auth';
+import { uploadFile, deleteFile } from '@/lib/api/upload';
 import { toast } from 'sonner';
 import {
   User,
@@ -35,6 +36,46 @@ export default function AdminProfilePage() {
   const [email, setEmail] = useState(user?.email || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const previousUnsavedAvatarRef = React.useRef<string | null>(null);
+
+  // Sync state when `user` changes (e.g. after refresh or token reload)
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (user) {
+      setFullName(user.full_name || '');
+      setEmail(user.email || '');
+      setAvatarUrl(user.avatar_url || '');
+    }
+  }, [user]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingAvatar(true);
+    try {
+      // If there's an existing unsaved avatar, delete it to prevent orphaned files
+      if (previousUnsavedAvatarRef.current) {
+        deleteFile(previousUnsavedAvatarRef.current).catch((err) => {
+          console.error('Failed to delete previous unsaved avatar', err);
+        });
+      }
+
+      const url = await uploadFile(file, 'profiles');
+      setAvatarUrl(url);
+      previousUnsavedAvatarRef.current = url; // Mark as unsaved
+      toast.success('Ảnh đã được tải lên S3! Vui lòng nhấn Lưu thay đổi.');
+    } catch (error) {
+      console.error(error);
+      toast.error('Tải ảnh thất bại. Vui lòng thử lại.');
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   // Security Form
   const [currentPassword, setCurrentPassword] = useState('');
@@ -71,11 +112,11 @@ export default function AdminProfilePage() {
       setIsSavingProfile(true);
       const data = await updateProfile({
         full_name: fullName,
-        email,
         avatar_url: avatarUrl,
       });
       // Update global store
       setAuth(accessToken!, data.data);
+      previousUnsavedAvatarRef.current = null; // Successfully saved
       toast.success('Cập nhật thông tin cá nhân thành công!');
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
@@ -155,9 +196,23 @@ export default function AdminProfilePage() {
                 )}
               </div>
             </div>
-            <div className="absolute bottom-0 right-0 w-8 h-8 bg-[#121212] border border-gray-700 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-gray-800 cursor-pointer transition-colors shadow-lg group-hover:scale-110">
-              <Camera size={14} />
+            <div
+              className="absolute bottom-0 right-0 w-8 h-8 bg-[#121212] border border-gray-700 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-gray-800 cursor-pointer transition-colors shadow-lg group-hover:scale-110"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isUploadingAvatar ? (
+                <Loader2 size={14} className="animate-spin text-purple-500" />
+              ) : (
+                <Camera size={14} />
+              )}
             </div>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              ref={fileInputRef}
+              onChange={handleAvatarUpload}
+            />
           </div>
           <div className="text-center md:text-left">
             <h1 className="text-3xl font-bold text-white tracking-tight">

@@ -33,15 +33,15 @@ export class UsersController {
     @Query('search') search?: string,
     @Query('roleCode') roleCode?: string,
   ) {
-    const bannedUsers = await this.usersService.getBannedUsers(search, roleCode);
+    const bannedUsers = await this.usersService.getBannedUsers(
+      search,
+      roleCode,
+    );
     return { data: bannedUsers };
   }
 
   @Patch(':id/ban')
-  async banUser(
-    @Param('id') id: string,
-    @Body('reason') reason: string,
-  ) {
+  async banUser(@Param('id') id: string, @Body('reason') reason: string) {
     const user = await this.usersService.banUser(id, reason);
     return { data: user, message: 'User banned successfully' };
   }
@@ -53,10 +53,7 @@ export class UsersController {
   }
 
   @Patch(':id/kyc')
-  async updateKyc(
-    @Param('id') id: string,
-    @Body('status') status: KycStatus,
-  ) {
+  async updateKyc(@Param('id') id: string, @Body('status') status: KycStatus) {
     const user = await this.usersService.updateKycStatus(id, status);
     return { data: user, message: 'KYC status updated' };
   }

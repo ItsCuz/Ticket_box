@@ -55,16 +55,25 @@ export const refreshTokenCall = async () => {
 
       let mappedUser = null;
       try {
-        const user = jwtDecode<CustomJwtPayload>(access_token);
+        // Fetch full user profile to ensure we have avatar_url, full_name, etc.
+        const meResponse = await axios.get(`${API_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${access_token}` },
+        });
 
-        mappedUser = {
-          sub: user.sub || user.id || '',
-          email: user.email,
-          roles: user.roles || (user.role ? [user.role] : []),
-          permissions: user.permissions || [],
-        };
+        if (meResponse.data && meResponse.data.data) {
+          mappedUser = meResponse.data.data;
+        } else {
+          // Fallback to decode if /auth/me fails somehow
+          const user = jwtDecode<CustomJwtPayload>(access_token);
+          mappedUser = {
+            sub: user.sub || user.id || '',
+            email: user.email,
+            roles: user.roles || (user.role ? [user.role] : []),
+            permissions: user.permissions || [],
+          };
+        }
       } catch (e) {
-        console.error('Failed to parse JWT payload', e);
+        console.error('Failed to fetch profile or parse JWT payload', e);
       }
 
       if (mappedUser) {

@@ -32,7 +32,10 @@ export class UsersService {
 
     let result = users.map((u: any) => {
       const ticketsCount = u.tickets.length;
-      const spent = u.orders.reduce((sum: number, order: any) => sum + Number(order.total_amount), 0);
+      const spent = u.orders.reduce(
+        (sum: number, order: any) => sum + Number(order.total_amount),
+        0,
+      );
       return {
         id: u.id,
         name: u.full_name,
@@ -41,7 +44,9 @@ export class UsersService {
         spent: spent,
         status: u.status,
         joinedDate: u.created_at.toISOString().split('T')[0],
-        avatar: u.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.full_name)}`,
+        avatar:
+          u.avatar_url ||
+          `https://ui-avatars.com/api/?name=${encodeURIComponent(u.full_name)}`,
       };
     });
 
@@ -90,7 +95,10 @@ export class UsersService {
       const eventsCount = org.concerts.length;
       let revenue = 0;
       for (const concert of org.concerts) {
-        const concertRev = concert.orders.reduce((sum: number, order: any) => sum + Number(order.total_amount), 0);
+        const concertRev = concert.orders.reduce(
+          (sum: number, order: any) => sum + Number(order.total_amount),
+          0,
+        );
         revenue += concertRev;
       }
 
@@ -102,7 +110,9 @@ export class UsersService {
         events: eventsCount,
         revenue: revenue,
         status: org.kyc_status,
-        avatar: org.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(org.full_name)}`,
+        avatar:
+          org.avatar_url ||
+          `https://ui-avatars.com/api/?name=${encodeURIComponent(org.full_name)}`,
       };
     });
   }
@@ -118,9 +128,9 @@ export class UsersService {
         { email: { contains: search, mode: 'insensitive' } },
       ];
     }
-    
+
     if (roleCode) {
-        whereClause.role = { code: roleCode };
+      whereClause.role = { code: roleCode };
     }
 
     const bannedUsers = await this.prisma.user.findMany({
@@ -138,7 +148,9 @@ export class UsersService {
       role: u.role.code,
       reason: u.ban_reason || 'Vi phạm điều khoản dịch vụ',
       bannedDate: u.banned_at ? u.banned_at.toISOString() : 'N/A',
-      avatar: u.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.full_name)}`,
+      avatar:
+        u.avatar_url ||
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(u.full_name)}`,
       status: u.status,
       joinedDate: u.created_at.toISOString().split('T')[0],
     }));

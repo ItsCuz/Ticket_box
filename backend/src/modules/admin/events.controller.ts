@@ -13,7 +13,11 @@ export class EventsController {
     @Query('isUrgent') isUrgent?: string,
   ) {
     const isUrgentBool = isUrgent === 'true';
-    const data = await this.eventsService.findAll({ status, search, isUrgent: isUrgentBool });
+    const data = await this.eventsService.findAll({
+      status,
+      search,
+      isUrgent: isUrgentBool,
+    });
     return { success: true, data };
   }
 

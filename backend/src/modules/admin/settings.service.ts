@@ -14,7 +14,9 @@ export class AdminSettingsService {
         ...keys,
       );
     } else {
-      rows = await this.prisma.$queryRawUnsafe(`SELECT key, value FROM system_settings`);
+      rows = await this.prisma.$queryRawUnsafe(
+        `SELECT key, value FROM system_settings`,
+      );
     }
 
     const settingsMap: Record<string, any> = {};
@@ -33,7 +35,7 @@ export class AdminSettingsService {
          ON CONFLICT (key) 
          DO UPDATE SET value = $2::jsonb, updated_at = NOW()`,
         s.key,
-        JSON.stringify(s.value)
+        JSON.stringify(s.value),
       );
     }
     return { success: true };

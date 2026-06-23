@@ -31,7 +31,9 @@ export class AdminAnalyticsService {
         break;
       case 'year':
         startDate = new Date(today.getFullYear(), 0, 1);
-        daysDiff = Math.ceil((now.getTime() - startDate.getTime()) / (1000 * 3600 * 24));
+        daysDiff = Math.ceil(
+          (now.getTime() - startDate.getTime()) / (1000 * 3600 * 24),
+        );
         break;
       case 'all':
       default:
@@ -87,8 +89,9 @@ export class AdminAnalyticsService {
       for (let i = months - 1; i >= 0; i--) {
         const dStart = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const dEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
-        
-        if (range === 'year' && dStart.getFullYear() < now.getFullYear()) continue;
+
+        if (range === 'year' && dStart.getFullYear() < now.getFullYear())
+          continue;
 
         const monthlyOrders = await this.prisma.order.aggregate({
           where: {
@@ -100,7 +103,10 @@ export class AdminAnalyticsService {
 
         const rev = Number(monthlyOrders._sum.total_amount) || 0;
         revenueData.push({
-          date: dStart.toLocaleDateString('vi-VN', { month: '2-digit', year: 'numeric' }),
+          date: dStart.toLocaleDateString('vi-VN', {
+            month: '2-digit',
+            year: 'numeric',
+          }),
           revenue: rev,
           profit: rev * 0.15,
         });
@@ -123,7 +129,10 @@ export class AdminAnalyticsService {
 
         const rev = Number(dailyOrders._sum.total_amount) || 0;
         revenueData.push({
-          date: dStart.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }),
+          date: dStart.toLocaleDateString('vi-VN', {
+            day: '2-digit',
+            month: '2-digit',
+          }),
           revenue: rev,
           profit: rev * 0.15,
         });
@@ -136,7 +145,7 @@ export class AdminAnalyticsService {
       select: {
         id: true,
         category: true,
-      }
+      },
     });
 
     // Grouping tickets by category
@@ -146,28 +155,31 @@ export class AdminAnalyticsService {
           concert_id: concert.id,
           status: { in: [TicketStatus.VALID, TicketStatus.SCANNED] },
           created_at: { gte: startDate, lte: now },
-        }
+        },
       });
       if (ticketsCount > 0) {
         const catName = this.formatCategory(concert.category);
-        categoryDataMap[catName] = (categoryDataMap[catName] || 0) + ticketsCount;
+        categoryDataMap[catName] =
+          (categoryDataMap[catName] || 0) + ticketsCount;
       }
     }
 
     // Colors mapping
     const categoryColors: Record<string, string> = {
       'Live Music': '#8B5CF6',
-      'Sports': '#10B981',
-      'Theater': '#EC4899',
-      'Festival': '#F59E0B',
-      'Others': '#6B7280',
+      Sports: '#10B981',
+      Theater: '#EC4899',
+      Festival: '#F59E0B',
+      Others: '#6B7280',
     };
 
-    const categoryData = Object.entries(categoryDataMap).map(([name, value]) => ({
-      name,
-      value,
-      color: categoryColors[name] || '#6B7280',
-    }));
+    const categoryData = Object.entries(categoryDataMap).map(
+      ([name, value]) => ({
+        name,
+        value,
+        color: categoryColors[name] || '#6B7280',
+      }),
+    );
 
     if (categoryData.length === 0) {
       // Fallback empty state
@@ -184,7 +196,7 @@ export class AdminAnalyticsService {
         title: true,
         category: true,
         status: true,
-      }
+      },
     });
 
     const topEventsWithStats = await Promise.all(
@@ -203,7 +215,7 @@ export class AdminAnalyticsService {
             concert_id: c.id,
             status: { in: [TicketStatus.VALID, TicketStatus.SCANNED] },
             created_at: { gte: startDate, lte: now },
-          }
+          },
         });
 
         return {
@@ -214,7 +226,7 @@ export class AdminAnalyticsService {
           revenue: Number(ordersAgg._sum.total_amount) || 0,
           status: c.status,
         };
-      })
+      }),
     );
 
     // Sort by revenue descending and take top 5
@@ -232,11 +244,16 @@ export class AdminAnalyticsService {
 
   private formatCategory(category: string): string {
     switch (category) {
-      case 'CONCERT': return 'Live Music';
-      case 'SPORTS': return 'Sports';
-      case 'THEATER': return 'Theater';
-      case 'FESTIVAL': return 'Festival';
-      default: return 'Others';
+      case 'CONCERT':
+        return 'Live Music';
+      case 'SPORTS':
+        return 'Sports';
+      case 'THEATER':
+        return 'Theater';
+      case 'FESTIVAL':
+        return 'Festival';
+      default:
+        return 'Others';
     }
   }
 }

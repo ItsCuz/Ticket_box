@@ -12,9 +12,7 @@ export class AdminSettingsController {
   }
 
   @Put()
-  async updateSettings(
-    @Body() settings: { key: string; value: any }[]
-  ) {
+  async updateSettings(@Body() settings: { key: string; value: any }[]) {
     return this.settingsService.updateSettings(settings);
   }
 }

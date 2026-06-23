@@ -79,6 +79,11 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsString()
   phone?: string;
+
+  @ApiPropertyOptional({ example: 'https://...' })
+  @IsOptional()
+  @IsString()
+  avatar_url?: string;
 }
 
 export class ChangePasswordDto {

@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { AuditModule } from '../../core/audit/audit.module';
 import { RedisModule } from '../../core/redis/redis.module';
+import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { RedisModule } from '../../core/redis/redis.module';
     }),
     AuditModule,
     RedisModule,
+    UploadModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],

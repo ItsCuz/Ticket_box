@@ -1,5 +1,9 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -57,6 +61,30 @@ export class UploadService {
     } catch (error) {
       console.error('Error generating presigned URL', error);
       throw new InternalServerErrorException('Could not generate upload URL');
+    }
+  }
+  async deleteFile(fileUrl: string) {
+    try {
+      if (!fileUrl) return;
+
+      // Extract the object key from the URL
+      // E.g., https://d2xyz.cloudfront.net/profiles/xyz.jpg -> profiles/xyz.jpg
+      // E.g., https://ticket-box-hcmus.s3.ap-southeast-1.amazonaws.com/profiles/xyz.jpg -> profiles/xyz.jpg
+      const url = new URL(fileUrl);
+      // url.pathname starts with '/' so we substring(1)
+      const key = url.pathname.substring(1);
+
+      if (!key) return;
+
+      const command = new DeleteObjectCommand({
+        Bucket: this.bucketName,
+        Key: key,
+      });
+
+      await this.s3Client.send(command);
+    } catch (error) {
+      console.error('Error deleting file from S3:', error);
+      // We don't throw an error here because failing to delete an old avatar shouldn't break the user update flow
     }
   }
 }

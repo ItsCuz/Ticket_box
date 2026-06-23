@@ -19,6 +19,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { RedisService } from '../../core/redis/redis.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { PrismaService } from '../../core/database/prisma.service';
+import { UploadService } from '../upload/upload.service';
 import { AUDIT_ACTIONS } from '../../core/audit/audit-events.enum';
 import { REDIS_KEYS, REDIS_TTL } from '../../core/redis/redis-keys.constants';
 import { ROLE_PERMISSIONS } from '../../core/common/constants/roles.constants';
@@ -50,6 +51,7 @@ export class AuthService {
     private readonly redisService: RedisService,
     private readonly auditService: AuditService,
     private readonly prisma: PrismaService,
+    private readonly uploadService: UploadService,
   ) {
     this.googleClient = new OAuth2Client(
       this.configService.get('GOOGLE_CLIENT_ID'),
@@ -844,9 +846,28 @@ export class AuthService {
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const userToUpdate = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { avatar_url: true },
+    });
+
     const dataToUpdate: any = {};
     if (dto.full_name !== undefined) dataToUpdate.full_name = dto.full_name;
     if (dto.phone !== undefined) dataToUpdate.phone = dto.phone;
+    if (dto.avatar_url !== undefined) {
+      dataToUpdate.avatar_url = dto.avatar_url;
+      // Delete old avatar from S3 if changed
+      if (
+        userToUpdate?.avatar_url &&
+        userToUpdate.avatar_url !== dto.avatar_url
+      ) {
+        this.uploadService.deleteFile(userToUpdate.avatar_url).catch((err) => {
+          this.logger.error(
+            'Failed to delete old avatar from S3: ' + err.message,
+          );
+        });
+      }
+    }
 
     const user = await this.prisma.user.update({
       where: { id: userId },
@@ -856,12 +877,26 @@ export class AuthService {
         email: true,
         full_name: true,
         phone: true,
+        avatar_url: true,
+        role: {
+          select: { code: true },
+        },
       },
     });
 
+    const mappedUser = {
+      sub: user.id,
+      email: user.email,
+      full_name: user.full_name,
+      phone: user.phone,
+      avatar_url: user.avatar_url,
+      roles: user.role ? [user.role.code] : [],
+      permissions: [],
+    };
+
     return {
       success: true,
-      data: user,
+      data: mappedUser,
       message: 'Profile updated successfully',
     };
   }

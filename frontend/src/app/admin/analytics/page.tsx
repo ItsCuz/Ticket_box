@@ -30,14 +30,13 @@ import {
   GlobalAnalyticsResponse,
 } from '@/lib/api/admin/analytics';
 
-import { TooltipProps } from 'recharts';
-
 // Custom Tooltip for Area Chart
 const CustomTooltip = ({
   active,
   payload,
   label,
-}: TooltipProps<number, string>) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+}: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-[#1A1F2E] border border-gray-700 p-3 rounded-lg shadow-xl">
@@ -271,10 +270,8 @@ export default function AnalyticsPage() {
                         borderRadius: '8px',
                       }}
                       itemStyle={{ color: '#E5E7EB', fontWeight: 500 }}
-                      formatter={(value: number) => [
-                        `${value}`,
-                        'Tickets Sold',
-                      ]}
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      formatter={(value: any) => [`${value}`, 'Tickets Sold']}
                     />
                   </PieChart>
                 </ResponsiveContainer>

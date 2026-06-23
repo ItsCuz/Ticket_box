@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSeatStore, Seat } from '@/store/useSeatStore';
 import { ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import { getZoneSeats, getEventZones, ZoneData } from '@/lib/api/events';
+import { SvgMapRenderer } from '../common/SvgMapRenderer';
 
 const ZONE_COLORS: Record<string, string> = {
   SVIP: '#3b82f6',
@@ -53,6 +54,7 @@ export function SeatMap({
               row: rowStr,
               number: colStr,
               zone: zone ? zone.code : 'DEFAULT',
+              seatCode: dbSeat.seatCode,
             } as Seat;
           });
 
@@ -114,40 +116,95 @@ export function SeatMap({
         </div>
 
         <div className="min-w-[800px] h-full flex items-center justify-center">
-          <svg
-            viewBox="0 0 800 650"
+          <div
             className="w-full h-full max-w-3xl pt-12 transition-transform duration-300 ease-out"
             style={{
               transform: `scale(${zoom})`,
               transformOrigin: 'center center',
             }}
           >
-            {seats.map((seat) => {
-              const isSelected = selectedSeats.some((s) => s.id === seat.id);
-              const isSoldOut = seat.status === 'sold_out';
+            {zoneInfo?.detailedMapUrl ? (
+              <SvgMapRenderer
+                svgUrl={zoneInfo.detailedMapUrl}
+                dataRefAttribute="data-seat-ref"
+                onItemClick={(seatCode) => {
+                  const seat = seats.find((s) => s.seatCode === seatCode);
+                  if (seat && seat.status !== 'sold_out') {
+                    toggleSeat(seat);
+                  }
+                }}
+                getItemStyle={(seatCode) => {
+                  const seat = seats.find((s) => s.seatCode === seatCode);
+                  if (!seat) return { opacity: 0.2, pointerEvents: 'none' };
 
-              return (
-                <circle
-                  key={seat.id}
-                  cx={seat.cx}
-                  cy={seat.cy}
-                  r="8"
-                  fill={
-                    isSoldOut
+                  const isSelected = selectedSeats.some(
+                    (s) => s.id === seat.id,
+                  );
+                  const isSoldOut = seat.status === 'sold_out';
+
+                  return {
+                    fill: isSoldOut
                       ? ZONE_COLORS['SOLD_OUT']
                       : zoneInfo?.colorCode ||
                         ZONE_COLORS[seat.zone] ||
-                        ZONE_COLORS['DEFAULT']
-                  }
-                  stroke={isSelected ? '#ffffff' : 'transparent'}
-                  strokeWidth={isSelected ? '3' : '0'}
-                  className={`transition-all duration-200 ${isSoldOut ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:scale-125'} ${isSelected ? 'scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]' : ''}`}
-                  style={{ transformOrigin: `${seat.cx}px ${seat.cy}px` }}
-                  onClick={() => toggleSeat(seat)}
-                />
-              );
-            })}
-          </svg>
+                        ZONE_COLORS['DEFAULT'],
+                    opacity: isSoldOut ? 0.5 : 1,
+                    pointerEvents: isSoldOut ? 'none' : 'auto',
+                    transition: 'all 0.2s ease-in-out',
+                    transformOrigin: 'center',
+                    transformBox: 'fill-box',
+                  };
+                }}
+                getItemClass={(seatCode) => {
+                  const seat = seats.find((s) => s.seatCode === seatCode);
+                  if (!seat) return '';
+
+                  const isSelected = selectedSeats.some(
+                    (s) => s.id === seat.id,
+                  );
+                  const isSoldOut = seat.status === 'sold_out';
+
+                  if (isSoldOut) return 'cursor-not-allowed';
+
+                  return `cursor-pointer hover:scale-125 hover:drop-shadow-[0_0_6px_rgba(255,255,255,0.5)] ${
+                    isSelected
+                      ? 'scale-110 drop-shadow-[0_0_10px_rgba(255,255,255,1)] brightness-125'
+                      : ''
+                  }`;
+                }}
+              />
+            ) : (
+              <svg viewBox="0 0 800 650" className="w-full h-full">
+                {seats.map((seat) => {
+                  const isSelected = selectedSeats.some(
+                    (s) => s.id === seat.id,
+                  );
+                  const isSoldOut = seat.status === 'sold_out';
+
+                  return (
+                    <circle
+                      key={seat.id}
+                      cx={seat.cx}
+                      cy={seat.cy}
+                      r="8"
+                      fill={
+                        isSoldOut
+                          ? ZONE_COLORS['SOLD_OUT']
+                          : zoneInfo?.colorCode ||
+                            ZONE_COLORS[seat.zone] ||
+                            ZONE_COLORS['DEFAULT']
+                      }
+                      stroke={isSelected ? '#ffffff' : 'transparent'}
+                      strokeWidth={isSelected ? '3' : '0'}
+                      className={`transition-all duration-200 ${isSoldOut ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:scale-125'} ${isSelected ? 'scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]' : ''}`}
+                      style={{ transformOrigin: `${seat.cx}px ${seat.cy}px` }}
+                      onClick={() => toggleSeat(seat)}
+                    />
+                  );
+                })}
+              </svg>
+            )}
+          </div>
         </div>
       </div>
 

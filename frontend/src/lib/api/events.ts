@@ -23,6 +23,7 @@ export interface EventDetailsData {
   minPrice: number;
   artists: ArtistData[];
   features: string[];
+  seatMapUrl: string | null;
 }
 
 export interface GetEventsResponse {

@@ -2,11 +2,18 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ZoneDefinition } from '@/store/useSeatStore';
 import { StandingTicketModal } from './StandingTicketModal';
-import { getEventZones, ZoneData } from '@/lib/api/events';
+import {
+  getEventZones,
+  ZoneData,
+  getEventDetails,
+  EventDetailsData,
+} from '@/lib/api/events';
+import { SvgMapRenderer } from '../common/SvgMapRenderer';
 
 export function ZoneMap({ eventId }: { eventId: string }) {
   const router = useRouter();
   const [zones, setZones] = useState<ZoneData[]>([]);
+  const [event, setEvent] = useState<EventDetailsData | null>(null);
   const [selectedStandingZone, setSelectedStandingZone] =
     useState<ZoneDefinition | null>(null);
 
@@ -14,6 +21,9 @@ export function ZoneMap({ eventId }: { eventId: string }) {
     if (eventId) {
       getEventZones(eventId)
         .then((data) => setZones(data))
+        .catch(console.error);
+      getEventDetails(eventId)
+        .then((data) => setEvent(data))
         .catch(console.error);
     }
   }, [eventId]);
@@ -76,288 +86,31 @@ export function ZoneMap({ eventId }: { eventId: string }) {
       </div>
 
       {/* SVG Map Section */}
-      <div className="w-full bg-[#1a1a1a] rounded-xl border border-border/10 flex items-center justify-center p-8 relative min-h-[400px] lg:min-h-[500px]">
-        {/* Simplified Geometric SVG Map */}
-        <svg
-          viewBox="0 0 800 600"
-          className="w-full h-full max-w-3xl drop-shadow-2xl"
-        >
-          <defs>
-            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-          </defs>
-
-          {/* Stage */}
-          <rect
-            x="300"
-            y="50"
-            width="200"
-            height="60"
-            rx="8"
-            fill="#ffffff"
-            opacity="0.9"
+      <div className="w-full bg-[#1a1a1a] rounded-xl border border-border/10 flex items-center justify-center p-4 relative min-h-[400px] lg:min-h-[500px]">
+        {event?.seatMapUrl ? (
+          <SvgMapRenderer
+            svgUrl={event.seatMapUrl}
+            dataRefAttribute="data-zone-ref"
+            onItemClick={handleZoneClick}
+            getItemStyle={(refId) => {
+              const zone = getZoneBySvgRef(refId);
+              if (!zone) return {};
+              const isSoldOut =
+                zone.totalQuantity > 0 &&
+                zone.soldQuantity >= zone.totalQuantity;
+              return {
+                fill: zone.colorCode || '#666',
+                opacity: isSoldOut ? 0.3 : 1,
+                pointerEvents: isSoldOut ? 'none' : 'auto',
+              };
+            }}
           />
-          <text
-            x="400"
-            y="85"
-            textAnchor="middle"
-            fill="#000"
-            fontSize="20"
-            fontWeight="bold"
-          >
-            STAGE
-          </text>
-
-          {/* Fan Zones (Center) */}
-          <g
-            onClick={() => handleZoneClick('zone_standing')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-            style={{ transformOrigin: '345px 180px' }}
-          >
-            <rect
-              x="260"
-              y="130"
-              width="130"
-              height="180"
-              rx="12"
-              fill={getZoneBySvgRef('zone_standing')?.colorCode || '#d946ef'}
-            />
-            <text
-              x="325"
-              y="210"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-            >
-              FAN ZONE 1
-            </text>
-            <text
-              x="325"
-              y="230"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="12"
-              opacity="0.8"
-            >
-              (Standing)
-            </text>
-          </g>
-
-          <g
-            onClick={() => handleZoneClick('zone_standing')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <rect
-              x="410"
-              y="130"
-              width="130"
-              height="180"
-              rx="12"
-              fill={getZoneBySvgRef('zone_standing')?.colorCode || '#d946ef'}
-            />
-            <text
-              x="475"
-              y="210"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-            >
-              FAN ZONE 2
-            </text>
-            <text
-              x="475"
-              y="230"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="12"
-              opacity="0.8"
-            >
-              (Standing)
-            </text>
-          </g>
-
-          {/* GA Zones (Flanking Fan Zones) */}
-          <g
-            onClick={() => handleZoneClick('zone_ga')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <rect
-              x="110"
-              y="130"
-              width="130"
-              height="180"
-              rx="12"
-              fill={getZoneBySvgRef('zone_ga')?.colorCode || '#eab308'}
-            />
-            <text
-              x="175"
-              y="210"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-            >
-              GA 1
-            </text>
-            <text
-              x="175"
-              y="230"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="12"
-              opacity="0.8"
-            >
-              (Standing)
-            </text>
-          </g>
-
-          <g
-            onClick={() => handleZoneClick('zone_ga')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <rect
-              x="560"
-              y="130"
-              width="130"
-              height="180"
-              rx="12"
-              fill={getZoneBySvgRef('zone_ga')?.colorCode || '#eab308'}
-            />
-            <text
-              x="625"
-              y="210"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-            >
-              GA 2
-            </text>
-            <text
-              x="625"
-              y="230"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="12"
-              opacity="0.8"
-            >
-              (Standing)
-            </text>
-          </g>
-
-          {/* SVIP (Below Fan Zones) */}
-          <g
-            onClick={() => handleZoneClick('zone_vvip')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <rect
-              x="260"
-              y="330"
-              width="280"
-              height="80"
-              rx="12"
-              fill={getZoneBySvgRef('zone_vvip')?.colorCode || '#3b82f6'}
-            />
-            <text
-              x="400"
-              y="370"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-            >
-              SVIP
-            </text>
-            <text
-              x="400"
-              y="390"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="12"
-              opacity="0.8"
-            >
-              (Seating)
-            </text>
-          </g>
-
-          {/* VIP (Outer Arcs/Blocks) */}
-          <g
-            onClick={() => handleZoneClick('zone_vip')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <path
-              d="M 90 130 Q 30 250 90 400 L 150 380 Q 100 250 150 130 Z"
-              fill={getZoneBySvgRef('zone_vip')?.colorCode || '#14b8a6'}
-            />
-            <text
-              x="100"
-              y="260"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-              transform="rotate(-15 100 260)"
-            >
-              VIP 1
-            </text>
-          </g>
-
-          <g
-            onClick={() => handleZoneClick('zone_vip')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <path
-              d="M 710 130 Q 770 250 710 400 L 650 380 Q 700 250 650 130 Z"
-              fill={getZoneBySvgRef('zone_vip')?.colorCode || '#14b8a6'}
-            />
-            <text
-              x="700"
-              y="260"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-              transform="rotate(15 700 260)"
-            >
-              VIP 2
-            </text>
-          </g>
-
-          {/* Deluxe (Bottom Outer) */}
-          <g
-            onClick={() => handleZoneClick('zone_early')}
-            className="cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <path
-              d="M 180 430 Q 400 550 620 430 L 590 380 Q 400 480 210 380 Z"
-              fill={getZoneBySvgRef('zone_early')?.colorCode || '#f97316'}
-            />
-            <text
-              x="400"
-              y="470"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="16"
-              fontWeight="bold"
-            >
-              DELUXE
-            </text>
-            <text
-              x="400"
-              y="490"
-              textAnchor="middle"
-              fill="#fff"
-              fontSize="12"
-              opacity="0.8"
-            >
-              (Seating)
-            </text>
-          </g>
-        </svg>
+        ) : (
+          <div className="text-muted-foreground text-center p-8 bg-[#222] rounded-lg border border-dashed border-border/50">
+            Sự kiện này chưa có sơ đồ tĩnh (seat_map_url). Vui lòng chọn phân
+            khu từ danh sách bên dưới.
+          </div>
+        )}
       </div>
 
       {/* Fallback Zone List */}

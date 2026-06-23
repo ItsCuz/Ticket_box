@@ -1,0 +1,51 @@
+<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .zone { cursor: pointer; transition: opacity 0.2s; }
+      .zone:hover { opacity: 0.8; }
+      .text-bold { font-family: sans-serif; font-weight: bold; font-size: 16px; fill: #ffffff; text-anchor: middle; }
+      .text-small { font-family: sans-serif; font-size: 12px; fill: #ffffff; opacity: 0.8; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Stage -->
+  <g id="stage">
+    <path d="M 200 80 Q 400 20 600 80 L 600 120 L 200 120 Z" fill="#4b5563" />
+    <text x="400" y="90" class="text-bold">STAGE</text>
+  </g>
+
+  <!-- VIP Zone -->
+  <g data-zone-ref="zone_vip" class="zone">
+    <path d="M 280 140 L 520 140 L 540 300 L 260 300 Z" fill="#3b82f6" />
+    <text x="400" y="210" class="text-bold">VIP</text>
+    <text x="400" y="230" class="text-small">(Seating)</text>
+  </g>
+
+  <!-- Fan Zone 1 (Standing) -->
+  <g data-zone-ref="zone_standing" class="zone">
+    <rect x="260" y="320" width="130" height="180" rx="12" fill="#d946ef" />
+    <text x="325" y="400" class="text-bold">FAN ZONE 1</text>
+    <text x="325" y="420" class="text-small">(Standing)</text>
+  </g>
+
+  <!-- Fan Zone 2 (Standing) -->
+  <g data-zone-ref="zone_standing" class="zone">
+    <rect x="410" y="320" width="130" height="180" rx="12" fill="#d946ef" />
+    <text x="475" y="400" class="text-bold">FAN ZONE 2</text>
+    <text x="475" y="420" class="text-small">(Standing)</text>
+  </g>
+
+  <!-- GA 1 (Standing) -->
+  <g data-zone-ref="zone_ga" class="zone">
+    <rect x="110" y="320" width="130" height="180" rx="12" fill="#eab308" />
+    <text x="175" y="400" class="text-bold">GA 1</text>
+    <text x="175" y="420" class="text-small">(Standing)</text>
+  </g>
+
+  <!-- GA 2 (Standing) -->
+  <g data-zone-ref="zone_ga" class="zone">
+    <rect x="560" y="320" width="130" height="180" rx="12" fill="#eab308" />
+    <text x="625" y="400" class="text-bold">GA 2</text>
+    <text x="625" y="420" class="text-small">(Standing)</text>
+  </g>
+</svg>

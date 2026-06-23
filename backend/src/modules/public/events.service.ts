@@ -244,6 +244,7 @@ export class EventsService {
       minPrice,
       category: event.category,
       artists: event.concert_artists.map((ca) => ca.artist.name),
+      seatMapUrl: event.seat_map_url || null,
     };
   }
 
@@ -323,6 +324,7 @@ export class EventsService {
       minPrice,
       artists,
       features: ['Live TV Recording', '4K Immersive Sound', 'Merch Available'],
+      seatMapUrl: event.seat_map_url || null,
     };
   }
 

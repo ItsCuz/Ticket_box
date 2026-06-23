@@ -20,6 +20,7 @@ export interface Seat {
   row: string;
   number: string;
   zone: string;
+  seatCode: string;
 }
 
 export interface StandingTicketSelection {

@@ -147,6 +147,7 @@ async function main() {
         ends_at: endsAt,
         sales_starts_at: salesStartsAt,
         sales_ends_at: salesEndsAt,
+        seat_map_url: 'https://d34h0er4locxgn.cloudfront.net/events/sample-zone-map.svg',
         min_price: faker.number.int({ min: 100000, max: 500000 }),
         status: faker.helpers.arrayElement([ConcertStatus.PUBLISHED, ConcertStatus.PUBLISHED, ConcertStatus.DRAFT, ConcertStatus.FINISHED, ConcertStatus.CANCELLED]),
         created_at: faker.date.past({ years: 1 }),
@@ -180,6 +181,8 @@ async function main() {
           total_quantity: totalQty,
           type: isSeating ? TicketZoneType.SEATING : TicketZoneType.STANDING,
           color_code: faker.color.rgb(),
+          svg_ref: isSeating ? 'zone_vip' : faker.helpers.arrayElement(['zone_standing', 'zone_ga']),
+          detailed_map_url: isSeating ? 'https://d34h0er4locxgn.cloudfront.net/events/sample-detailed-map.svg' : null,
         },
       });
 
@@ -189,6 +192,7 @@ async function main() {
         seatsData.push({
           ticket_type_id: ticketType.id,
           seat_code: seatCode,
+          svg_ref: seatCode,
           status: SeatStatus.AVAILABLE,
         });
       }

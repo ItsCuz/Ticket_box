@@ -114,7 +114,7 @@ export default function AdminLoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@ticketbox.vn"
+                  placeholder="admin@ticketbox.com"
                 />
               </div>
 

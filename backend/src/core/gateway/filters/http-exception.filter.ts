@@ -57,7 +57,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     if (response.headersSent) {
-      this.logger.warn(`Headers already sent for ${request.url}, skipping error response. Error was: ${message}`);
+      this.logger.warn(
+        `Headers already sent for ${request.url}, skipping error response. Error was: ${message}`,
+      );
       return;
     }
 

@@ -401,7 +401,7 @@ export class AuthService {
     }
 
     if (session.is_revoked) {
-      // Check if the user's latest token was created within the grace period (e.g. 20 seconds) 
+      // Check if the user's latest token was created within the grace period (e.g. 20 seconds)
       // This handles F5 race conditions without needing an updated_at column
       const latestToken = await this.prisma.refreshToken.findFirst({
         where: { user_id: session.user_id },
@@ -409,8 +409,8 @@ export class AuthService {
       });
 
       const REUSE_GRACE_PERIOD_MS = 20 * 1000;
-      const timeSinceLatestIssued = latestToken 
-        ? Date.now() - latestToken.created_at.getTime() 
+      const timeSinceLatestIssued = latestToken
+        ? Date.now() - latestToken.created_at.getTime()
         : Infinity;
 
       if (timeSinceLatestIssued > REUSE_GRACE_PERIOD_MS) {

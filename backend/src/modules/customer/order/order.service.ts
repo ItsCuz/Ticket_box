@@ -56,7 +56,7 @@ export class OrderService {
         // a. Verify seats are still AVAILABLE in DB
         const seats = await tx.seat.findMany({
           where: { id: { in: seatIds } },
-          include: { ticket_type: true }
+          include: { ticket_type: true },
         });
 
         if (seats.length !== seatIds.length) {

@@ -107,7 +107,7 @@ export class PaymentService {
       // Find the order to get concertId
       const order = await this.prisma.order.findUnique({
         where: { id: orderId },
-        select: { concert_id: true }
+        select: { concert_id: true },
       });
       const concertId = order?.concert_id || '';
 
@@ -115,7 +115,12 @@ export class PaymentService {
         provider === 'MOMO' ? this.momoBreaker : this.vnpayBreaker;
       // Execute the request through the circuit breaker
       // The backoff retry is handled INSIDE the breaker action methods.
-      const result: any = await breaker.fire({ orderId, amount, frontendUrl, concertId });
+      const result: any = await breaker.fire({
+        orderId,
+        amount,
+        frontendUrl,
+        concertId,
+      });
 
       return {
         status: 'REDIRECT',
@@ -164,8 +169,8 @@ export class PaymentService {
           throw new AxiosError('Connection refused', 'ECONNREFUSED');
         if (Math.random() < 0.05)
           throw new AxiosError('Timeout', 'ECONNABORTED');
-        return { 
-          redirectUrl: `${payload.frontendUrl}/payment/mock?provider=MOMO&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}` 
+        return {
+          redirectUrl: `${payload.frontendUrl}/payment/mock?provider=MOMO&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}`,
         };
       },
       2,
@@ -181,8 +186,8 @@ export class PaymentService {
           throw new AxiosError('Connection refused', 'ECONNREFUSED');
         if (Math.random() < 0.05)
           throw new AxiosError('Timeout', 'ECONNABORTED');
-        return { 
-          redirectUrl: `${payload.frontendUrl}/payment/mock?provider=VNPAY&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}` 
+        return {
+          redirectUrl: `${payload.frontendUrl}/payment/mock?provider=VNPAY&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}`,
         };
       },
       2,
@@ -235,19 +240,21 @@ export class PaymentService {
 
   async processWebhook(provider: string, payload: any) {
     const { orderId, status } = payload;
-    
+
     await this.prisma.$transaction(async (tx) => {
       // Find order and acquire lock
-      const orders = await tx.$queryRaw<any[]>`SELECT * FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+      const orders = await tx.$queryRaw<
+        any[]
+      >`SELECT * FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
       if (!orders || orders.length === 0) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-      
+
       const order = await tx.order.findUnique({
         where: { id: orderId },
-        include: { items: true }
+        include: { items: true },
       });
-      
+
       if (!order || order.status !== 'PENDING') {
         // Idempotency: if already processed, ignore
         return;
@@ -256,18 +263,18 @@ export class PaymentService {
       if (status === 'SUCCESS') {
         await tx.order.update({
           where: { id: orderId },
-          data: { status: 'PAID' }
+          data: { status: 'PAID' },
         });
 
         for (const item of order.items) {
           if (item.seat_id) {
             await tx.seat.update({
               where: { id: item.seat_id },
-              data: { status: 'SOLD' }
+              data: { status: 'SOLD' },
             });
             await tx.orderItem.update({
               where: { id: item.id },
-              data: { status: 'PAID' }
+              data: { status: 'PAID' },
             });
             await tx.ticket.create({
               data: {
@@ -278,25 +285,25 @@ export class PaymentService {
                 user_id: order.user_id,
                 concert_id: order.concert_id,
                 status: 'VALID',
-                qr_token_hash: `qr-${Date.now()}-${item.id}`
-              }
+                qr_token_hash: `qr-${Date.now()}-${item.id}`,
+              },
             });
           }
         }
       } else {
         await tx.order.update({
           where: { id: orderId },
-          data: { status: 'CANCELLED' }
+          data: { status: 'CANCELLED' },
         });
         for (const item of order.items) {
           if (item.seat_id) {
             await tx.seat.update({
               where: { id: item.seat_id },
-              data: { status: 'AVAILABLE' }
+              data: { status: 'AVAILABLE' },
             });
             await tx.orderItem.update({
               where: { id: item.id },
-              data: { status: 'CANCELLED' }
+              data: { status: 'CANCELLED' },
             });
           }
         }

@@ -72,12 +72,23 @@ function KPICard({
   );
 }
 
-export function KPICards() {
+import { KPIData } from '@/lib/api/admin/dashboard';
+
+export function KPICards({ data, range }: { data?: KPIData; range?: string }) {
+  if (!data) return null;
+
+  const rangeTitle =
+    range === 'week'
+      ? "This Week's Revenue"
+      : range === 'month'
+        ? "This Month's Revenue"
+        : "Today's Revenue";
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <KPICard
         title="Active Users"
-        value="8,402"
+        value={data.activeUsers.toLocaleString()}
         subtitle="Real-time currently online"
         icon={Users}
         trend="up"
@@ -86,18 +97,18 @@ export function KPICards() {
         glowClass="bg-blue-500"
       />
       <KPICard
-        title="Today's Revenue"
-        value="$45,290"
+        title={rangeTitle}
+        value={`$${data.revenueToday.toLocaleString()}`}
         subtitle="Gross volume"
         icon={DollarSign}
-        trend="up"
-        trendValue="8.4%"
+        trend={data.revenueTrend >= 0 ? 'up' : 'down'}
+        trendValue={`${Math.abs(data.revenueTrend)}%`}
         colorClass="text-emerald-400"
         glowClass="bg-emerald-500"
       />
       <KPICard
         title="System Load"
-        value="42%"
+        value={`${data.systemLoad}%`}
         subtitle="CPU & RAM usage average"
         icon={Activity}
         trend="neutral"
@@ -107,11 +118,11 @@ export function KPICards() {
       />
       <KPICard
         title="Payment Success"
-        value="99.8%"
+        value={`${data.paymentSuccessRate}%`}
         subtitle="Across all gateways"
         icon={CheckCircle2}
-        trend="up"
-        trendValue="0.1%"
+        trend={data.paymentSuccessTrend >= 0 ? 'up' : 'down'}
+        trendValue={`${Math.abs(data.paymentSuccessTrend)}%`}
         colorClass="text-purple-400"
         glowClass="bg-purple-500"
       />

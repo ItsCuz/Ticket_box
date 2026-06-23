@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ChevronLeft, PauseCircle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';

@@ -27,7 +27,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // Only apply to POST /orders and POST /payments/initiate
     const isOrderOrPayment =
       method === 'POST' &&
-      (request.path.match(/\/orders$/) || request.path.match(/\/payments\/initiate$/));
+      (request.path.match(/\/orders$/) ||
+        request.path.match(/\/payments\/initiate$/));
 
     if (!isOrderOrPayment) {
       return next.handle();

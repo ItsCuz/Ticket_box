@@ -1,4 +1,11 @@
-import { Controller, Get, Patch, Param, UseGuards, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Param,
+  UseGuards,
+  Query,
+} from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { JwtAuthGuard } from '../../../core/gateway/guards/jwt-auth.guard';
 import { CurrentUser } from '../../../core/gateway/decorators/current-user.decorator';
@@ -15,7 +22,11 @@ export class NotificationController {
     @Query('page') page: string,
     @Query('limit') limit: string,
   ) {
-    return this.notificationService.getNotifications(user.sub, Number(page) || 1, Number(limit) || 10);
+    return this.notificationService.getNotifications(
+      user.sub,
+      Number(page) || 1,
+      Number(limit) || 10,
+    );
   }
 
   @Get('unread-count')

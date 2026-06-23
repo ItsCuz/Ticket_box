@@ -104,6 +104,14 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Do not retry if the original request was to login or refresh endpoints
+    if (
+      originalRequest.url?.includes('/auth/login') ||
+      originalRequest.url?.includes('/auth/refresh')
+    ) {
+      return Promise.reject(error);
+    }
+
     // If error is 401 and we haven't retried yet
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
@@ -124,7 +132,7 @@ axiosInstance.interceptors.response.use(
           window.location.pathname !== '/login' &&
           !window.location.pathname.startsWith('/admin/login')
         ) {
-          // Avoid hard reloading if already on login pages
+          window.location.href = '/admin/login';
         }
         return Promise.reject(refreshError);
       }

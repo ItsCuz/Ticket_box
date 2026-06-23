@@ -12,21 +12,19 @@ import {
   Legend,
 } from 'recharts';
 
-const data = [
-  { time: '08:00', revenue: 4000, tickets: 240 },
-  { time: '09:00', revenue: 3000, tickets: 139 },
-  { time: '10:00', revenue: 2000, tickets: 980 },
-  { time: '11:00', revenue: 2780, tickets: 390 },
-  { time: '12:00', revenue: 1890, tickets: 480 },
-  { time: '13:00', revenue: 2390, tickets: 380 },
-  { time: '14:00', revenue: 3490, tickets: 430 },
-  { time: '15:00', revenue: 5490, tickets: 630 },
-  { time: '16:00', revenue: 8490, tickets: 930 },
-  { time: '17:00', revenue: 7490, tickets: 830 },
-  { time: '18:00', revenue: 9490, tickets: 1030 },
-];
+import { ChartData } from '@/lib/api/admin/dashboard';
 
-export function RevenueChart() {
+export function RevenueChart({
+  data,
+  range,
+  onRangeChange,
+}: {
+  data?: ChartData[];
+  range?: string;
+  onRangeChange?: (val: string) => void;
+}) {
+  const chartData = data || [];
+
   return (
     <div className="bg-[#0B0F19] border border-gray-800 rounded-xl p-5 w-full h-[400px] flex flex-col relative overflow-hidden">
       {/* Background Glow */}
@@ -43,10 +41,14 @@ export function RevenueChart() {
           </p>
         </div>
         <div className="flex gap-2">
-          <select className="bg-[#121212] border border-gray-800 text-sm text-gray-300 rounded px-3 py-1 focus:outline-none focus:border-purple-500">
-            <option>Today</option>
-            <option>This Week</option>
-            <option>This Month</option>
+          <select
+            value={range || 'today'}
+            onChange={(e) => onRangeChange?.(e.target.value)}
+            className="bg-[#121212] border border-gray-800 text-sm text-gray-300 rounded px-3 py-1 focus:outline-none focus:border-purple-500"
+          >
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
           </select>
         </div>
       </div>
@@ -54,7 +56,7 @@ export function RevenueChart() {
       <div className="flex-1 w-full z-10">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
-            data={data}
+            data={chartData}
             margin={{ top: 10, right: 0, left: 0, bottom: 0 }}
           >
             <defs>

@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Param, Body, UseGuards, Headers } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  UseGuards,
+  Headers,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { PaymentService } from './payment.service';
 import { Public } from '../../../core/gateway/decorators/public.decorator';
@@ -37,7 +45,7 @@ export class PaymentController {
       body.orderId,
       body.provider,
       body.amount,
-      frontendUrl
+      frontendUrl,
     );
     return { success: true, data: result };
   }
@@ -46,10 +54,7 @@ export class PaymentController {
   // @UseGuards(WebhookSignatureGuard) // Disabled for mock
   @Post('webhook/:provider')
   @ApiOperation({ summary: 'Payment webhook from provider' })
-  async handleWebhook(
-    @Param('provider') provider: string,
-    @Body() body: any
-  ) {
+  async handleWebhook(@Param('provider') provider: string, @Body() body: any) {
     await this.paymentService.processWebhook(provider, body);
     return { success: true };
   }

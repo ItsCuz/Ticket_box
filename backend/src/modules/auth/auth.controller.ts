@@ -150,8 +150,11 @@ export class AuthController {
     const oldRefreshToken = req.cookies?.['refresh_token'] as
       | string
       | undefined;
-      
-    console.log('[AuthController] Received refresh token from cookies:', !!oldRefreshToken);
+
+    console.log(
+      '[AuthController] Received refresh token from cookies:',
+      !!oldRefreshToken,
+    );
 
     if (!oldRefreshToken) {
       throw new UnauthorizedException({

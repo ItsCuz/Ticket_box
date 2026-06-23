@@ -2,42 +2,19 @@ import React from 'react';
 import { Download, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const gateways = [
-  {
-    id: 1,
-    name: 'MoMo e-Wallet',
-    txMin: '1,240',
-    volume: '$45,290.00',
-    successRate: 99.9,
-    status: 'Active',
-  },
-  {
-    id: 2,
-    name: 'VNPAY QR',
-    txMin: '856',
-    volume: '$32,105.50',
-    successRate: 99.8,
-    status: 'Active',
-  },
-  {
-    id: 3,
-    name: 'ZaloPay',
-    txMin: '42',
-    volume: '$1,200.00',
-    successRate: 94.2,
-    status: 'Degraded',
-  },
-  {
-    id: 4,
-    name: 'Stripe (Intl)',
-    txMin: '12',
-    volume: '$2,450.00',
-    successRate: 99.5,
-    status: 'Active',
-  },
-];
+import { GatewayData } from '@/lib/api/admin/dashboard';
 
-export function GatewayTable() {
+export function GatewayTable({ data }: { data?: GatewayData[] }) {
+  const gateways = data || [];
+
+  // Calculate totals
+  const totalTxMin = gateways.reduce((acc, gw) => acc + gw.txMin, 0);
+  const totalVolume = gateways.reduce((acc, gw) => acc + gw.volume, 0);
+  const avgSuccessRate =
+    gateways.length > 0
+      ? gateways.reduce((acc, gw) => acc + gw.successRate, 0) / gateways.length
+      : 0;
+
   return (
     <div className="bg-[#0B0F19] border border-gray-800 rounded-xl overflow-hidden flex flex-col">
       <div className="p-5 border-b border-gray-800 flex items-center justify-between">
@@ -80,15 +57,15 @@ export function GatewayTable() {
                   </div>
                 </td>
                 <td className="p-4 text-right text-gray-300 font-mono text-sm">
-                  {gw.txMin}
+                  {gw.txMin.toLocaleString()}
                 </td>
                 <td className="p-4 text-right text-purple-400 font-mono text-sm font-medium">
-                  {gw.volume}
+                  ${gw.volume.toLocaleString()}
                 </td>
                 <td className="p-4">
                   <div className="flex items-center gap-3">
                     <span className="text-sm text-gray-300 w-12">
-                      {gw.successRate}%
+                      {gw.successRate.toFixed(1)}%
                     </span>
                     <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
                       <div
@@ -136,12 +113,14 @@ export function GatewayTable() {
             <tr className="bg-[#121212] border-t-2 border-gray-800 font-medium">
               <td className="p-4 text-gray-400">System Totals</td>
               <td className="p-4 text-right text-gray-300 font-mono text-sm">
-                2,150
+                {totalTxMin.toLocaleString()}
               </td>
               <td className="p-4 text-right text-purple-400 font-mono text-sm">
-                $81,045.50
+                ${totalVolume.toLocaleString()}
               </td>
-              <td className="p-4 text-sm text-emerald-500">99.7% Avg</td>
+              <td className="p-4 text-sm text-emerald-500">
+                {avgSuccessRate.toFixed(1)}% Avg
+              </td>
               <td className="p-4"></td>
               <td className="p-4"></td>
             </tr>

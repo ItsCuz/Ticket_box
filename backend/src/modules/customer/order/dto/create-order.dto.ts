@@ -1,4 +1,10 @@
-import { IsString, IsArray, IsUUID, ArrayMinSize, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsArray,
+  IsUUID,
+  ArrayMinSize,
+  IsOptional,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateOrderDto {
@@ -13,7 +19,10 @@ export class CreateOrderDto {
   @IsUUID('4', { each: true })
   seatIds: string[];
 
-  @ApiProperty({ description: 'Ticket type ID (optional, resolved from seats)', required: false })
+  @ApiProperty({
+    description: 'Ticket type ID (optional, resolved from seats)',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   ticketTypeId?: string;

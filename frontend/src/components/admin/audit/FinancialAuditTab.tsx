@@ -55,6 +55,18 @@ const initialLogs = [
 
 export function FinancialAuditTab() {
   const [logs] = useState(initialLogs);
+  const [search, setSearch] = useState('');
+  const [exceptionsOnly, setExceptionsOnly] = useState(false);
+
+  const filteredLogs = logs.filter((log) => {
+    const matchSearch =
+      log.id.toLowerCase().includes(search.toLowerCase()) ||
+      log.user.toLowerCase().includes(search.toLowerCase());
+    const matchException = exceptionsOnly
+      ? log.status === 'FAILED' || log.status === 'PENDING'
+      : true;
+    return matchSearch && matchException;
+  });
 
   const renderTypeIcon = (type: string) => {
     switch (type) {
@@ -80,13 +92,23 @@ export function FinancialAuditTab() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
             <input
               type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search TXN ID or User..."
               className="pl-9 pr-4 py-2 w-64 bg-[#121212] border border-gray-800 rounded-md text-sm text-gray-300 focus:outline-none focus:border-purple-500"
             />
           </div>
-          <button className="flex items-center gap-2 px-3 py-2 bg-[#121212] border border-gray-800 rounded-md text-sm text-gray-300 hover:text-white hover:border-gray-700">
+          <button
+            type="button"
+            onClick={() => setExceptionsOnly(!exceptionsOnly)}
+            className={`flex items-center gap-2 px-3 py-2 border rounded-md text-sm transition-colors font-medium ${
+              exceptionsOnly
+                ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                : 'bg-[#121212] border-gray-800 text-gray-400 hover:text-white'
+            }`}
+          >
             <Filter size={16} />
-            Filters
+            {exceptionsOnly ? 'Exceptions Only' : 'Filters'}
           </button>
         </div>
       </div>
@@ -104,40 +126,48 @@ export function FinancialAuditTab() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-800/50 text-sm">
-            {logs.map((log) => (
-              <tr
-                key={log.id}
-                className="hover:bg-gray-800/30 transition-colors"
-              >
-                <td className="p-4 font-medium text-gray-300">{log.id}</td>
-                <td className="p-4 text-gray-200">{log.user}</td>
-                <td className="p-4">
-                  <div className="flex items-center gap-2">
-                    {renderTypeIcon(log.type)}
-                    <span className="text-gray-300">{log.type}</span>
-                  </div>
-                </td>
-                <td className="p-4 text-right font-medium text-gray-200">
-                  {log.amount.toLocaleString()}
-                </td>
-                <td className="p-4 text-center">
-                  <span
-                    className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium border ${
-                      log.status === 'COMPLETED'
-                        ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                        : log.status === 'PENDING'
-                          ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20'
-                          : 'bg-red-500/10 text-red-500 border-red-500/20'
-                    }`}
-                  >
-                    {log.status}
-                  </span>
-                </td>
-                <td className="p-4 text-right text-gray-500 text-xs">
-                  {log.date}
+            {filteredLogs.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-gray-500">
+                  No transactions found matching your criteria.
                 </td>
               </tr>
-            ))}
+            ) : (
+              filteredLogs.map((log) => (
+                <tr
+                  key={log.id}
+                  className="hover:bg-gray-800/30 transition-colors"
+                >
+                  <td className="p-4 font-medium text-gray-300">{log.id}</td>
+                  <td className="p-4 text-gray-200">{log.user}</td>
+                  <td className="p-4">
+                    <div className="flex items-center gap-2">
+                      {renderTypeIcon(log.type)}
+                      <span className="text-gray-300">{log.type}</span>
+                    </div>
+                  </td>
+                  <td className="p-4 text-right font-medium text-gray-200">
+                    {log.amount.toLocaleString()}
+                  </td>
+                  <td className="p-4 text-center">
+                    <span
+                      className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium border ${
+                        log.status === 'COMPLETED'
+                          ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                          : log.status === 'PENDING'
+                            ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20'
+                            : 'bg-red-500/10 text-red-500 border-red-500/20'
+                      }`}
+                    >
+                      {log.status}
+                    </span>
+                  </td>
+                  <td className="p-4 text-right text-gray-500 text-xs">
+                    {log.date}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

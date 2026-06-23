@@ -5,11 +5,23 @@ import { EventsController } from './events.controller';
 import { EventsService } from './events.service';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
+import { AdminAuditController } from './audit.controller';
+import { AdminAuditService } from './audit.service';
 import { DatabaseModule } from '../../core/database/database.module';
 
 @Module({
   imports: [DatabaseModule],
-  controllers: [DashboardController, EventsController, UsersController],
-  providers: [DashboardService, EventsService, UsersService],
+  controllers: [
+    DashboardController,
+    EventsController,
+    UsersController,
+    AdminAuditController,
+  ],
+  providers: [
+    DashboardService,
+    EventsService,
+    UsersService,
+    AdminAuditService,
+  ],
 })
 export class AdminModule {}

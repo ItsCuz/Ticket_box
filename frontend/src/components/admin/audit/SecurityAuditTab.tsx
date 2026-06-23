@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search,
   Filter,
@@ -8,61 +8,38 @@ import {
   AlertTriangle,
   Info,
   Ban,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-
-// Mock Data
-const initialLogs = [
-  {
-    id: 'SEC-001',
-    timestamp: '2026-06-23 15:02:10',
-    actor: '192.168.1.100 (Unknown)',
-    type: 'AUTH_LOGIN_FAILED',
-    target: 'admin@ticketbox.vn',
-    severity: 'CRITICAL',
-    details: 'Failed login attempt 10 times in 5 mins.',
-  },
-  {
-    id: 'SEC-002',
-    timestamp: '2026-06-23 14:45:00',
-    actor: 'Admin Super (ID: ADM-1)',
-    type: 'ROLE_MODIFIED',
-    target: 'Lê Hoàng C (ID: USR-003)',
-    severity: 'WARNING',
-    details: 'Changed role from AUDIENCE to ORGANIZER.',
-  },
-  {
-    id: 'SEC-003',
-    timestamp: '2026-06-23 13:20:15',
-    actor: 'Taylor Nation VN (ID: ORG-001)',
-    type: 'EVENT_DELETED',
-    target: 'Event ID: EVT-999',
-    severity: 'WARNING',
-    details: 'Event deleted after 100 tickets sold.',
-  },
-  {
-    id: 'SEC-004',
-    timestamp: '2026-06-23 10:15:00',
-    actor: 'Nguyễn Văn A (ID: USR-001)',
-    type: 'AUTH_PASSWORD_CHANGED',
-    target: 'Self',
-    severity: 'INFO',
-    details: 'Password changed successfully.',
-  },
-  {
-    id: 'SEC-005',
-    timestamp: '2026-06-22 23:59:59',
-    actor: '45.22.11.99 (Russia)',
-    type: 'API_RATE_LIMIT',
-    target: '/api/v1/tickets/book',
-    severity: 'CRITICAL',
-    details: 'Excessive booking requests. Possible bot/scalper.',
-  },
-];
+import { getAuditLogs, AuditLog } from '@/lib/api/admin/audit';
+import { useDebounce } from '@/hooks/use-debounce';
 
 export function SecurityAuditTab() {
-  const [logs] = useState(initialLogs);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [isCriticalOnly, setIsCriticalOnly] = useState(false);
+  const debouncedSearch = useDebounce(search, 500);
+
+  const fetchLogs = useCallback(async () => {
+    try {
+      setLoading(true);
+      const severity = isCriticalOnly ? 'CRITICAL' : undefined;
+      const res = await getAuditLogs(debouncedSearch, severity);
+      setLogs(res.data);
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to load audit logs');
+    } finally {
+      setLoading(false);
+    }
+  }, [debouncedSearch, isCriticalOnly]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchLogs();
+  }, [fetchLogs]);
 
   const handleBan = (id: string, actor: string) => {
     const confirm = window.confirm(
@@ -117,88 +94,115 @@ export function SecurityAuditTab() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
             <input
               type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search IP, User, Event Type..."
               className="pl-9 pr-4 py-2 w-72 bg-[#121212] border border-gray-800 rounded-md text-sm text-gray-300 focus:outline-none focus:border-red-500"
             />
           </div>
-          <button className="flex items-center gap-2 px-3 py-2 bg-red-500/10 text-red-500 border border-red-500/20 rounded-md text-sm hover:bg-red-500 hover:text-white transition-colors font-medium">
+          <button
+            type="button"
+            onClick={() => setIsCriticalOnly(!isCriticalOnly)}
+            className={cn(
+              'flex items-center gap-2 px-3 py-2 border rounded-md text-sm transition-colors font-medium',
+              isCriticalOnly
+                ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                : 'bg-[#121212] border-gray-800 text-gray-400 hover:text-white',
+            )}
+          >
             <Filter size={16} />
             Critical Only
           </button>
         </div>
       </div>
 
-      <div className="bg-[#0B0F19] border border-gray-800 rounded-xl overflow-hidden shadow-xl">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-[#121212]/80 text-xs uppercase tracking-wider text-gray-500 border-b border-gray-800">
-              <th className="p-4 font-medium w-40">Timestamp</th>
-              <th className="p-4 font-medium">Actor (IP / User)</th>
-              <th className="p-4 font-medium">Event Type</th>
-              <th className="p-4 font-medium w-64">Details & Target</th>
-              <th className="p-4 font-medium text-center">Severity</th>
-              <th className="p-4 font-medium text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-800/50 text-sm">
-            {logs.map((log) => {
-              const isCritical = log.severity === 'CRITICAL';
-              return (
-                <tr
-                  key={log.id}
-                  className={cn(
-                    'transition-colors group',
-                    isCritical
-                      ? 'bg-red-500/5 hover:bg-red-500/10'
-                      : 'hover:bg-gray-800/30',
-                  )}
-                >
-                  <td
+      <div className="bg-[#0B0F19] border border-gray-800 rounded-xl overflow-hidden shadow-xl min-h-[400px]">
+        {loading ? (
+          <div className="flex items-center justify-center h-[400px]">
+            <Loader2 className="w-8 h-8 animate-spin text-red-500" />
+          </div>
+        ) : logs.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-[400px] text-gray-500">
+            <ShieldAlert size={48} className="mb-4 text-gray-700" />
+            <p className="text-lg font-medium text-gray-400">No logs found</p>
+            <p className="text-sm mt-1">
+              Try adjusting your search or filters.
+            </p>
+          </div>
+        ) : (
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#121212]/80 text-xs uppercase tracking-wider text-gray-500 border-b border-gray-800">
+                <th className="p-4 font-medium w-40">Timestamp</th>
+                <th className="p-4 font-medium">Actor (IP / User)</th>
+                <th className="p-4 font-medium">Event Type</th>
+                <th className="p-4 font-medium w-64">Details & Target</th>
+                <th className="p-4 font-medium text-center">Severity</th>
+                <th className="p-4 font-medium text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-800/50 text-sm">
+              {logs.map((log) => {
+                const isCritical = log.severity === 'CRITICAL';
+                return (
+                  <tr
+                    key={log.id}
                     className={cn(
-                      'p-4 text-xs font-mono',
-                      isCritical ? 'text-red-400' : 'text-gray-500',
+                      'transition-colors group',
+                      isCritical
+                        ? 'bg-red-500/5 hover:bg-red-500/10'
+                        : 'hover:bg-gray-800/30',
                     )}
                   >
-                    {log.timestamp}
-                  </td>
-                  <td className="p-4 font-medium text-gray-200">{log.actor}</td>
-                  <td className="p-4">
-                    <span
+                    <td
                       className={cn(
-                        'font-medium',
-                        isCritical ? 'text-red-400' : 'text-gray-300',
+                        'p-4 text-xs font-mono',
+                        isCritical ? 'text-red-400' : 'text-gray-500',
                       )}
                     >
-                      {log.type}
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <div className="text-gray-300 mb-1">{log.details}</div>
-                    <div className="text-xs text-gray-500">
-                      Target: {log.target}
-                    </div>
-                  </td>
-                  <td className="p-4 text-center align-middle">
-                    {renderSeverityBadge(log.severity)}
-                  </td>
-                  <td className="p-4 text-center align-middle">
-                    {isCritical ? (
-                      <button
-                        onClick={() => handleBan(log.id, log.actor)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium bg-red-600 text-white hover:bg-red-500 transition-all shadow-[0_0_10px_rgba(220,38,38,0.4)] hover:shadow-[0_0_15px_rgba(220,38,38,0.8)]"
+                      {log.timestamp}
+                    </td>
+                    <td className="p-4 font-medium text-gray-200">
+                      {log.actor}
+                    </td>
+                    <td className="p-4">
+                      <span
+                        className={cn(
+                          'font-medium',
+                          isCritical ? 'text-red-400' : 'text-gray-300',
+                        )}
                       >
-                        <Ban size={14} />
-                        Ban IP/User
-                      </button>
-                    ) : (
-                      <span className="text-gray-600">-</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                        {log.type}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <div className="text-gray-300 mb-1">{log.details}</div>
+                      <div className="text-xs text-gray-500">
+                        Target: {log.target}
+                      </div>
+                    </td>
+                    <td className="p-4 text-center align-middle">
+                      {renderSeverityBadge(log.severity)}
+                    </td>
+                    <td className="p-4 text-center align-middle">
+                      {isCritical ? (
+                        <button
+                          onClick={() => handleBan(log.id, log.actor)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium bg-red-600 text-white hover:bg-red-500 transition-all shadow-[0_0_10px_rgba(220,38,38,0.4)] hover:shadow-[0_0_15px_rgba(220,38,38,0.8)]"
+                        >
+                          <Ban size={14} />
+                          Ban IP/User
+                        </button>
+                      ) : (
+                        <span className="text-gray-600">-</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

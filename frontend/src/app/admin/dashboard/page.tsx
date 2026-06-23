@@ -1,36 +1,33 @@
-'use client';
-
 import React from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/stores/auth.store';
-import { Button } from '@/components/ui/button';
+import { KPICards } from '@/components/admin/dashboard/KPICards';
+import { RevenueChart } from '@/components/admin/dashboard/RevenueChart';
+import { GatewayTable } from '@/components/admin/dashboard/GatewayTable';
 
 export default function AdminDashboardPage() {
-  const router = useRouter();
-  const { user, clearAuth } = useAuthStore();
-
-  const handleLogout = () => {
-    // Clear Zustand store
-    clearAuth();
-    // Remove the dummy cookie for testing
-    document.cookie =
-      'refresh_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-    // Redirect to login
-    router.push('/admin/login');
-  };
-
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center bg-[#050314]">
-      <h1 className="text-4xl font-bold text-white mb-4">Admin Dashboard</h1>
-      <p className="text-[#A1A1AA] mb-8">
-        Welcome back, {user?.email || 'Admin'}!
-        <br />
-        You have successfully bypassed the middleware.
-      </p>
+    <div className="space-y-6 max-w-7xl mx-auto pb-10">
+      {/* Page Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
+          Command Center
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-red-500/10 text-red-500 border border-red-500/20 shadow-[0_0_8px_rgba(239,68,68,0.2)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+            LIVE
+          </span>
+        </h1>
+        <p className="text-gray-400 mt-1">
+          Global system overview and real-time telemetry.
+        </p>
+      </div>
 
-      <Button variant="outline" onClick={handleLogout}>
-        Logout
-      </Button>
+      {/* Main Chart */}
+      <RevenueChart />
+
+      {/* KPI Cards */}
+      <KPICards />
+
+      {/* Bottom Table */}
+      <GatewayTable />
     </div>
   );
 }

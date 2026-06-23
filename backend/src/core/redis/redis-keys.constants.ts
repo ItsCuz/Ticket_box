@@ -31,6 +31,7 @@ export const REDIS_KEYS = {
 
   // MFA temp session (Admin)
   MFA_TICKET: (ticket: string) => `mfa_ticket:${ticket}`,
+  TEMP_MFA_SECRET: (ticket: string) => `mfa_temp_secret:${ticket}`,
 
   // Concert/Layout Cache
   CACHE_CONCERT_LIST: () => 'cache:concert_list',

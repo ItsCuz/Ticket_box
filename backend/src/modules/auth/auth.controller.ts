@@ -9,6 +9,7 @@ import {
   HttpStatus,
   UseGuards,
   Get,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
@@ -113,6 +114,32 @@ export class AuthController {
   }
 
   @Public()
+  @Post('mfa/setup')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Setup Admin MFA' })
+  async setupMfa(
+    @Body() dto: MfaDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const context = {
+      ip: this.getIp(req),
+      userAgent: req.headers['user-agent'] || '',
+    };
+    const result = await this.authService.setupMfa(dto, context);
+
+    res.cookie('refresh_token', result.refresh_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return { success: true, data: { access_token: result.access_token } };
+  }
+
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Refresh access token using HttpOnly cookie' })
@@ -127,8 +154,7 @@ export class AuthController {
     console.log('[AuthController] Received refresh token from cookies:', !!oldRefreshToken);
 
     if (!oldRefreshToken) {
-      return res.status(HttpStatus.UNAUTHORIZED).json({
-        success: false,
+      throw new UnauthorizedException({
         code: 'REFRESH_TOKEN_MISSING',
         message: 'No refresh token found.',
       });

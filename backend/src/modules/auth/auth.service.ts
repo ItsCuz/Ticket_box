@@ -11,7 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
-import { verifySync } from 'otplib';
+import { generateSecret, generateURI, verifySync } from 'otplib';
 import { createHash } from 'crypto';
 import axios from 'axios';
 import { OAuth2Client } from 'google-auth-library';
@@ -116,6 +116,7 @@ export class AuthService {
     refresh_token?: string;
     status?: string;
     mfa_ticket?: string;
+    mfa_setup?: { secret: string; otpauth_url: string };
     user?: { id: string; email: string; role: string };
   }> {
     const { ip, userAgent, deviceId } = context;
@@ -196,6 +197,26 @@ export class AuthService {
     if (user.role === 'ADMIN') {
       const mfaTicket = uuidv4();
       await this.redisService.setMfaTicket(mfaTicket, user.id);
+
+      if (!user.totp_secret) {
+        const tempSecret = generateSecret();
+        await this.redisService.setTempMfaSecret(mfaTicket, tempSecret);
+        const otpauthUrl = generateURI({
+          label: user.email,
+          issuer: 'TicketBox Admin',
+          secret: tempSecret,
+        });
+
+        return {
+          status: 'MFA_SETUP_REQUIRED',
+          mfa_ticket: mfaTicket,
+          mfa_setup: {
+            secret: tempSecret,
+            otpauth_url: otpauthUrl,
+          },
+        };
+      }
+
       return { status: 'MFA_REQUIRED', mfa_ticket: mfaTicket };
     }
 
@@ -284,6 +305,77 @@ export class AuthService {
       ip_address: context.ip,
       user_agent: context.userAgent,
       payload: {},
+    });
+
+    return { access_token: accessToken, refresh_token: refreshToken };
+  }
+
+  // ── Admin MFA Setup ───────────────────────────────────────────
+  async setupMfa(
+    dto: MfaDto,
+    context: LoginContext,
+  ): Promise<{ access_token: string; refresh_token: string }> {
+    const userId = await this.redisService.getMfaTicket(dto.mfa_ticket);
+    if (!userId) {
+      throw new UnauthorizedException({
+        code: 'MFA_TICKET_EXPIRED',
+        message: 'MFA ticket has expired. Please login again.',
+      });
+    }
+
+    const tempSecret = await this.redisService.getTempMfaSecret(dto.mfa_ticket);
+    if (!tempSecret) {
+      throw new UnauthorizedException({
+        code: 'MFA_SETUP_FAILED',
+        message: 'MFA setup session expired or invalid.',
+      });
+    }
+
+    const isValidOtp = verifySync({
+      token: dto.otp_code,
+      secret: tempSecret,
+    }).valid;
+
+    if (!isValidOtp) {
+      this.auditService.publish({
+        action_code: AUDIT_ACTIONS.MFA_FAILED,
+        status: 'FAILED',
+        user_id: userId,
+        ip_address: context.ip,
+        user_agent: context.userAgent,
+        payload: { reason: 'INVALID_OTP_SETUP' },
+      });
+      throw new UnauthorizedException({
+        code: 'INVALID_MFA_CODE',
+        message: 'Invalid OTP code. Please try again.',
+      });
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { totp_secret: tempSecret },
+    });
+
+    await this.redisService.deleteMfaTicket(dto.mfa_ticket);
+    await this.redisService.deleteTempMfaSecret(dto.mfa_ticket);
+
+    const user = await this.findUserById(userId);
+    if (!user) {
+      throw new UnauthorizedException({
+        code: 'USER_NOT_FOUND',
+        message: 'User not found.',
+      });
+    }
+
+    const { accessToken, refreshToken } = await this.generateTokenPair(user);
+
+    this.auditService.publish({
+      action_code: AUDIT_ACTIONS.MFA_SUCCESS,
+      status: 'SUCCESS',
+      user_id: userId,
+      ip_address: context.ip,
+      user_agent: context.userAgent,
+      payload: { setup: true },
     });
 
     return { access_token: accessToken, refresh_token: refreshToken };

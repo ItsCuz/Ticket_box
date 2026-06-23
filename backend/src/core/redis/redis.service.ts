@@ -162,6 +162,24 @@ export class RedisService {
     await this.redis.del(`mfa_ticket:${ticketId}`);
   }
 
+  // ── Temp MFA Secret ───────────────────────────────────────
+  async setTempMfaSecret(ticketId: string, secret: string): Promise<void> {
+    await this.redis.set(
+      `mfa_temp_secret:${ticketId}`,
+      secret,
+      'EX',
+      REDIS_TTL.MFA_TICKET,
+    );
+  }
+
+  async getTempMfaSecret(ticketId: string): Promise<string | null> {
+    return this.redis.get(`mfa_temp_secret:${ticketId}`);
+  }
+
+  async deleteTempMfaSecret(ticketId: string): Promise<void> {
+    await this.redis.del(`mfa_temp_secret:${ticketId}`);
+  }
+
   // ── Suspect Tracking ────────────────────────────────────
   async markSuspectSpam(key: string): Promise<void> {
     await this.redis.set(key, '1', 'EX', REDIS_TTL.SUSPECT_SPAM);

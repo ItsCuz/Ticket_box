@@ -587,3 +587,11 @@ model UserFavorite {
   @@index([user_id])
   @@map("user_favorites")
 }
+
+model SystemSetting {
+  key        String   @id @db.VarChar(100)
+  value      Json
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  @@map("system_settings")
+}

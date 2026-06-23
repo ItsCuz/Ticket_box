@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   CreditCard,
   Wallet,
@@ -8,11 +8,16 @@ import {
   KeyRound,
   Save,
   AlertOctagon,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import {
+  getSystemSettings,
+  updateSystemSettings,
+} from '@/lib/api/admin/settings';
 
-// --- Mock Data ---
+// --- Types ---
 type Gateway = {
   id: string;
   name: string;
@@ -24,56 +29,136 @@ type Gateway = {
   color: string;
 };
 
+// --- Fallback Data in case DB is empty ---
 const initialGateways: Gateway[] = [
   {
     id: 'momo',
     name: 'MoMo E-Wallet',
     type: 'wallet',
-    status: 'active',
-    mode: 'production',
+    status: 'inactive',
+    mode: 'sandbox',
     clientId: 'MOMO_PARTNER_2026',
     webhookStatus: 'healthy',
-    color: '#A50064', // MoMo Pink
+    color: '#A50064',
   },
   {
     id: 'vnpay',
     name: 'VNPay',
     type: 'wallet',
-    status: 'active',
-    mode: 'production',
+    status: 'inactive',
+    mode: 'sandbox',
     clientId: 'VNP_TICKETBOX',
     webhookStatus: 'healthy',
-    color: '#005BAA', // VNPay Blue
+    color: '#005BAA',
   },
   {
     id: 'stripe',
-    name: 'Stripe (Credit Cards)',
+    name: 'Stripe',
     type: 'card',
     status: 'inactive',
     mode: 'sandbox',
-    clientId: 'pk_test_51Nx...',
+    clientId: 'pk_test_...',
     webhookStatus: 'unknown',
-    color: '#635BFF', // Stripe Blurple
+    color: '#635BFF',
   },
 ];
 
 export default function GatewaysPage() {
-  const [gateways, setGateways] = useState(initialGateways);
+  const [gateways, setGateways] = useState<Gateway[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const toggleStatus = (id: string) => {
-    setGateways((prev) =>
-      prev.map((gw) => {
-        if (gw.id === id) {
-          const newStatus = gw.status === 'active' ? 'inactive' : 'active';
-          if (newStatus === 'active')
-            toast.success(`Đã BẬT thanh toán qua ${gw.name}`);
-          else toast.error(`Đã TẮT thanh toán qua ${gw.name}`);
-          return { ...gw, status: newStatus };
+  // Fetch initial config
+  useEffect(() => {
+    const fetchConfig = async () => {
+      try {
+        setLoading(true);
+        const data = await getSystemSettings(['GATEWAYS_CONFIG']);
+        if (data.GATEWAYS_CONFIG && Array.isArray(data.GATEWAYS_CONFIG)) {
+          setGateways(data.GATEWAYS_CONFIG);
+        } else {
+          setGateways(initialGateways); // Use defaults if empty
         }
-        return gw;
-      }),
-    );
+      } catch (error) {
+        console.error('Failed to load gateways', error);
+        toast.error('Lỗi khi tải cấu hình thanh toán');
+        setGateways(initialGateways);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchConfig();
+  }, []);
+
+  const saveGatewaysToServer = async (newGateways: Gateway[]) => {
+    try {
+      await updateSystemSettings([
+        { key: 'GATEWAYS_CONFIG', value: newGateways },
+      ]);
+    } catch (error) {
+      toast.error('Lỗi lưu cấu hình thanh toán. Vui lòng thử lại!');
+      throw error;
+    }
   };
+
+  const toggleStatus = async (id: string) => {
+    const prevGateways = [...gateways];
+    let newStatus = '';
+    let gatewayName = '';
+
+    const newGateways = prevGateways.map((gw) => {
+      if (gw.id === id) {
+        newStatus = gw.status === 'active' ? 'inactive' : 'active';
+        gatewayName = gw.name;
+        return { ...gw, status: newStatus as 'active' | 'inactive' };
+      }
+      return gw;
+    });
+
+    // Optimistic UI update
+    setGateways(newGateways);
+
+    try {
+      await saveGatewaysToServer(newGateways);
+      if (newStatus === 'active') {
+        toast.success(`Đã BẬT thanh toán qua ${gatewayName}`);
+      } else {
+        toast.error(`Đã TẮT thanh toán qua ${gatewayName}`);
+      }
+    } catch (error) {
+      // Revert on fail
+      setGateways(prevGateways);
+    }
+  };
+
+  const updateGatewayConfig = async (id: string, updates: Partial<Gateway>) => {
+    const prevGateways = [...gateways];
+    let gatewayName = '';
+
+    const newGateways = prevGateways.map((gw) => {
+      if (gw.id === id) {
+        gatewayName = gw.name;
+        return { ...gw, ...updates };
+      }
+      return gw;
+    });
+
+    setGateways(newGateways);
+
+    try {
+      await saveGatewaysToServer(newGateways);
+      toast.success(`Đã cập nhật cấu hình cho ${gatewayName}`);
+    } catch (error) {
+      setGateways(prevGateways);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto pb-10">
@@ -92,6 +177,7 @@ export default function GatewaysPage() {
             key={gw.id}
             gateway={gw}
             onToggle={() => toggleStatus(gw.id)}
+            onUpdate={(updates) => updateGatewayConfig(gw.id, updates)}
           />
         ))}
       </div>
@@ -103,23 +189,29 @@ export default function GatewaysPage() {
 function GatewayCard({
   gateway,
   onToggle,
+  onUpdate,
 }: {
   gateway: Gateway;
   onToggle: () => void;
+  onUpdate: (updates: Partial<Gateway>) => void;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [mode, setMode] = useState(gateway.mode);
   const [isEditingKey, setIsEditingKey] = useState(false);
-  const [newKey, setNewKey] = useState('');
+  const [newKey, setNewKey] = useState(gateway.clientId);
 
   const handleSaveKey = () => {
-    if (newKey.length < 10) {
-      toast.error('Secret Key không hợp lệ.');
+    if (newKey.length < 5) {
+      toast.error('Client ID / Secret Key không hợp lệ.');
       return;
     }
-    toast.success(`Đã cập nhật Secret Key cho ${gateway.name}`);
+    onUpdate({ clientId: newKey });
     setIsEditingKey(false);
-    setNewKey('');
+  };
+
+  const handleModeToggle = (newMode: 'sandbox' | 'production') => {
+    setMode(newMode);
+    onUpdate({ mode: newMode });
   };
 
   return (
@@ -148,170 +240,166 @@ function GatewayCard({
             )}
           </div>
           <div>
-            <h3 className="text-lg font-bold text-gray-200">{gateway.name}</h3>
-            <div className="flex items-center gap-3 mt-1 text-xs font-medium">
-              <span
-                className={cn(
-                  'px-2 py-0.5 rounded-sm border',
-                  gateway.status === 'active'
-                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                    : 'bg-gray-800 text-gray-500 border-gray-700',
-                )}
-              >
-                {gateway.status.toUpperCase()}
-              </span>
-              <span className="flex items-center gap-1 text-gray-400">
-                <Activity
-                  size={12}
-                  className={
-                    gateway.webhookStatus === 'healthy'
-                      ? 'text-emerald-500'
-                      : 'text-gray-500'
-                  }
-                />
-                Webhook: {gateway.webhookStatus}
-              </span>
-            </div>
+            <h3 className="text-white font-medium flex items-center gap-2">
+              {gateway.name}
+              {gateway.mode === 'sandbox' && (
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-500 uppercase">
+                  Sandbox
+                </span>
+              )}
+            </h3>
+            <p className="text-sm text-gray-500 capitalize">{gateway.type}</p>
           </div>
         </div>
 
-        {/* Master Toggle */}
-        <button
-          onClick={onToggle}
-          className={cn(
-            'w-12 h-6 rounded-full relative transition-colors duration-300 focus:outline-none',
-            gateway.status === 'active' ? 'bg-emerald-500' : 'bg-gray-700',
-          )}
-        >
-          <div
+        <div className="flex items-center gap-4">
+          {/* Toggle Switch */}
+          <button
+            onClick={onToggle}
             className={cn(
-              'w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform duration-300 shadow-sm',
-              gateway.status === 'active'
-                ? 'translate-x-6.5'
-                : 'translate-x-0.5',
+              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
+              gateway.status === 'active' ? 'bg-emerald-500' : 'bg-gray-700',
             )}
-          />
-        </button>
-      </div>
-
-      {/* Expand/Collapse Button */}
-      <div
-        className="px-5 py-3 border-t border-gray-800/50 bg-[#121212] flex items-center justify-between cursor-pointer hover:bg-gray-800/30 transition-colors"
-        onClick={() => setIsExpanded(!isExpanded)}
-      >
-        <span className="text-sm font-medium text-gray-400">
-          API Configuration
-        </span>
-        <span className="text-xs text-gray-500">
-          {isExpanded ? 'Thu gọn' : 'Mở rộng'}
-        </span>
-      </div>
-
-      {/* Expanded Body */}
-      {isExpanded && (
-        <div className="p-5 border-t border-gray-800 bg-[#0B0F19] space-y-5 animate-in slide-in-from-top-2 fade-in duration-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <label className="text-sm font-medium text-gray-300">
-                Environment
-              </label>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Chọn môi trường thanh toán
-              </p>
-            </div>
-            <div className="flex bg-[#121212] rounded-lg p-1 border border-gray-800">
-              <button
-                onClick={() => setMode('sandbox')}
-                className={cn(
-                  'px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
-                  mode === 'sandbox'
-                    ? 'bg-gray-700 text-white'
-                    : 'text-gray-500 hover:text-gray-300',
-                )}
-              >
-                Sandbox
-              </button>
-              <button
-                onClick={() => setMode('production')}
-                className={cn(
-                  'px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
-                  mode === 'production'
-                    ? 'bg-purple-600 text-white'
-                    : 'text-gray-500 hover:text-gray-300',
-                )}
-              >
-                Production
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300">
-              Client ID / Partner Code
-            </label>
-            <input
-              readOnly
-              value={gateway.clientId}
-              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-gray-400 font-mono text-sm focus:outline-none cursor-not-allowed"
+          >
+            <span
+              className={cn(
+                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                gateway.status === 'active' ? 'translate-x-5' : 'translate-x-0',
+              )}
             />
+          </button>
+        </div>
+      </div>
+
+      {/* Expand/Collapse Trigger */}
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="w-full py-2 bg-[#121212] text-xs text-gray-500 hover:text-gray-300 border-t border-b border-gray-800 transition-colors"
+      >
+        {isExpanded ? 'Hide Details' : 'Configure API & Webhooks'}
+      </button>
+
+      {/* Expanded Configuration Section */}
+      <div
+        className={cn(
+          'overflow-hidden transition-all duration-300 bg-[#0B0F19]',
+          isExpanded ? 'max-h-[500px] border-b border-gray-800' : 'max-h-0',
+        )}
+      >
+        <div className="p-5 space-y-6">
+          {/* Environment Mode */}
+          <div className="space-y-3">
+            <h4 className="text-sm font-medium text-gray-300">Environment</h4>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => handleModeToggle('sandbox')}
+                className={cn(
+                  'flex-1 py-2 text-sm font-medium rounded-lg border transition-all',
+                  mode === 'sandbox'
+                    ? 'bg-amber-500/10 border-amber-500/50 text-amber-500'
+                    : 'bg-[#121212] border-gray-800 text-gray-500 hover:text-gray-400',
+                )}
+              >
+                Sandbox (Test)
+              </button>
+              <button
+                onClick={() => handleModeToggle('production')}
+                className={cn(
+                  'flex-1 py-2 text-sm font-medium rounded-lg border transition-all',
+                  mode === 'production'
+                    ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-500'
+                    : 'bg-[#121212] border-gray-800 text-gray-500 hover:text-gray-400',
+                )}
+              >
+                Production (Live)
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300">
-              Secret Key / API Key
-            </label>
-
-            {!isEditingKey ? (
-              <div className="flex items-center gap-3">
-                <div className="flex-1 bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-gray-500 font-mono text-sm flex items-center justify-between">
-                  <span>
-                    sk_{mode === 'production' ? 'live' : 'test'}
-                    _••••••••••••••••
-                  </span>
-                  <KeyRound size={14} className="text-gray-600" />
-                </div>
+          {/* API Credentials */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                <KeyRound size={16} className="text-gray-500" />
+                API Credentials
+              </h4>
+              {!isEditingKey && (
                 <button
                   onClick={() => setIsEditingKey(true)}
-                  className="px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded-lg text-sm font-medium transition-colors border border-gray-700"
+                  className="text-xs text-purple-400 hover:text-purple-300 transition-colors"
                 >
-                  Replace Key
+                  Edit Keys
+                </button>
+              )}
+            </div>
+            {isEditingKey ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newKey}
+                  onChange={(e) => setNewKey(e.target.value)}
+                  placeholder="Enter Client ID / Secret Key..."
+                  className="flex-1 bg-[#121212] border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-purple-500"
+                />
+                <button
+                  onClick={handleSaveKey}
+                  className="px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm transition-colors flex items-center gap-1"
+                >
+                  <Save size={16} /> Save
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-3 p-4 bg-red-500/5 border border-red-500/20 rounded-lg animate-in fade-in zoom-in-95">
-                <p className="text-xs text-red-400 font-medium flex items-center gap-1.5">
-                  <AlertOctagon size={14} />
-                  Nhập Secret Key mới. Hành động này sẽ vô hiệu hóa Key cũ ngay
-                  lập tức.
+              <div className="bg-[#121212] border border-gray-800 rounded-lg p-3 font-mono text-xs text-gray-400 break-all">
+                {gateway.clientId.substring(0, 10)}********************
+              </div>
+            )}
+            <p className="text-[11px] text-gray-500">
+              Ensure you are using the correct credentials for the selected
+              environment.
+            </p>
+          </div>
+
+          {/* Webhook Status */}
+          <div className="space-y-3">
+            <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+              <Activity size={16} className="text-gray-500" />
+              Webhook Status
+            </h4>
+            <div className="bg-[#121212] border border-gray-800 rounded-lg p-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm">
+                <span
+                  className={cn(
+                    'w-2 h-2 rounded-full',
+                    gateway.webhookStatus === 'healthy'
+                      ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]'
+                      : gateway.webhookStatus === 'failing'
+                        ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse'
+                        : 'bg-gray-500',
+                  )}
+                />
+                <span className="text-gray-300 capitalize">
+                  {gateway.webhookStatus}
+                </span>
+              </div>
+              <span className="text-[10px] text-gray-500 uppercase tracking-wider">
+                Last ping: 2 mins ago
+              </span>
+            </div>
+            {gateway.webhookStatus === 'failing' && (
+              <div className="flex items-start gap-2 bg-red-500/10 border border-red-500/20 p-3 rounded-lg">
+                <AlertOctagon
+                  size={16}
+                  className="text-red-500 shrink-0 mt-0.5"
+                />
+                <p className="text-xs text-red-400/90 leading-relaxed">
+                  Webhooks from {gateway.name} are failing to process. Orders
+                  might remain in Pending state. Check server logs.
                 </p>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="password"
-                    value={newKey}
-                    onChange={(e) => setNewKey(e.target.value)}
-                    placeholder="Dán mã Secret Key mới vào đây..."
-                    className="flex-1 bg-[#121212] border border-red-500/30 rounded-lg px-4 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-red-500"
-                  />
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setIsEditingKey(false)}
-                      className="px-3 py-2.5 bg-[#121212] text-gray-400 hover:text-white rounded-lg text-sm transition-colors border border-gray-800"
-                    >
-                      Hủy
-                    </button>
-                    <button
-                      onClick={handleSaveKey}
-                      className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-                    >
-                      <Save size={16} /> Save
-                    </button>
-                  </div>
-                </div>
               </div>
             )}
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

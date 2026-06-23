@@ -46,7 +46,7 @@ export default function AdminLoginPage() {
         setStep('MFA_VERIFY');
       } else if (data.access_token) {
         setAuth(data.access_token, data.user);
-        router.push('/admin/dashboard');
+        window.location.href = '/admin/dashboard';
       }
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
@@ -80,7 +80,7 @@ export default function AdminLoginPage() {
       });
 
       setAuth(data.access_token, meResponse.data.data);
-      router.push('/admin/dashboard');
+      window.location.href = '/admin/dashboard';
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
       setError(error.response?.data?.message || 'Invalid OTP code.');

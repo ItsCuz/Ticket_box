@@ -904,4 +904,25 @@ export class AuthService {
       message: 'Password changed successfully',
     };
   }
+
+  async getLoginHistory(userId: string) {
+    return this.prisma.auditLog.findMany({
+      where: {
+        user_id: userId,
+        action_code: {
+          in: ['USER_LOGIN_SUCCESS', 'USER_LOGIN_FAILED'],
+        },
+      },
+      orderBy: { created_at: 'desc' },
+      take: 10,
+      select: {
+        id: true,
+        action_code: true,
+        status: true,
+        ip_address: true,
+        user_agent: true,
+        created_at: true,
+      },
+    });
+  }
 }

@@ -100,13 +100,18 @@ export function AdminSidebar() {
     >
       <div className="h-16 flex items-center justify-between px-4 border-b border-gray-800">
         {!collapsed && (
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-purple-600 rounded flex items-center justify-center font-bold text-white">
-              TB
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-purple-600 to-emerald-500 rounded-lg flex items-center justify-center shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+              <Ticket className="w-5 h-5 text-white transform -rotate-12" />
             </div>
-            <span className="text-white font-semibold text-lg tracking-wide">
-              Command Center
-            </span>
+            <div className="flex flex-col">
+              <span className="text-white font-bold text-[15px] tracking-wide leading-tight bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-emerald-400">
+                TicketBox
+              </span>
+              <span className="text-[10px] uppercase font-bold text-gray-500 tracking-widest leading-tight">
+                Admin
+              </span>
+            </div>
           </div>
         )}
         <button

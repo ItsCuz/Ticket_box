@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Save,
   AlertOctagon,
@@ -9,6 +9,7 @@ import {
   Building2,
   Percent,
   AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -20,8 +21,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  getSystemSettings,
+  updateSystemSettings,
+} from '@/lib/api/admin/settings';
 
-// --- Mock Initial Data ---
+// --- Default Values ---
 const initialIdentity = {
   websiteName: 'TicketBox VN',
   slogan: 'Nền tảng bán vé sự kiện số 1',
@@ -38,6 +43,7 @@ const initialMaintenance = false;
 
 export default function GeneralSettingsPage() {
   // --- States ---
+  const [loading, setLoading] = useState(true);
   const [identity, setIdentity] = useState(initialIdentity);
   const [finance, setFinance] = useState(initialFinance);
   const [isMaintenance, setIsMaintenance] = useState(initialMaintenance);
@@ -56,6 +62,30 @@ export default function GeneralSettingsPage() {
   // Prompt Input State
   const [confirmText, setConfirmText] = useState('');
 
+  // Fetch initial settings
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        setLoading(true);
+        const data = await getSystemSettings([
+          'GENERAL_IDENTITY',
+          'GENERAL_FINANCE',
+          'GENERAL_MAINTENANCE',
+        ]);
+        if (data.GENERAL_IDENTITY) setIdentity(data.GENERAL_IDENTITY);
+        if (data.GENERAL_FINANCE) setFinance(data.GENERAL_FINANCE);
+        if (data.GENERAL_MAINTENANCE !== undefined)
+          setIsMaintenance(data.GENERAL_MAINTENANCE);
+      } catch (error) {
+        console.error('Failed to load settings', error);
+        toast.error('Lỗi khi tải cấu hình hệ thống');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchSettings();
+  }, []);
+
   // --- Handlers ---
   const handleIdentityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setIdentity({ ...identity, [e.target.name]: e.target.value });
@@ -67,19 +97,31 @@ export default function GeneralSettingsPage() {
     setIsFinanceDirty(true);
   };
 
-  const saveIdentity = () => {
-    toast.success('Đã cập nhật định danh hệ thống thành công!');
-    setIsIdentityDirty(false);
+  const saveIdentity = async () => {
+    try {
+      await updateSystemSettings([
+        { key: 'GENERAL_IDENTITY', value: identity },
+      ]);
+      toast.success('Đã cập nhật định danh hệ thống thành công!');
+      setIsIdentityDirty(false);
+    } catch (error) {
+      toast.error('Cập nhật thất bại');
+    }
   };
 
   const requestSaveFinance = () => {
     setIsFinanceDialogOpen(true);
   };
 
-  const confirmSaveFinance = () => {
-    toast.success('Chính sách tài chính đã được áp dụng!');
-    setIsFinanceDirty(false);
-    setIsFinanceDialogOpen(false);
+  const confirmSaveFinance = async () => {
+    try {
+      await updateSystemSettings([{ key: 'GENERAL_FINANCE', value: finance }]);
+      toast.success('Chính sách tài chính đã được áp dụng!');
+      setIsFinanceDirty(false);
+      setIsFinanceDialogOpen(false);
+    } catch (error) {
+      toast.error('Cập nhật thất bại');
+    }
   };
 
   const toggleMaintenance = () => {
@@ -91,24 +133,46 @@ export default function GeneralSettingsPage() {
     }
   };
 
-  const confirmMaintenanceOn = () => {
+  const confirmMaintenanceOn = async () => {
     if (confirmText === 'CONFIRM') {
-      setIsMaintenance(true);
-      toast.error(
-        'Hệ thống ĐÃ BẬT chế độ bảo trì. Khách hàng hiện không thể mua vé!',
-      );
-      setIsMaintenanceOnDialogOpen(false);
-      setConfirmText('');
+      try {
+        await updateSystemSettings([
+          { key: 'GENERAL_MAINTENANCE', value: true },
+        ]);
+        setIsMaintenance(true);
+        toast.error(
+          'Hệ thống ĐÃ BẬT chế độ bảo trì. Khách hàng hiện không thể mua vé!',
+        );
+        setIsMaintenanceOnDialogOpen(false);
+        setConfirmText('');
+      } catch (error) {
+        toast.error('Lỗi khi bật bảo trì');
+      }
     } else {
       toast.error('Vui lòng nhập đúng chữ CONFIRM để xác nhận.');
     }
   };
 
-  const confirmMaintenanceOff = () => {
-    setIsMaintenance(false);
-    toast.success('Hệ thống đã hoạt động bình thường trở lại!');
-    setIsMaintenanceOffDialogOpen(false);
+  const confirmMaintenanceOff = async () => {
+    try {
+      await updateSystemSettings([
+        { key: 'GENERAL_MAINTENANCE', value: false },
+      ]);
+      setIsMaintenance(false);
+      toast.success('Hệ thống đã hoạt động bình thường trở lại!');
+      setIsMaintenanceOffDialogOpen(false);
+    } catch (error) {
+      toast.error('Lỗi khi tắt bảo trì');
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto pb-10">
@@ -149,19 +213,21 @@ export default function GeneralSettingsPage() {
               Website Name
             </label>
             <input
+              type="text"
               name="websiteName"
               value={identity.websiteName}
               onChange={handleIdentityChange}
-              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500 transition-colors"
+              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500"
             />
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-300">Slogan</label>
             <input
+              type="text"
               name="slogan"
               value={identity.slogan}
               onChange={handleIdentityChange}
-              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500 transition-colors"
+              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500"
             />
           </div>
           <div className="space-y-2">
@@ -169,30 +235,32 @@ export default function GeneralSettingsPage() {
               Support Email
             </label>
             <input
+              type="email"
               name="email"
               value={identity.email}
               onChange={handleIdentityChange}
-              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500 transition-colors"
+              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500"
             />
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-300">Hotline</label>
             <input
+              type="text"
               name="hotline"
               value={identity.hotline}
               onChange={handleIdentityChange}
-              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500 transition-colors"
+              className="w-full bg-[#121212] border border-gray-800 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-purple-500"
             />
           </div>
         </div>
       </div>
 
-      {/* CARD 2: Financial Policy */}
+      {/* CARD 2: Financial Policies */}
       <div className="bg-[#0B0F19] border border-gray-800 rounded-xl overflow-hidden shadow-lg">
         <div className="p-5 border-b border-gray-800 flex items-center justify-between bg-[#121212]/50">
           <div className="flex items-center gap-2 text-white font-medium">
             <Percent size={18} className="text-emerald-500" />
-            Financial Policy
+            Financial Policies
           </div>
           <button
             onClick={requestSaveFinance}
@@ -205,14 +273,26 @@ export default function GeneralSettingsPage() {
             )}
           >
             <Save size={16} />
-            Save Policy
+            Apply Changes
           </button>
         </div>
         <div className="p-6">
-          <div className="flex flex-col sm:flex-row gap-6">
-            <div className="flex-1 space-y-2">
+          <div className="bg-[#121212] border border-emerald-500/20 rounded-lg p-4 mb-6 flex items-start gap-3">
+            <Info size={20} className="text-emerald-500 shrink-0 mt-0.5" />
+            <div className="text-sm text-gray-300 leading-relaxed">
+              Những thay đổi về tài chính (Phí nền tảng, VAT) sẽ{' '}
+              <strong className="text-emerald-400">
+                có hiệu lực ngay lập tức
+              </strong>{' '}
+              đối với các đơn hàng mới. Đơn hàng cũ đang Pending vẫn giữ mức phí
+              lúc tạo đơn.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2 relative">
               <label className="text-sm font-medium text-gray-300">
-                Default Platform Fee (%)
+                Platform Fee (%)
               </label>
               <div className="relative">
                 <input
@@ -222,19 +302,14 @@ export default function GeneralSettingsPage() {
                   max="100"
                   value={finance.platformFee}
                   onChange={handleFinanceChange}
-                  className="w-full bg-[#121212] border border-gray-800 rounded-lg pl-4 pr-10 py-2.5 text-white focus:outline-none focus:border-emerald-500 transition-colors"
+                  className="w-full bg-[#121212] border border-gray-800 rounded-lg pl-4 pr-10 py-2.5 text-white focus:outline-none focus:border-emerald-500"
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
                   %
-                </div>
+                </span>
               </div>
-              <p className="text-xs text-gray-500 flex items-start gap-1 mt-1">
-                <Info size={14} className="shrink-0" />
-                Mức chiết khấu mặc định thu từ Organizer. Có thể ghi đè
-                (override) trong hồ sơ từng Organizer.
-              </p>
             </div>
-            <div className="flex-1 space-y-2">
+            <div className="space-y-2 relative">
               <label className="text-sm font-medium text-gray-300">
                 VAT Rate (%)
               </label>
@@ -246,106 +321,78 @@ export default function GeneralSettingsPage() {
                   max="100"
                   value={finance.vatRate}
                   onChange={handleFinanceChange}
-                  className="w-full bg-[#121212] border border-gray-800 rounded-lg pl-4 pr-10 py-2.5 text-white focus:outline-none focus:border-emerald-500 transition-colors"
+                  className="w-full bg-[#121212] border border-gray-800 rounded-lg pl-4 pr-10 py-2.5 text-white focus:outline-none focus:border-emerald-500"
                 />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
                   %
-                </div>
+                </span>
               </div>
-              <p className="text-xs text-gray-500 flex items-start gap-1 mt-1">
-                <Info size={14} className="shrink-0" />
-                Thuế giá trị gia tăng áp dụng khi xuất hóa đơn.
-              </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* CARD 3: Danger Zone */}
-      <div
-        className={cn(
-          'border rounded-xl overflow-hidden shadow-lg transition-colors duration-500',
-          isMaintenance
-            ? 'bg-red-500/5 border-red-500/50'
-            : 'bg-[#0B0F19] border-red-500/20',
-        )}
-      >
-        <div
-          className={cn(
-            'p-5 border-b flex items-center gap-2 text-white font-medium',
-            isMaintenance
-              ? 'border-red-500/30 bg-red-500/10 text-red-400'
-              : 'border-gray-800 bg-[#121212]/50 text-red-500',
-          )}
-        >
-          <AlertOctagon size={18} />
-          Danger Zone
-        </div>
-        <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      {/* CARD 3: Danger Zone - System Maintenance */}
+      <div className="bg-[#0B0F19] border border-red-500/30 rounded-xl overflow-hidden shadow-lg relative">
+        <div className="absolute inset-0 bg-red-500/5 pointer-events-none" />
+        <div className="p-6 relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
-            <h3
-              className={cn(
-                'text-lg font-bold mb-1',
-                isMaintenance ? 'text-red-400' : 'text-gray-200',
-              )}
-            >
+            <div className="flex items-center gap-2 text-white font-medium mb-1">
+              <AlertOctagon size={18} className="text-red-500" />
               Maintenance Mode
-            </h3>
-            <p
-              className={cn(
-                'text-sm',
-                isMaintenance ? 'text-red-400/80' : 'text-gray-400',
-              )}
-            >
-              Kích hoạt chế độ bảo trì sẽ chặn tất cả Audiences khỏi việc mua vé
-              và truy cập hệ thống. API sẽ trả về lỗi 503. Chỉ sử dụng khi thực
-              sự cần thiết (VD: Nâng cấp server).
+            </div>
+            <p className="text-sm text-gray-400">
+              When activated, users cannot purchase new tickets. The system will
+              display a maintenance banner. Admins can still access the
+              dashboard.
             </p>
           </div>
-
           <button
             onClick={toggleMaintenance}
             className={cn(
-              'shrink-0 flex items-center justify-center gap-2 px-6 py-3 rounded-lg font-bold transition-all shadow-lg',
+              'shrink-0 flex items-center gap-2 px-6 py-2.5 rounded-md text-sm font-medium transition-all uppercase tracking-wider',
               isMaintenance
-                ? 'bg-red-600 text-white hover:bg-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)]'
-                : 'bg-[#121212] text-red-500 border border-red-500/30 hover:bg-red-500 hover:text-white',
+                ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)] hover:bg-red-600'
+                : 'bg-[#121212] border border-red-500/50 text-red-500 hover:bg-red-500/10',
             )}
           >
-            <Power size={20} />
-            {isMaintenance ? 'SYSTEM IS OFFLINE' : 'TURN OFFLINE'}
+            <Power size={18} />
+            {isMaintenance ? 'System is Offline' : 'Turn Offline'}
           </button>
         </div>
       </div>
 
-      {/* --- DIALOGS --- */}
+      {/* --- Dialogs --- */}
 
-      {/* Finance Save Dialog */}
+      {/* Finance Confirmation Dialog */}
       <Dialog open={isFinanceDialogOpen} onOpenChange={setIsFinanceDialogOpen}>
-        <DialogContent className="bg-[#121212] border-gray-800">
+        <DialogContent className="bg-[#121212] border border-gray-800 text-white">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2">
-              <AlertTriangle className="text-yellow-500" size={20} />
-              Cập nhật chính sách tài chính
+            <DialogTitle className="flex items-center gap-2 text-emerald-500">
+              <AlertTriangle size={20} />
+              Xác nhận thay đổi tài chính
             </DialogTitle>
-            <DialogDescription className="text-gray-400 pt-2">
-              Việc thay đổi phí mặc định hoặc tỷ lệ VAT có thể ảnh hưởng tới
-              doanh thu tương lai của toàn bộ hệ thống. Bạn có chắc chắn muốn áp
-              dụng thay đổi này?
+            <DialogDescription className="text-gray-400 pt-3">
+              Bạn đang thay đổi Platform Fee thành{' '}
+              <strong className="text-white">{finance.platformFee}%</strong> và
+              VAT thành{' '}
+              <strong className="text-white">{finance.vatRate}%</strong>. Những
+              thay đổi này sẽ ảnh hưởng đến mọi đơn hàng được tạo mới từ thời
+              điểm này trở đi.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4">
             <button
               onClick={() => setIsFinanceDialogOpen(false)}
-              className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-md text-sm transition-colors"
+              className="px-4 py-2 text-sm text-gray-400 hover:text-white"
             >
               Hủy bỏ
             </button>
             <button
               onClick={confirmSaveFinance}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-md text-sm font-medium transition-colors"
+              className="px-4 py-2 bg-emerald-600 text-white rounded-md text-sm font-medium hover:bg-emerald-500"
             >
-              Xác nhận lưu
+              Xác nhận áp dụng
             </button>
           </DialogFooter>
         </DialogContent>
@@ -356,45 +403,47 @@ export default function GeneralSettingsPage() {
         open={isMaintenanceOnDialogOpen}
         onOpenChange={setIsMaintenanceOnDialogOpen}
       >
-        <DialogContent className="bg-[#121212] border-red-500/30">
+        <DialogContent className="bg-[#121212] border border-red-500/50 text-white">
           <DialogHeader>
-            <DialogTitle className="text-red-500 flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 text-red-500">
               <AlertOctagon size={20} />
-              KÍCH HOẠT BẢO TRÌ HỆ THỐNG
+              CẢNH BÁO BẢO TRÌ
             </DialogTitle>
-            <DialogDescription className="text-gray-400 pt-2 space-y-3">
-              <p>
-                Bật chế độ bảo trì sẽ chặn tất cả người dùng mua vé và tạm dừng
-                dịch vụ.
-              </p>
-              <p>
-                Vui lòng gõ chữ{' '}
-                <strong className="text-red-400 select-all">CONFIRM</strong> vào
-                ô bên dưới để xác nhận.
-              </p>
+            <DialogDescription className="text-gray-400 pt-3">
+              Bạn chuẩn bị đưa toàn bộ hệ thống vào trạng thái{' '}
+              <strong className="text-white">BẢO TRÌ</strong>.
+              <br />
+              <br />
+              Tất cả hoạt động mua bán trên ứng dụng sẽ bị tạm ngưng ngay lập
+              tức. Khách hàng sẽ nhìn thấy thông báo bảo trì.
+              <br />
+              <br />
+              Để tiếp tục, vui lòng gõ{' '}
+              <strong className="text-red-400">CONFIRM</strong> vào ô bên dưới.
             </DialogDescription>
           </DialogHeader>
-          <div className="py-2">
+          <div className="my-2">
             <input
+              type="text"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
-              placeholder="Gõ CONFIRM..."
-              className="w-full bg-[#0B0F19] border border-gray-800 rounded-md px-4 py-2 text-white focus:outline-none focus:border-red-500 transition-colors uppercase font-mono"
+              placeholder="Gõ CONFIRM"
+              className="w-full bg-[#0B0F19] border border-red-500/30 rounded-lg px-4 py-2 text-white text-center font-mono tracking-widest focus:outline-none focus:border-red-500"
             />
           </div>
           <DialogFooter>
             <button
               onClick={() => setIsMaintenanceOnDialogOpen(false)}
-              className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-md text-sm transition-colors"
+              className="px-4 py-2 text-sm text-gray-400 hover:text-white"
             >
               Hủy bỏ
             </button>
             <button
               onClick={confirmMaintenanceOn}
               disabled={confirmText !== 'CONFIRM'}
-              className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md text-sm font-medium hover:bg-red-500 transition-colors"
             >
-              TẮT HỆ THỐNG
+              Kích hoạt Bảo trì
             </button>
           </DialogFooter>
         </DialogContent>
@@ -405,29 +454,29 @@ export default function GeneralSettingsPage() {
         open={isMaintenanceOffDialogOpen}
         onOpenChange={setIsMaintenanceOffDialogOpen}
       >
-        <DialogContent className="bg-[#121212] border-emerald-500/30">
+        <DialogContent className="bg-[#121212] border border-gray-800 text-white">
           <DialogHeader>
-            <DialogTitle className="text-emerald-500 flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 text-emerald-500">
               <Power size={20} />
               Khôi phục hệ thống
             </DialogTitle>
-            <DialogDescription className="text-gray-400 pt-2">
-              Bạn muốn tắt chế độ bảo trì và mở lại hệ thống cho tất cả người
-              dùng?
+            <DialogDescription className="text-gray-400 pt-3">
+              Hệ thống sẽ hoạt động bình thường trở lại. Khách hàng có thể tiếp
+              tục mua vé.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4">
             <button
               onClick={() => setIsMaintenanceOffDialogOpen(false)}
-              className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-md text-sm transition-colors"
+              className="px-4 py-2 text-sm text-gray-400 hover:text-white"
             >
               Hủy bỏ
             </button>
             <button
               onClick={confirmMaintenanceOff}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-md text-sm font-medium transition-colors"
+              className="px-4 py-2 bg-emerald-600 text-white rounded-md text-sm font-medium hover:bg-emerald-500"
             >
-              Mở lại hệ thống
+              Đưa hệ thống Online
             </button>
           </DialogFooter>
         </DialogContent>

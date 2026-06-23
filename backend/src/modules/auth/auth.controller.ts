@@ -297,6 +297,14 @@ export class AuthController {
     return this.authService.changePassword(user.sub, dto);
   }
 
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Get('me/login-history')
+  @ApiOperation({ summary: 'Get current user login history' })
+  async getLoginHistory(@CurrentUser() user: UserContext) {
+    return this.authService.getLoginHistory(user.sub);
+  }
+
   private getIp(req: Request): string {
     return (
       (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||

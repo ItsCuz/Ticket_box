@@ -12,6 +12,7 @@ import {
   Settings,
   ChevronDown,
   Menu,
+  ShieldAlert,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -51,12 +52,9 @@ const menuItems: MenuItem[] = [
     ],
   },
   {
-    title: 'Global Audit',
-    icon: CreditCard,
-    subItems: [
-      { title: 'All Transactions', href: '/admin/audit/transactions' },
-      { title: 'Refunds', href: '/admin/audit/refunds' },
-    ],
+    title: 'System Audit',
+    icon: ShieldAlert,
+    href: '/admin/audit',
   },
   {
     title: 'Global Analytics',

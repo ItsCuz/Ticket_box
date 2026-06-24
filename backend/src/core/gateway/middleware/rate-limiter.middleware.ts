@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { createHash } from 'crypto';
+import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../../redis/redis.service';
 import { REDIS_KEYS } from '../../redis/redis-keys.constants';
 
@@ -14,17 +15,37 @@ interface RateLimitConfig {
   refillRatePerSecond: number;
 }
 
-// Rate limit configs per endpoint group
-const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
-  'public-browse': { capacity: 100, refillRatePerSecond: 20 },
-  'auth-login': { capacity: 10, refillRatePerSecond: 1 / 30 },
-  order: { capacity: 2, refillRatePerSecond: 2 },
-  payment: { capacity: 3, refillRatePerSecond: 1 / 10 },
-};
-
 @Injectable()
 export class RateLimiterMiddleware implements NestMiddleware {
-  constructor(private readonly redisService: RedisService) {}
+  private readonly rateLimitConfigs: Record<string, RateLimitConfig>;
+
+  constructor(
+    private readonly redisService: RedisService,
+    private readonly configService: ConfigService,
+  ) {
+    this.rateLimitConfigs = {
+      'public-browse': {
+        capacity: this.configService.get<number>('RATE_LIMIT_PUBLIC_BROWSE_CAPACITY', 100),
+        refillRatePerSecond: this.configService.get<number>('RATE_LIMIT_PUBLIC_BROWSE_REFILL', 20),
+      },
+      'auth-login': {
+        capacity: this.configService.get<number>('RATE_LIMIT_AUTH_LOGIN_CAPACITY', 10),
+        refillRatePerSecond: this.configService.get<number>('RATE_LIMIT_AUTH_LOGIN_REFILL', 1 / 30),
+      },
+      order: {
+        capacity: this.configService.get<number>('RATE_LIMIT_ORDER_CAPACITY', 2),
+        refillRatePerSecond: this.configService.get<number>('RATE_LIMIT_ORDER_REFILL', 2),
+      },
+      payment: {
+        capacity: this.configService.get<number>('RATE_LIMIT_PAYMENT_CAPACITY', 3),
+        refillRatePerSecond: this.configService.get<number>('RATE_LIMIT_PAYMENT_REFILL', 1 / 10),
+      },
+      default: {
+        capacity: this.configService.get<number>('RATE_LIMIT_DEFAULT_CAPACITY', 50),
+        refillRatePerSecond: this.configService.get<number>('RATE_LIMIT_DEFAULT_REFILL', 10),
+      },
+    };
+  }
 
   async use(req: Request, res: Response, next: NextFunction): Promise<void> {
     const ip = this.getClientIp(req);
@@ -132,7 +153,7 @@ export class RateLimiterMiddleware implements NestMiddleware {
         : 'unknown';
       return {
         key: REDIS_KEYS.RATE_LIMIT_AUTH(ip, emailHash),
-        config: RATE_LIMIT_CONFIGS['auth-login'],
+        config: this.rateLimitConfigs['auth-login'],
       };
     }
 
@@ -142,7 +163,7 @@ export class RateLimiterMiddleware implements NestMiddleware {
       const key = userId
         ? REDIS_KEYS.RATE_LIMIT_ORDER(userId, concertId)
         : REDIS_KEYS.RATE_LIMIT_IP(ip);
-      return { key, config: RATE_LIMIT_CONFIGS['order'] };
+      return { key, config: this.rateLimitConfigs['order'] };
     }
 
     // Payments
@@ -151,7 +172,7 @@ export class RateLimiterMiddleware implements NestMiddleware {
       const key = userId
         ? REDIS_KEYS.RATE_LIMIT_PAYMENT(userId, orderId)
         : REDIS_KEYS.RATE_LIMIT_IP(ip);
-      return { key, config: RATE_LIMIT_CONFIGS['payment'] };
+      return { key, config: this.rateLimitConfigs['payment'] };
     }
 
     // Public browsing
@@ -161,11 +182,15 @@ export class RateLimiterMiddleware implements NestMiddleware {
     ) {
       return {
         key: REDIS_KEYS.RATE_LIMIT_IP(ip),
-        config: RATE_LIMIT_CONFIGS['public-browse'],
+        config: this.rateLimitConfigs['public-browse'],
       };
     }
 
-    return { key: '', config: null };
+    // Default rate limit for everything else
+    return { 
+      key: REDIS_KEYS.RATE_LIMIT_IP(ip), 
+      config: this.rateLimitConfigs['default'] 
+    };
   }
 
   private getClientIp(req: Request): string {

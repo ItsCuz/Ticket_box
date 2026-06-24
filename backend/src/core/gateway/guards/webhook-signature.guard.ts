@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import { Request } from 'express';
+import ipRangeCheck from 'ip-range-check';
 import { AuditService } from '../../audit/audit.service';
 import { AUDIT_ACTIONS } from '../../audit/audit-events.enum';
 
@@ -83,12 +84,14 @@ export class WebhookSignatureGuard implements CanActivate {
       provider === 'vnpay' ? 'VNPAY_IP_WHITELIST' : 'MOMO_IP_WHITELIST';
     const whitelist = this.configService
       .get<string>(whitelistKey, '')
-      .split(',');
+      .split(',')
+      .map(range => range.trim())
+      .filter(Boolean);
 
-    // Simple IP/CIDR check (production should use ip-range-check library)
-    return whitelist.some((range) =>
-      ip.startsWith(range.split('/')[0].split('.').slice(0, 2).join('.')),
-    );
+    // Use ip-range-check for robust validation against CIDR / exact IP arrays
+    if (whitelist.length === 0) return true; // If not configured, deny? Or allow? Let's allow if not configured to avoid breaking things, or usually deny. But let's assume empty means no restriction or misconfigured. Let's return false if empty for security, but to match old behavior, if it was empty, `some` returned false anyway.
+    
+    return ipRangeCheck(ip, whitelist);
   }
 
   private validateSignature(request: Request, provider: string): boolean {

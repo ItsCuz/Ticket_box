@@ -24,6 +24,25 @@ export class OrderService {
     private readonly redisService: RedisService,
   ) {}
 
+  async getUserPurchasedTicketsCount(userId: string, concertId: string): Promise<number> {
+    const existingOrders = await this.prisma.orderItem.count({
+      where: {
+        order: {
+          user_id: userId,
+          concert_id: concertId,
+          OR: [
+            { status: 'PAID' },
+            { 
+              status: 'PENDING',
+              expires_at: { gt: new Date() }
+            }
+          ]
+        }
+      }
+    });
+    return existingOrders;
+  }
+
   async createOrder(
     userId: string,
     concertId: string,
@@ -109,7 +128,13 @@ export class OrderService {
               where: {
                  order: {
                     user_id: userId,
-                    status: { in: ['PENDING', 'PAID'] }
+                    OR: [
+                      { status: 'PAID' },
+                      { 
+                        status: 'PENDING',
+                        expires_at: { gt: new Date() }
+                      }
+                    ]
                  },
                  ticket_type_id: tId
               }

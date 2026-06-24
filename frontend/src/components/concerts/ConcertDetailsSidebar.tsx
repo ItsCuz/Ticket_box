@@ -293,9 +293,9 @@ export function ConcertDetailsSidebar({ event }: ConcertDetailsSidebarProps) {
             onClick={(e) => {
               if (!isAuthenticated) {
                 e.preventDefault();
-                router.push(`/login?returnUrl=/concerts/${event.id}/zones`);
+                router.push(`/login?returnUrl=/events/${event.id}/zones`);
               } else {
-                router.push(`/concerts/${event.id}/zones`);
+                router.push(`/events/${event.id}/zones`);
               }
             }}
           >

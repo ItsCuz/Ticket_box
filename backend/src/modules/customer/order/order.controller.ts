@@ -1,9 +1,11 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Headers,
   Req,
+  Param,
   UseInterceptors,
 } from '@nestjs/common';
 import {
@@ -20,6 +22,17 @@ import { CreateOrderDto } from './dto/create-order.dto';
 @Controller('orders')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
+
+  @Get('limits/:concertId')
+  @ApiOperation({ summary: 'Get user ticket limits for a concert' })
+  async getTicketLimits(
+    @Req() req: any,
+    @Param('concertId') concertId: string,
+  ) {
+    const userId = req.user.sub || req.user.id;
+    const purchased = await this.orderService.getUserPurchasedTicketsCount(userId, concertId);
+    return { success: true, data: { maxAllowed: 2, purchased } }; // maxAllowed is 2 by default
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new order and reserve seats' })

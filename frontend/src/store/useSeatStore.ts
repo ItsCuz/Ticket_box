@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { toast } from 'sonner';
 
 export type ZoneType = 'STANDING' | 'SEATED';
 
@@ -33,6 +34,7 @@ export interface StandingTicketSelection {
 
 interface SeatStore {
   maxTicketsPerOrder: number;
+  setMaxTicketsPerOrder: (limit: number) => void;
   selectedSeats: Seat[];
   standingTickets: StandingTicketSelection[];
   timeLeft: number; // in seconds
@@ -48,10 +50,11 @@ interface SeatStore {
 }
 
 export const useSeatStore = create<SeatStore>((set, get) => ({
-  maxTicketsPerOrder: 4, // Organizer limit
+  maxTicketsPerOrder: 2, // Organizer limit
+  setMaxTicketsPerOrder: (limit) => set({ maxTicketsPerOrder: limit }),
   selectedSeats: [],
   standingTickets: [],
-  timeLeft: 600, // 10 minutes
+  timeLeft: 300, // 5 minutes
   isExpired: false,
 
   tick: () =>
@@ -60,7 +63,7 @@ export const useSeatStore = create<SeatStore>((set, get) => ({
       return { timeLeft: state.timeLeft - 1 };
     }),
 
-  resetTimer: () => set({ timeLeft: 600, isExpired: false }),
+  resetTimer: () => set({ timeLeft: 300, isExpired: false }),
 
   getTotalTickets: () => {
     const { selectedSeats, standingTickets } = get();
@@ -81,7 +84,12 @@ export const useSeatStore = create<SeatStore>((set, get) => ({
           selectedSeats: state.selectedSeats.filter((s) => s.id !== seat.id),
         };
       } else {
-        if (state.getTotalTickets() >= state.maxTicketsPerOrder) return state; // Enforce limit
+        if (state.getTotalTickets() >= state.maxTicketsPerOrder) {
+          toast.error(
+            `Bạn chỉ được mua tối đa ${state.maxTicketsPerOrder} vé!`,
+          );
+          return state;
+        }
         return { selectedSeats: [...state.selectedSeats, seat] };
       }
     }),

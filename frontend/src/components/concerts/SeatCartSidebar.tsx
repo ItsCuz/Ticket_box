@@ -3,6 +3,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useSeatStore } from '@/store/useSeatStore';
 import { Clock, Armchair, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getUserTicketLimit } from '@/lib/api/orders';
 
 const ZONE_COLORS: Record<string, string> = {
   SVIP: '#f472b6',
@@ -27,7 +28,25 @@ export function SeatCartSidebar() {
     tick,
     clearCart,
     resetTimer,
+    setMaxTicketsPerOrder,
   } = useSeatStore();
+
+  // Fetch dynamic user limit
+  useEffect(() => {
+    if (concertId) {
+      getUserTicketLimit(concertId)
+        .then((res) => {
+          if (res.success && res.data) {
+            const remaining = Math.max(
+              0,
+              res.data.maxAllowed - res.data.purchased,
+            );
+            setMaxTicketsPerOrder(remaining);
+          }
+        })
+        .catch(console.warn);
+    }
+  }, [concertId, setMaxTicketsPerOrder]);
 
   // Timer tick
   useEffect(() => {
@@ -40,7 +59,7 @@ export function SeatCartSidebar() {
   const handleExpireConfirm = () => {
     clearCart();
     resetTimer();
-    router.push(`/concerts/${concertId}`);
+    router.push(`/events/${concertId}`);
   };
 
   const formatTime = (seconds: number) => {
@@ -62,6 +81,13 @@ export function SeatCartSidebar() {
   const serviceFee = subtotal * 0.1;
   const total = subtotal + serviceFee;
   const totalTickets = getTotalTickets();
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('vi-VN', {
+      style: 'currency',
+      currency: 'VND',
+    }).format(value);
+  };
 
   return (
     <div className="flex flex-col h-full bg-background lg:bg-[#1a1a1a]/50 rounded-xl lg:border border-border/10 overflow-hidden">
@@ -116,13 +142,13 @@ export function SeatCartSidebar() {
                         {ticket.zoneName}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {ticket.quantity} × ${ticket.price.toFixed(2)}
+                        {ticket.quantity} × {formatCurrency(ticket.price)}
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
                     <span className="font-bold text-foreground">
-                      ${(ticket.price * ticket.quantity).toFixed(2)}
+                      {formatCurrency(ticket.price * ticket.quantity)}
                     </span>
                     <button
                       onClick={() => removeStandingTickets(ticket.zoneId)}
@@ -152,16 +178,16 @@ export function SeatCartSidebar() {
                         className="text-sm font-semibold"
                         style={{ color: ZONE_COLORS[seat.zone] || '#fff' }}
                       >
-                        Zone {seat.zone}
+                        {seat.seatCode}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Row {seat.row}, Seat {seat.number}
+                        {formatCurrency(seat.price)}
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
                     <span className="font-bold text-foreground">
-                      ${seat.price.toFixed(2)}
+                      {formatCurrency(seat.price)}
                     </span>
                     <button
                       onClick={() => removeSeat(seat.id)}
@@ -178,20 +204,22 @@ export function SeatCartSidebar() {
 
         {/* Price Summary */}
         <div className="pt-6 border-t border-border/20 space-y-3 mb-6 shrink-0">
-          <div className="flex justify-between text-sm text-muted-foreground">
-            <span>Subtotal</span>
-            <span>${subtotal.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-sm text-muted-foreground">
-            <span>Service Fee (10%)</span>
-            <span>${serviceFee.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between items-end pt-4">
-            <span className="text-base text-foreground font-medium">
-              Total Amount
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Subtotal</span>
+            <span className="font-medium text-foreground">
+              {formatCurrency(subtotal)}
             </span>
-            <span className="text-4xl font-black text-primary">
-              ${total.toFixed(2)}
+          </div>
+          <div className="flex justify-between text-sm mt-3">
+            <span className="text-muted-foreground">Service Fee (10%)</span>
+            <span className="font-medium text-foreground">
+              {formatCurrency(serviceFee)}
+            </span>
+          </div>
+          <div className="flex justify-between items-end mt-6 pt-6 border-t border-border/10">
+            <span className="font-bold text-foreground">Total Amount</span>
+            <span className="text-2xl font-bold text-primary">
+              {formatCurrency(total)}
             </span>
           </div>
         </div>
@@ -201,7 +229,7 @@ export function SeatCartSidebar() {
           <Button
             className="w-full py-7 text-lg font-bold bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 border-none shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:shadow-[0_0_30px_rgba(236,72,153,0.5)] transition-all duration-300"
             disabled={totalTickets === 0}
-            onClick={() => router.push(`/concerts/${concertId}/checkout`)}
+            onClick={() => router.push(`/events/${concertId}/checkout`)}
           >
             Proceed to Checkout
           </Button>

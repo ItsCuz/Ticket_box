@@ -62,7 +62,7 @@ export function TrendingHero({ concert }: TrendingHeroProps) {
 
         {/* Action Button */}
         <div className="mt-8">
-          <Link href={`/concerts/${concert.id}`}>
+          <Link href={`/events/${concert.id}`}>
             <Button
               size="lg"
               className="h-14 px-10 text-lg font-bold rounded-full shadow-[0_0_30px_rgba(var(--primary),0.6)] hover:shadow-[0_0_45px_rgba(var(--primary),0.8)] transition-all duration-300 hover:-translate-y-1"

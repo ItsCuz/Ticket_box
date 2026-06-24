@@ -14,9 +14,7 @@ function PaymentReturnContent() {
   const concertId = searchParams.get('concertId');
 
   useEffect(() => {
-    const redirectUrl = concertId
-      ? `/concerts/${concertId}`
-      : '/profile/account';
+    const redirectUrl = concertId ? `/events/${concertId}` : '/profile/account';
 
     if (status === 'SUCCESS') {
       toast.success('Payment completed successfully!');

@@ -26,7 +26,7 @@ export function StandingTicketModal({ zone, onClose }: Props) {
   const availableSlots =
     maxTicketsPerOrder -
     (currentTotal - (existingSelection ? existingSelection.quantity : 0));
-  const maxAllowed = Math.min(4, availableSlots); // Max 4 per zone or whatever is left globally
+  const maxAllowed = Math.min(maxTicketsPerOrder, availableSlots);
 
   const handleAdd = () => {
     addStandingTickets({
@@ -37,6 +37,13 @@ export function StandingTicketModal({ zone, onClose }: Props) {
       quantity,
     });
     onClose();
+  };
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('vi-VN', {
+      style: 'currency',
+      currency: 'VND',
+    }).format(value);
   };
 
   return (
@@ -65,7 +72,9 @@ export function StandingTicketModal({ zone, onClose }: Props) {
         <div className="p-6">
           <div className="flex justify-between items-center mb-6">
             <span className="text-muted-foreground">Price</span>
-            <span className="font-bold text-lg">${zone.price}</span>
+            <span className="font-bold text-lg">
+              {formatCurrency(zone.price)}
+            </span>
           </div>
 
           <div className="flex flex-col gap-2 mb-8">
@@ -107,7 +116,7 @@ export function StandingTicketModal({ zone, onClose }: Props) {
             onClick={handleAdd}
             disabled={maxAllowed === 0 && !existingSelection}
           >
-            Add to Cart - ${(zone.price * quantity).toFixed(2)}
+            Add to Cart - {formatCurrency(zone.price * quantity)}
           </Button>
         </div>
       </div>

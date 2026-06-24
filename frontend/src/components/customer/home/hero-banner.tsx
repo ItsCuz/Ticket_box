@@ -65,7 +65,7 @@ export function HeroBanner({ concert }: HeroBannerProps) {
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center gap-4">
-            <Link href={`/concerts/${concert.id}`} className="w-full sm:w-auto">
+            <Link href={`/events/${concert.id}`} className="w-full sm:w-auto">
               <Button
                 size="lg"
                 className="w-full bg-[#D946EF] hover:bg-[#C026D3] text-white px-8 h-14 text-base font-semibold"

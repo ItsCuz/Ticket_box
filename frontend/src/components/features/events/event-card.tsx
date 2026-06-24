@@ -25,22 +25,7 @@ export function EventCard({
     }
   };
 
-  const getEventPath = (category: string) => {
-    switch (category?.toUpperCase()) {
-      case 'CONCERT':
-        return '/concerts';
-      case 'SPORTS':
-        return '/sports';
-      case 'THEATER':
-        return '/theaters';
-      case 'FESTIVAL':
-        return '/festivals';
-      default:
-        return '/concerts'; // Fallback
-    }
-  };
-
-  const href = `${getEventPath(event.category)}/${event.id}`;
+  const href = `/events/${event.id}`;
 
   return (
     <div className="relative flex flex-col h-full rounded-2xl bg-[#0C0A20]/80 overflow-hidden border border-[#2A254D] hover:border-primary/60 transition-all duration-300 hover:-translate-y-1 shadow-lg hover:shadow-primary/20 group">

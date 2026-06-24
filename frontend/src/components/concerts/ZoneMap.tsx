@@ -8,6 +8,7 @@ import {
   getEventDetails,
   EventDetailsData,
 } from '@/lib/api/events';
+import { toast } from 'sonner';
 import { SvgMapRenderer } from '../common/SvgMapRenderer';
 
 export function ZoneMap({ eventId }: { eventId: string }) {
@@ -52,16 +53,20 @@ export function ZoneMap({ eventId }: { eventId: string }) {
         color: zone.colorCode || '#d946ef',
       });
     } else {
-      router.push(`/concerts/${eventId}/zones/${zone.id}`);
+      router.push(`/events/${eventId}/zones/${zone.id}`);
     }
   };
 
   const handleZoneClick = (svgRef: string) => {
     const zone = getZoneBySvgRef(svgRef);
-    if (!zone) return;
+    if (!zone) {
+      toast.error('Khu vực này không mở bán cho sự kiện này!');
+      return;
+    }
 
     // Ngăn chặn bấm nếu hết vé
     if (zone.totalQuantity > 0 && zone.soldQuantity >= zone.totalQuantity) {
+      toast.error('Khu vực này đã hết vé!');
       return;
     }
 
@@ -94,14 +99,20 @@ export function ZoneMap({ eventId }: { eventId: string }) {
             onItemClick={handleZoneClick}
             getItemStyle={(refId) => {
               const zone = getZoneBySvgRef(refId);
-              if (!zone) return {};
+              if (!zone) {
+                return {
+                  opacity: 0.2,
+                  cursor: 'not-allowed',
+                  fill: '#333333',
+                };
+              }
               const isSoldOut =
                 zone.totalQuantity > 0 &&
                 zone.soldQuantity >= zone.totalQuantity;
               return {
                 fill: zone.colorCode || '#666',
-                opacity: isSoldOut ? 0.3 : 1,
-                pointerEvents: isSoldOut ? 'none' : 'auto',
+                opacity: isSoldOut ? 0.5 : 1,
+                cursor: isSoldOut ? 'not-allowed' : 'pointer',
               };
             }}
           />

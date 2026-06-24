@@ -31,7 +31,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (getTotalTickets() === 0) {
-      router.push(`/concerts/${concertId}`);
+      router.push(`/events/${concertId}`);
       return;
     }
 
@@ -135,7 +135,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (isExpired) {
       toast.error('Session expired. Seats have been released.');
-      router.push(`/concerts/${concertId}`);
+      router.push(`/events/${concertId}`);
     }
   }, [isExpired, router, concertId]);
 
@@ -184,7 +184,7 @@ export default function CheckoutPage() {
               </div>
               <Button
                 className="px-8 py-6 text-base font-bold"
-                onClick={() => router.push(`/concerts/${concertId}`)}
+                onClick={() => router.push(`/events/${concertId}`)}
               >
                 Back to Concert
               </Button>

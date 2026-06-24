@@ -71,6 +71,24 @@ export function SvgMapRenderer({
       if (getItemStyle) {
         const style = getItemStyle(refId);
         Object.assign((el as HTMLElement).style, style);
+
+        // Force fill color on child shapes so it overrides original SVG attributes
+        if (style.fill) {
+          const childShapes = el.querySelectorAll(
+            'path, rect, circle, polygon, ellipse',
+          );
+          if (childShapes.length > 0) {
+            childShapes.forEach((child) => {
+              (child as HTMLElement).style.fill = style.fill as string;
+            });
+          } else if (
+            ['PATH', 'RECT', 'CIRCLE', 'POLYGON', 'ELLIPSE'].includes(
+              el.tagName.toUpperCase(),
+            )
+          ) {
+            (el as HTMLElement).style.fill = style.fill as string;
+          }
+        }
       }
 
       // Apply dynamic classes

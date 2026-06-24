@@ -60,6 +60,16 @@ async function main() {
     },
   });
 
+  const staffRole = await prisma.role.create({
+    data: {
+      id: '00000000-0000-0000-0000-000000000004',
+      code: 'STAFF',
+      name: 'Staff',
+      description: 'Event staff for check-in',
+      is_system: true,
+    },
+  });
+
   console.log('Seeding Users...');
   const passwordHash = await bcrypt.hash('Admin@123', 10);
 
@@ -75,7 +85,19 @@ async function main() {
   });
 
   const organizers = [];
-  for (let i = 0; i < 5; i++) {
+  const defaultOrganizer = await prisma.user.create({
+    data: {
+      email: 'organizer@ticketbox.com',
+      password_hash: passwordHash,
+      full_name: 'Test Organizer',
+      phone: '0987654322',
+      role_id: organizerRole.id,
+      status: UserStatus.ACTIVE,
+    },
+  });
+  organizers.push(defaultOrganizer);
+
+  for (let i = 0; i < 4; i++) {
     const organizer = await prisma.user.create({
       data: {
         email: faker.internet.email(),
@@ -91,7 +113,19 @@ async function main() {
   }
 
   const customers = [];
-  for (let i = 0; i < 50; i++) {
+  const defaultCustomer = await prisma.user.create({
+    data: {
+      email: 'customer@ticketbox.com',
+      password_hash: passwordHash,
+      full_name: 'Test Customer',
+      phone: '0987654323',
+      role_id: customerRole.id,
+      status: UserStatus.ACTIVE,
+    },
+  });
+  customers.push(defaultCustomer);
+
+  for (let i = 0; i < 49; i++) {
     const customer = await prisma.user.create({
       data: {
         email: faker.internet.email(),
@@ -105,6 +139,23 @@ async function main() {
       },
     });
     customers.push(customer);
+  }
+
+  const staffs = [];
+  for (let i = 0; i < 5; i++) {
+    const staff = await prisma.user.create({
+      data: {
+        email: `staff${i + 1}@ticketbox.com`,
+        password_hash: passwordHash,
+        full_name: faker.person.fullName() + ' (Staff)',
+        phone: faker.phone.number(),
+        role_id: staffRole.id,
+        status: UserStatus.ACTIVE,
+        avatar_url: faker.image.avatar(),
+        created_at: faker.date.past({ years: 1 }),
+      },
+    });
+    staffs.push(staff);
   }
 
   console.log('Seeding Artists...');

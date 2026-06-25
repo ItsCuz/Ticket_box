@@ -25,7 +25,10 @@ export function SearchSort() {
   return (
     <div className="flex items-center space-x-2">
       <span className="text-sm text-[#A1A1AA]">Sắp xếp theo:</span>
-      <Select value={currentSort} onValueChange={handleSortChange}>
+      <Select
+        value={currentSort}
+        onValueChange={(val) => handleSortChange(val || '')}
+      >
         <SelectTrigger className="w-[180px] bg-[#1A1633] border-[#2A254D] text-white">
           <SelectValue placeholder="Sắp xếp" />
         </SelectTrigger>

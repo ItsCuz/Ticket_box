@@ -1,8 +1,16 @@
-import { Controller, Get, Query, UseGuards, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  UseGuards,
+  BadRequestException,
+  Delete,
+  Body,
+} from '@nestjs/common';
 import { UploadService } from './upload.service';
 import { JwtAuthGuard } from '../../core/gateway/guards/jwt-auth.guard';
 
-@Controller('v1/upload')
+@Controller('upload')
 export class UploadController {
   constructor(private readonly uploadService: UploadService) {}
 
@@ -14,13 +22,29 @@ export class UploadController {
     @Query('folder') folder: string,
   ) {
     if (!fileName || !fileType) {
-      throw new BadRequestException('fileName and fileType are required query parameters');
+      throw new BadRequestException(
+        'fileName and fileType are required query parameters',
+      );
     }
 
     // Validate folder to prevent arbitrary path uploads
     const allowedFolders = ['events', 'profiles', 'misc'];
     const targetFolder = allowedFolders.includes(folder) ? folder : 'misc';
 
-    return this.uploadService.generatePresignedUrl(fileName, fileType, targetFolder);
+    return this.uploadService.generatePresignedUrl(
+      fileName,
+      fileType,
+      targetFolder,
+    );
+  }
+
+  @Delete()
+  @UseGuards(JwtAuthGuard)
+  async deleteFile(@Body('fileUrl') fileUrl: string) {
+    if (!fileUrl) {
+      throw new BadRequestException('fileUrl is required');
+    }
+    await this.uploadService.deleteFile(fileUrl);
+    return { success: true, message: 'File deleted successfully' };
   }
 }

@@ -36,7 +36,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }
     } else if (exception instanceof Error) {
       message = exception.message;
-      this.logger.error(`Unhandled error: ${exception.message}`, exception.stack);
+      this.logger.error(
+        `Unhandled error: ${exception.message}`,
+        exception.stack,
+      );
     }
 
     const errorResponse: Record<string, unknown> = {
@@ -51,6 +54,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (errors) {
       errorResponse.errors = errors;
+    }
+
+    if (response.headersSent) {
+      this.logger.warn(
+        `Headers already sent for ${request.url}, skipping error response. Error was: ${message}`,
+      );
+      return;
     }
 
     response.status(status).json(errorResponse);

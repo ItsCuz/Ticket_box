@@ -3,8 +3,15 @@ import { CalendarIcon, MapPinIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { EventData } from '../search/event-list-item'; // Reusing the interface
+import { FavoriteButton } from '@/components/ui/favorite-button';
 
-export function EventCard({ event }: { event: EventData }) {
+export function EventCard({
+  event,
+  onFavoriteToggle,
+}: {
+  event: EventData;
+  onFavoriteToggle?: (newStatus: boolean) => void;
+}) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Đang mở bán':
@@ -18,56 +25,63 @@ export function EventCard({ event }: { event: EventData }) {
     }
   };
 
+  const href = `/events/${event.id}`;
+
   return (
-    <Link href={`/events/${event.id}`} className="block group h-full">
-      <div className="flex flex-col h-full rounded-2xl bg-[#0C0A20]/80 overflow-hidden border border-[#2A254D] hover:border-primary/60 transition-all duration-300 hover:-translate-y-1 shadow-lg hover:shadow-primary/20">
-        {/* Image Section */}
-        <div className="relative h-56 w-full overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={event.imageUrl}
-            alt={event.title}
-            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A20] to-transparent opacity-80" />
+    <div className="relative flex flex-col h-full rounded-2xl bg-[#0C0A20]/80 overflow-hidden border border-[#2A254D] hover:border-primary/60 transition-all duration-300 hover:-translate-y-1 shadow-lg hover:shadow-primary/20 group">
+      <Link
+        href={href}
+        className="absolute inset-0 z-0"
+        aria-label={`Xem chi tiết ${event.title}`}
+      />
 
-          <div className="absolute top-3 left-3 flex gap-2">
-            <Badge className={getStatusColor(event.status)} variant="secondary">
-              {event.status}
-            </Badge>
-          </div>
-          <div className="absolute top-3 right-3">
-            <Badge className="bg-black/60 backdrop-blur-md text-white hover:bg-black/80 border-none">
-              {event.category}
-            </Badge>
-          </div>
+      {/* Image Section */}
+      <div className="relative h-56 w-full overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={event.imageUrl}
+          alt={event.title}
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A20] to-transparent opacity-80" />
+
+        <div className="absolute top-3 left-3 flex gap-2 z-10">
+          <Badge className={getStatusColor(event.status)} variant="secondary">
+            {event.status}
+          </Badge>
         </div>
-
-        {/* Content Section */}
-        <div className="flex flex-col flex-1 p-5 pt-4">
-          <h3 className="text-lg font-bold text-white line-clamp-2 mb-3 group-hover:text-primary transition-colors">
-            {event.title}
-          </h3>
-
-          <div className="space-y-2 mt-auto">
-            <div className="flex items-center text-sm text-[#A1A1AA]">
-              <CalendarIcon className="w-4 h-4 mr-2 text-primary/70 shrink-0" />
-              <span className="truncate">{event.date}</span>
-            </div>
-            <div className="flex items-center text-sm text-[#A1A1AA]">
-              <MapPinIcon className="w-4 h-4 mr-2 text-primary/70 shrink-0" />
-              <span className="truncate">{event.location}</span>
-            </div>
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-[#2A254D] flex items-center justify-between">
-            <span className="text-xs text-[#A1A1AA]">Giá từ</span>
-            <span className="text-base font-bold text-primary">
-              {event.minPrice.toLocaleString()} đ
-            </span>
-          </div>
+        <div className="absolute top-3 right-3 flex flex-col items-end gap-2 z-10">
+          <Badge className="bg-black/60 backdrop-blur-md text-white hover:bg-black/80 border-none">
+            {event.category}
+          </Badge>
+          <FavoriteButton concertId={event.id} onToggle={onFavoriteToggle} />
         </div>
       </div>
-    </Link>
+
+      {/* Content Section */}
+      <div className="flex flex-col flex-1 p-5 pt-4">
+        <h3 className="text-lg font-bold text-white line-clamp-2 mb-3 group-hover:text-primary transition-colors">
+          {event.title}
+        </h3>
+
+        <div className="space-y-2 mt-auto">
+          <div className="flex items-center text-sm text-[#A1A1AA]">
+            <CalendarIcon className="w-4 h-4 mr-2 text-primary/70 shrink-0" />
+            <span className="truncate">{event.date}</span>
+          </div>
+          <div className="flex items-center text-sm text-[#A1A1AA]">
+            <MapPinIcon className="w-4 h-4 mr-2 text-primary/70 shrink-0" />
+            <span className="truncate">{event.location}</span>
+          </div>
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-[#2A254D] flex items-center justify-between">
+          <span className="text-xs text-[#A1A1AA]">Giá từ</span>
+          <span className="text-base font-bold text-primary">
+            {event.minPrice.toLocaleString()} đ
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

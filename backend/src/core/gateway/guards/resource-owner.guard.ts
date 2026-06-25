@@ -80,9 +80,11 @@ export class ResourceOwnerGuard implements CanActivate {
         });
         isOwner = ticket?.user_id === user.sub;
         break;
-        
+
       default:
-        throw new ForbiddenException('Unsupported resource type for ownership check');
+        throw new ForbiddenException(
+          'Unsupported resource type for ownership check',
+        );
     }
 
     if (!isOwner) {

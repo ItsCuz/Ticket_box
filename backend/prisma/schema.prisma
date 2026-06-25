@@ -17,9 +17,23 @@ enum UserStatus {
   DISABLED
 }
 
+enum EventCategory {
+  CONCERT
+  SPORTS
+  THEATER
+  FESTIVAL
+}
+
+enum TicketZoneType {
+  SEATING
+  STANDING
+}
+
 enum ConcertStatus {
   DRAFT
+  PENDING_REVIEW
   PUBLISHED
+  SUSPENDED
   CANCELLED
   FINISHED
 }
@@ -100,6 +114,7 @@ enum NotificationChannel {
   PUSH
   SMS
   ZALO
+  IN_APP
 }
 
 enum NotificationType {
@@ -107,6 +122,8 @@ enum NotificationType {
   REMINDER_24H
   CONCERT_UPDATED
   CONCERT_CANCELLED
+  SYSTEM_MESSAGE
+  ACCOUNT_UPDATE
 }
 
 enum NotificationStatus {
@@ -118,6 +135,12 @@ enum NotificationStatus {
 enum AuditLogStatus {
   SUCCESS
   FAILED
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
 }
 
 // -----------------------------------------------------------------------------
@@ -146,8 +169,12 @@ model User {
   phone         String?
   google_id     String?
   totp_secret   String?
+  avatar_url    String?
   role_id       String     @default("00000000-0000-0000-0000-000000000001") @db.Uuid
   status        UserStatus @default(ACTIVE)
+  kyc_status    KycStatus  @default(VERIFIED)
+  ban_reason    String?
+  banned_at     DateTime?  @db.Timestamptz
   created_at    DateTime   @default(now()) @db.Timestamptz
   updated_at    DateTime   @default(now()) @updatedAt @db.Timestamptz
 
@@ -163,6 +190,7 @@ model User {
   notifications        Notification[]
   audit_logs           AuditLog[]
   refresh_tokens       RefreshToken[]
+  user_favorites       UserFavorite[]
 
   @@index([role_id])
   @@map("users")
@@ -184,21 +212,29 @@ model RefreshToken {
 }
 
 model Concert {
-  id              String        @id @default(uuid()) @db.Uuid
-  organizer_id    String        @db.Uuid
-  title           String
-  artist_name     String
-  artist_bio      String?
-  description     String?
-  venue_name      String
-  venue_address   String?
-  starts_at       DateTime      @db.Timestamptz
-  ends_at         DateTime?     @db.Timestamptz
-  sales_starts_at DateTime      @db.Timestamptz
-  sales_ends_at   DateTime      @db.Timestamptz
-  status          ConcertStatus @default(DRAFT)
-  created_at      DateTime      @default(now()) @db.Timestamptz
-  updated_at      DateTime      @default(now()) @updatedAt @db.Timestamptz
+  id               String        @id @default(uuid()) @db.Uuid
+  organizer_id     String        @db.Uuid
+  title            String
+  category         EventCategory @default(CONCERT)
+  artist_name      String
+  artist_bio       String?
+  description      String?
+  artist_image_url String?
+  cover_image_url  String?
+  thumbnail_url    String?
+  seat_map_url     String?
+  venue_name       String
+  venue_address    String?
+  city_code        String?
+  google_map_url   String?
+  starts_at        DateTime      @db.Timestamptz
+  ends_at          DateTime?     @db.Timestamptz
+  sales_starts_at  DateTime      @db.Timestamptz
+  sales_ends_at    DateTime      @db.Timestamptz
+  min_price        Decimal       @default(0) @db.Decimal(12, 2)
+  status           ConcertStatus @default(DRAFT)
+  created_at       DateTime      @default(now()) @db.Timestamptz
+  updated_at       DateTime      @default(now()) @updatedAt @db.Timestamptz
 
   organizer User @relation(fields: [organizer_id], references: [id])
 
@@ -210,6 +246,8 @@ model Concert {
   guest_import_batches GuestImportBatch[]
   vip_guests           VipGuest[]
   notifications        Notification[]
+  concert_artists      ConcertArtist[]
+  user_favorites       UserFavorite[]
 
   @@index([status, starts_at])
   @@map("concerts")
@@ -225,10 +263,14 @@ model TicketType {
   total_quantity    Int
   reserved_quantity Int       @default(0)
   sold_quantity     Int       @default(0)
-  max_per_user      Int       @default(2)
-  sales_starts_at   DateTime? @db.Timestamptz
-  sales_ends_at     DateTime? @db.Timestamptz
-  created_at        DateTime  @default(now()) @db.Timestamptz
+  max_per_user      Int             @default(2)
+  type              TicketZoneType  @default(SEATING)
+  color_code        String?
+  svg_ref           String?
+  detailed_map_url  String?
+  sales_starts_at   DateTime?       @db.Timestamptz
+  sales_ends_at     DateTime?       @db.Timestamptz
+  created_at        DateTime        @default(now()) @db.Timestamptz
   updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz
 
   concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
@@ -473,6 +515,8 @@ model Notification {
   scheduled_at  DateTime            @default(now()) @db.Timestamptz
   sent_at       DateTime?           @db.Timestamptz
   failed_reason String?
+  is_read       Boolean             @default(false)
+  read_at       DateTime?           @db.Timestamptz
   created_at    DateTime            @default(now()) @db.Timestamptz
   updated_at    DateTime            @default(now()) @updatedAt @db.Timestamptz
 
@@ -500,4 +544,54 @@ model AuditLog {
   @@index([created_at(sort: Desc)])
   @@index([ip_address, created_at])
   @@map("audit_logs")
+}
+
+model Artist {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  role       String?
+  bio        String?
+  image_url  String?
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  concert_artists ConcertArtist[]
+
+  @@map("artists")
+}
+
+model ConcertArtist {
+  id         String   @id @default(uuid()) @db.Uuid
+  concert_id String   @db.Uuid
+  artist_id  String   @db.Uuid
+  is_headliner Boolean @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+  artist  Artist  @relation(fields: [artist_id], references: [id], onDelete: Cascade)
+
+  @@unique([concert_id, artist_id])
+  @@map("concert_artists")
+}
+
+model UserFavorite {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String   @db.Uuid
+  concert_id String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  user    User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, concert_id])
+  @@index([user_id])
+  @@map("user_favorites")
+}
+
+model SystemSetting {
+  key        String   @id @db.VarChar(100)
+  value      Json
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  @@map("system_settings")
 }

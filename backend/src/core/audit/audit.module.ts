@@ -12,11 +12,17 @@ import { AuditConsumer } from './audit.consumer';
       useFactory: (configService: ConfigService) => ({
         exchanges: [
           {
-            name: configService.get('RABBITMQ_AUDIT_EXCHANGE', 'ticketbox.audit.exchange'),
+            name: configService.get(
+              'RABBITMQ_AUDIT_EXCHANGE',
+              'ticketbox.audit.exchange',
+            ),
             type: 'topic',
           },
         ],
-        uri: configService.get('RABBITMQ_URL', 'amqp://guest:guest@localhost:5672'),
+        uri: configService.get(
+          'RABBITMQ_URL',
+          'amqp://guest:guest@localhost:5672',
+        ),
         connectionInitOptions: { wait: false },
       }),
       inject: [ConfigService],

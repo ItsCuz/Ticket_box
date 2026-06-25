@@ -1,14 +1,99 @@
 import axios from 'axios';
 import { useAuthStore } from '@/stores/auth.store';
+import { jwtDecode } from 'jwt-decode';
 
 // Assuming the API base URL is provided via environment variables
-const API_URL =
+export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
 export const axiosInstance = axios.create({
   baseURL: API_URL,
   withCredentials: true, // Crucial for sending HttpOnly cookies (refresh_token)
 });
+
+interface CustomJwtPayload {
+  sub?: string;
+  id?: string;
+  email: string;
+  roles?: string[];
+  role?: string;
+  permissions?: string[];
+}
+
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+function onRefreshed(token: string) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+}
+
+function addRefreshSubscriber(cb: (token: string) => void) {
+  refreshSubscribers.push(cb);
+}
+
+export const refreshTokenCall = async () => {
+  if (isRefreshing) {
+    return new Promise<string>((resolve) => {
+      addRefreshSubscriber((token) => {
+        resolve(token);
+      });
+    });
+  }
+
+  isRefreshing = true;
+
+  try {
+    const response = await axios.post(
+      `${API_URL}/auth/refresh`,
+      {},
+      { withCredentials: true },
+    );
+
+    if (response.data && response.data.data) {
+      const { access_token } = response.data.data;
+
+      let mappedUser = null;
+      try {
+        // Fetch full user profile to ensure we have avatar_url, full_name, etc.
+        const meResponse = await axios.get(`${API_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${access_token}` },
+        });
+
+        if (meResponse.data && meResponse.data.data) {
+          mappedUser = meResponse.data.data;
+        } else {
+          // Fallback to decode if /auth/me fails somehow
+          const user = jwtDecode<CustomJwtPayload>(access_token);
+          mappedUser = {
+            sub: user.sub || user.id || '',
+            email: user.email,
+            roles: user.roles || (user.role ? [user.role] : []),
+            permissions: user.permissions || [],
+          };
+        }
+      } catch (e) {
+        console.error('Failed to fetch profile or parse JWT payload', e);
+      }
+
+      if (mappedUser) {
+        useAuthStore.getState().setAuth(access_token, mappedUser);
+        onRefreshed(access_token);
+        isRefreshing = false;
+        return access_token;
+      }
+    }
+
+    throw new Error('Invalid refresh response');
+  } catch (error: unknown) {
+    const err = error as { response?: { data?: unknown } };
+    console.log('refreshTokenCall error data:', err.response?.data);
+    useAuthStore.getState().clearAuth();
+    refreshSubscribers = []; // Clear subscribers on failure
+    isRefreshing = false;
+    throw error;
+  }
+};
 
 // Add access token to headers
 axiosInstance.interceptors.request.use(
@@ -28,34 +113,35 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Do not retry if the original request was to login or refresh endpoints
+    if (
+      originalRequest.url?.includes('/auth/login') ||
+      originalRequest.url?.includes('/auth/refresh')
+    ) {
+      return Promise.reject(error);
+    }
+
     // If error is 401 and we haven't retried yet
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
-        // Attempt to refresh token using the HttpOnly cookie
-        const response = await axios.post(
-          `${API_URL}/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
-
-        const { accessToken, user } = response.data; // Assuming the API returns these
-
-        // Update the Zustand store
-        useAuthStore.getState().setAuth(accessToken, user);
+        // Use the centralized refresh token call
+        const access_token = await refreshTokenCall();
 
         // Update the original request with the new token
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+        originalRequest.headers.Authorization = `Bearer ${access_token}`;
 
         // Retry the original request
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        // If refresh fails, clear auth state and redirect to login
-        useAuthStore.getState().clearAuth();
         // Since we don't have the router here, we might just reload or let the protected routes handle it
-        if (typeof window !== 'undefined') {
-          window.location.href = '/'; // Or a specific login route
+        if (
+          typeof window !== 'undefined' &&
+          window.location.pathname !== '/login' &&
+          !window.location.pathname.startsWith('/admin/login')
+        ) {
+          window.location.href = '/admin/login';
         }
         return Promise.reject(refreshError);
       }

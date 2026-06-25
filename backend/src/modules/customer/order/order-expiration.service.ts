@@ -50,8 +50,10 @@ export class OrderExpirationService {
               });
 
               // Release Redis Lock
-              await this.redisService.releaseSeatLock(REDIS_KEYS.SEAT_LOCK(item.seat_id));
-              
+              await this.redisService.releaseSeatLock(
+                REDIS_KEYS.SEAT_LOCK(item.seat_id),
+              );
+
               // Update Redis Seat Cache
               if (item.seat) {
                 // To get concertId we might need to fetch it, or if it's not readily available
@@ -64,7 +66,9 @@ export class OrderExpirationService {
 
         this.logger.log(`Released expired order ${order.id}`);
       } catch (error: any) {
-        this.logger.error(`Failed to release order ${order.id}: ${error.message}`);
+        this.logger.error(
+          `Failed to release order ${order.id}: ${error.message}`,
+        );
       }
     }
   }

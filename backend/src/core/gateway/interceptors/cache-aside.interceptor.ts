@@ -77,7 +77,10 @@ export class CacheAsideInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request>();
 
     // Build the concrete cache key by replacing {param} placeholders
-    const cacheKey = this.buildCacheKey(options.keyPattern, request.params as Record<string, string>);
+    const cacheKey = this.buildCacheKey(
+      options.keyPattern,
+      request.params as Record<string, string>,
+    );
 
     // ── Step 1: Check cache ───────────────────────────────
     const cached = await this.redisService.cacheGet(cacheKey);

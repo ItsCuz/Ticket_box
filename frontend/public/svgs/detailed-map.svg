@@ -1,0 +1,411 @@
+<svg viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .seat { cursor: pointer; transition: opacity 0.2s; }
+      .seat:hover { opacity: 0.8; }
+      .text { font-family: sans-serif; font-size: 10px; fill: #fff; pointer-events: none; text-anchor: middle; }
+    </style>
+  </defs>
+  <path d="M 300 50 Q 500 10 700 50 L 700 90 L 300 90 Z" fill="#4b5563" />
+  <text x="500" y="80" fill="#fff" text-anchor="middle" font-weight="bold">STAGE</text>
+  <g data-seat-ref="R1-1" class="seat">
+    <rect x="170" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="250" class="text">R1-1</text>
+  </g>
+  <g data-seat-ref="R1-2" class="seat">
+    <rect x="240" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="250" class="text">R1-2</text>
+  </g>
+  <g data-seat-ref="R1-3" class="seat">
+    <rect x="310" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="250" class="text">R1-3</text>
+  </g>
+  <g data-seat-ref="R1-4" class="seat">
+    <rect x="380" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="250" class="text">R1-4</text>
+  </g>
+  <g data-seat-ref="R1-5" class="seat">
+    <rect x="450" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="250" class="text">R1-5</text>
+  </g>
+  <g data-seat-ref="R1-6" class="seat">
+    <rect x="520" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="250" class="text">R1-6</text>
+  </g>
+  <g data-seat-ref="R1-7" class="seat">
+    <rect x="590" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="250" class="text">R1-7</text>
+  </g>
+  <g data-seat-ref="R1-8" class="seat">
+    <rect x="660" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="250" class="text">R1-8</text>
+  </g>
+  <g data-seat-ref="R1-9" class="seat">
+    <rect x="730" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="250" class="text">R1-9</text>
+  </g>
+  <g data-seat-ref="R1-10" class="seat">
+    <rect x="800" y="220" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="250" class="text">R1-10</text>
+  </g>
+  <g data-seat-ref="R2-1" class="seat">
+    <rect x="170" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="320" class="text">R2-1</text>
+  </g>
+  <g data-seat-ref="R2-2" class="seat">
+    <rect x="240" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="320" class="text">R2-2</text>
+  </g>
+  <g data-seat-ref="R2-3" class="seat">
+    <rect x="310" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="320" class="text">R2-3</text>
+  </g>
+  <g data-seat-ref="R2-4" class="seat">
+    <rect x="380" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="320" class="text">R2-4</text>
+  </g>
+  <g data-seat-ref="R2-5" class="seat">
+    <rect x="450" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="320" class="text">R2-5</text>
+  </g>
+  <g data-seat-ref="R2-6" class="seat">
+    <rect x="520" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="320" class="text">R2-6</text>
+  </g>
+  <g data-seat-ref="R2-7" class="seat">
+    <rect x="590" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="320" class="text">R2-7</text>
+  </g>
+  <g data-seat-ref="R2-8" class="seat">
+    <rect x="660" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="320" class="text">R2-8</text>
+  </g>
+  <g data-seat-ref="R2-9" class="seat">
+    <rect x="730" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="320" class="text">R2-9</text>
+  </g>
+  <g data-seat-ref="R2-10" class="seat">
+    <rect x="800" y="290" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="320" class="text">R2-10</text>
+  </g>
+  <g data-seat-ref="R3-1" class="seat">
+    <rect x="170" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="390" class="text">R3-1</text>
+  </g>
+  <g data-seat-ref="R3-2" class="seat">
+    <rect x="240" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="390" class="text">R3-2</text>
+  </g>
+  <g data-seat-ref="R3-3" class="seat">
+    <rect x="310" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="390" class="text">R3-3</text>
+  </g>
+  <g data-seat-ref="R3-4" class="seat">
+    <rect x="380" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="390" class="text">R3-4</text>
+  </g>
+  <g data-seat-ref="R3-5" class="seat">
+    <rect x="450" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="390" class="text">R3-5</text>
+  </g>
+  <g data-seat-ref="R3-6" class="seat">
+    <rect x="520" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="390" class="text">R3-6</text>
+  </g>
+  <g data-seat-ref="R3-7" class="seat">
+    <rect x="590" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="390" class="text">R3-7</text>
+  </g>
+  <g data-seat-ref="R3-8" class="seat">
+    <rect x="660" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="390" class="text">R3-8</text>
+  </g>
+  <g data-seat-ref="R3-9" class="seat">
+    <rect x="730" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="390" class="text">R3-9</text>
+  </g>
+  <g data-seat-ref="R3-10" class="seat">
+    <rect x="800" y="360" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="390" class="text">R3-10</text>
+  </g>
+  <g data-seat-ref="R4-1" class="seat">
+    <rect x="170" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="460" class="text">R4-1</text>
+  </g>
+  <g data-seat-ref="R4-2" class="seat">
+    <rect x="240" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="460" class="text">R4-2</text>
+  </g>
+  <g data-seat-ref="R4-3" class="seat">
+    <rect x="310" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="460" class="text">R4-3</text>
+  </g>
+  <g data-seat-ref="R4-4" class="seat">
+    <rect x="380" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="460" class="text">R4-4</text>
+  </g>
+  <g data-seat-ref="R4-5" class="seat">
+    <rect x="450" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="460" class="text">R4-5</text>
+  </g>
+  <g data-seat-ref="R4-6" class="seat">
+    <rect x="520" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="460" class="text">R4-6</text>
+  </g>
+  <g data-seat-ref="R4-7" class="seat">
+    <rect x="590" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="460" class="text">R4-7</text>
+  </g>
+  <g data-seat-ref="R4-8" class="seat">
+    <rect x="660" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="460" class="text">R4-8</text>
+  </g>
+  <g data-seat-ref="R4-9" class="seat">
+    <rect x="730" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="460" class="text">R4-9</text>
+  </g>
+  <g data-seat-ref="R4-10" class="seat">
+    <rect x="800" y="430" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="460" class="text">R4-10</text>
+  </g>
+  <g data-seat-ref="R5-1" class="seat">
+    <rect x="170" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="530" class="text">R5-1</text>
+  </g>
+  <g data-seat-ref="R5-2" class="seat">
+    <rect x="240" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="530" class="text">R5-2</text>
+  </g>
+  <g data-seat-ref="R5-3" class="seat">
+    <rect x="310" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="530" class="text">R5-3</text>
+  </g>
+  <g data-seat-ref="R5-4" class="seat">
+    <rect x="380" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="530" class="text">R5-4</text>
+  </g>
+  <g data-seat-ref="R5-5" class="seat">
+    <rect x="450" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="530" class="text">R5-5</text>
+  </g>
+  <g data-seat-ref="R5-6" class="seat">
+    <rect x="520" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="530" class="text">R5-6</text>
+  </g>
+  <g data-seat-ref="R5-7" class="seat">
+    <rect x="590" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="530" class="text">R5-7</text>
+  </g>
+  <g data-seat-ref="R5-8" class="seat">
+    <rect x="660" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="530" class="text">R5-8</text>
+  </g>
+  <g data-seat-ref="R5-9" class="seat">
+    <rect x="730" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="530" class="text">R5-9</text>
+  </g>
+  <g data-seat-ref="R5-10" class="seat">
+    <rect x="800" y="500" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="530" class="text">R5-10</text>
+  </g>
+  <g data-seat-ref="R6-1" class="seat">
+    <rect x="170" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="600" class="text">R6-1</text>
+  </g>
+  <g data-seat-ref="R6-2" class="seat">
+    <rect x="240" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="600" class="text">R6-2</text>
+  </g>
+  <g data-seat-ref="R6-3" class="seat">
+    <rect x="310" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="600" class="text">R6-3</text>
+  </g>
+  <g data-seat-ref="R6-4" class="seat">
+    <rect x="380" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="600" class="text">R6-4</text>
+  </g>
+  <g data-seat-ref="R6-5" class="seat">
+    <rect x="450" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="600" class="text">R6-5</text>
+  </g>
+  <g data-seat-ref="R6-6" class="seat">
+    <rect x="520" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="600" class="text">R6-6</text>
+  </g>
+  <g data-seat-ref="R6-7" class="seat">
+    <rect x="590" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="600" class="text">R6-7</text>
+  </g>
+  <g data-seat-ref="R6-8" class="seat">
+    <rect x="660" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="600" class="text">R6-8</text>
+  </g>
+  <g data-seat-ref="R6-9" class="seat">
+    <rect x="730" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="600" class="text">R6-9</text>
+  </g>
+  <g data-seat-ref="R6-10" class="seat">
+    <rect x="800" y="570" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="600" class="text">R6-10</text>
+  </g>
+  <g data-seat-ref="R7-1" class="seat">
+    <rect x="170" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="670" class="text">R7-1</text>
+  </g>
+  <g data-seat-ref="R7-2" class="seat">
+    <rect x="240" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="670" class="text">R7-2</text>
+  </g>
+  <g data-seat-ref="R7-3" class="seat">
+    <rect x="310" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="670" class="text">R7-3</text>
+  </g>
+  <g data-seat-ref="R7-4" class="seat">
+    <rect x="380" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="670" class="text">R7-4</text>
+  </g>
+  <g data-seat-ref="R7-5" class="seat">
+    <rect x="450" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="670" class="text">R7-5</text>
+  </g>
+  <g data-seat-ref="R7-6" class="seat">
+    <rect x="520" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="670" class="text">R7-6</text>
+  </g>
+  <g data-seat-ref="R7-7" class="seat">
+    <rect x="590" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="670" class="text">R7-7</text>
+  </g>
+  <g data-seat-ref="R7-8" class="seat">
+    <rect x="660" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="670" class="text">R7-8</text>
+  </g>
+  <g data-seat-ref="R7-9" class="seat">
+    <rect x="730" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="670" class="text">R7-9</text>
+  </g>
+  <g data-seat-ref="R7-10" class="seat">
+    <rect x="800" y="640" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="670" class="text">R7-10</text>
+  </g>
+  <g data-seat-ref="R8-1" class="seat">
+    <rect x="170" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="740" class="text">R8-1</text>
+  </g>
+  <g data-seat-ref="R8-2" class="seat">
+    <rect x="240" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="740" class="text">R8-2</text>
+  </g>
+  <g data-seat-ref="R8-3" class="seat">
+    <rect x="310" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="740" class="text">R8-3</text>
+  </g>
+  <g data-seat-ref="R8-4" class="seat">
+    <rect x="380" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="740" class="text">R8-4</text>
+  </g>
+  <g data-seat-ref="R8-5" class="seat">
+    <rect x="450" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="740" class="text">R8-5</text>
+  </g>
+  <g data-seat-ref="R8-6" class="seat">
+    <rect x="520" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="740" class="text">R8-6</text>
+  </g>
+  <g data-seat-ref="R8-7" class="seat">
+    <rect x="590" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="740" class="text">R8-7</text>
+  </g>
+  <g data-seat-ref="R8-8" class="seat">
+    <rect x="660" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="740" class="text">R8-8</text>
+  </g>
+  <g data-seat-ref="R8-9" class="seat">
+    <rect x="730" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="740" class="text">R8-9</text>
+  </g>
+  <g data-seat-ref="R8-10" class="seat">
+    <rect x="800" y="710" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="740" class="text">R8-10</text>
+  </g>
+  <g data-seat-ref="R9-1" class="seat">
+    <rect x="170" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="810" class="text">R9-1</text>
+  </g>
+  <g data-seat-ref="R9-2" class="seat">
+    <rect x="240" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="810" class="text">R9-2</text>
+  </g>
+  <g data-seat-ref="R9-3" class="seat">
+    <rect x="310" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="810" class="text">R9-3</text>
+  </g>
+  <g data-seat-ref="R9-4" class="seat">
+    <rect x="380" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="810" class="text">R9-4</text>
+  </g>
+  <g data-seat-ref="R9-5" class="seat">
+    <rect x="450" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="810" class="text">R9-5</text>
+  </g>
+  <g data-seat-ref="R9-6" class="seat">
+    <rect x="520" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="810" class="text">R9-6</text>
+  </g>
+  <g data-seat-ref="R9-7" class="seat">
+    <rect x="590" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="810" class="text">R9-7</text>
+  </g>
+  <g data-seat-ref="R9-8" class="seat">
+    <rect x="660" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="810" class="text">R9-8</text>
+  </g>
+  <g data-seat-ref="R9-9" class="seat">
+    <rect x="730" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="810" class="text">R9-9</text>
+  </g>
+  <g data-seat-ref="R9-10" class="seat">
+    <rect x="800" y="780" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="810" class="text">R9-10</text>
+  </g>
+  <g data-seat-ref="R10-1" class="seat">
+    <rect x="170" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="195" y="880" class="text">R10-1</text>
+  </g>
+  <g data-seat-ref="R10-2" class="seat">
+    <rect x="240" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="265" y="880" class="text">R10-2</text>
+  </g>
+  <g data-seat-ref="R10-3" class="seat">
+    <rect x="310" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="335" y="880" class="text">R10-3</text>
+  </g>
+  <g data-seat-ref="R10-4" class="seat">
+    <rect x="380" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="405" y="880" class="text">R10-4</text>
+  </g>
+  <g data-seat-ref="R10-5" class="seat">
+    <rect x="450" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="475" y="880" class="text">R10-5</text>
+  </g>
+  <g data-seat-ref="R10-6" class="seat">
+    <rect x="520" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="545" y="880" class="text">R10-6</text>
+  </g>
+  <g data-seat-ref="R10-7" class="seat">
+    <rect x="590" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="615" y="880" class="text">R10-7</text>
+  </g>
+  <g data-seat-ref="R10-8" class="seat">
+    <rect x="660" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="685" y="880" class="text">R10-8</text>
+  </g>
+  <g data-seat-ref="R10-9" class="seat">
+    <rect x="730" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="755" y="880" class="text">R10-9</text>
+  </g>
+  <g data-seat-ref="R10-10" class="seat">
+    <rect x="800" y="850" width="50" height="50" rx="8" fill="#3b82f6" />
+    <text x="825" y="880" class="text">R10-10</text>
+  </g>
+</svg>

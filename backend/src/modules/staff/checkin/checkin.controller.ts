@@ -1,4 +1,12 @@
-import { Controller, Post, Get, Body, Param, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { CheckinService } from './checkin.service';
 import { JwtAuthGuard } from '../../../core/gateway/guards/jwt-auth.guard';
 import { RbacGuard } from '../../../core/gateway/guards/rbac.guard';

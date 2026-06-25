@@ -24,16 +24,18 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request>();
     const method = request.method;
 
-    // Only apply to POST /orders and POST /payments
+    // Only apply to POST /orders and POST /payments/initiate
     const isOrderOrPayment =
       method === 'POST' &&
-      (request.path.match(/\/orders$/) || request.path.match(/\/payments$/));
+      (request.path.match(/\/orders$/) ||
+        request.path.match(/\/payments\/initiate$/));
 
     if (!isOrderOrPayment) {
       return next.handle();
     }
 
     const idempotencyKey = request.headers['idempotency-key'] as string;
+    console.log('[IdempotencyInterceptor] Headers received:', request.headers);
 
     if (!idempotencyKey) {
       throw new HttpException(
@@ -83,7 +85,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
         throw new HttpException(
           {
             code: 'IDEMPOTENCY_CONFLICT',
-            message: 'Idempotency-Key reused with different payload. This may indicate a replay attack.',
+            message:
+              'Idempotency-Key reused with different payload. This may indicate a replay attack.',
           },
           HttpStatus.BAD_REQUEST,
         );
@@ -107,7 +110,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
       if (existing.status === 'Failed') {
         // Allow retry for failed requests
-        await this.redisService.setIdempotencyProcessing(redisKey, payloadFingerprint);
+        await this.redisService.setIdempotencyProcessing(
+          redisKey,
+          payloadFingerprint,
+        );
       }
     }
 

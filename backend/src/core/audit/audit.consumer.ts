@@ -27,7 +27,7 @@ export class AuditConsumer {
         data: {
           user_id: msg.user_id,
           action_code: msg.action_code,
-          status: msg.status as AuditLogStatus,
+          status: msg.status,
           payload: msg.payload as any,
           ip_address: msg.ip_address,
           user_agent: msg.user_agent,
@@ -36,7 +36,10 @@ export class AuditConsumer {
       });
       // The @RabbitSubscribe decorator automatically ACKs the message if the method completes successfully.
     } catch (error) {
-      this.logger.error(`Failed to process audit log: ${(error as Error).message}`, (error as Error).stack);
+      this.logger.error(
+        `Failed to process audit log: ${(error as Error).message}`,
+        (error as Error).stack,
+      );
       // Throwing an error will cause the message to be NACKed and potentially sent to a dead-letter exchange
       // depending on the RabbitMQ setup or retried based on @golevelup/nestjs-rabbitmq configuration.
       throw error;

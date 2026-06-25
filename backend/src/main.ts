@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './core/gateway/filters/http-exception.filter';
 import { RequestIdMiddleware } from './core/gateway/middleware/request-id.middleware';
@@ -13,6 +14,9 @@ async function bootstrap() {
 
   // Security headers
   app.use(helmet());
+
+  // Cookie parser
+  app.use(cookieParser());
 
   // CORS
   app.enableCors({
@@ -55,7 +59,10 @@ async function bootstrap() {
       .setDescription('TicketBox API Gateway Documentation')
       .setVersion('1.0')
       .addBearerAuth()
-      .addApiKey({ type: 'apiKey', name: 'Idempotency-Key', in: 'header' }, 'idempotency-key')
+      .addApiKey(
+        { type: 'apiKey', name: 'Idempotency-Key', in: 'header' },
+        'idempotency-key',
+      )
       .build();
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api/docs', app, document);

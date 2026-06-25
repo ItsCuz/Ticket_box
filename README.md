@@ -1,98 +1,67 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# TicketBox Backend API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Hệ thống Backend cho nền tảng bán vé và check-in sự kiện TicketBox, xây dựng dựa trên [NestJS](https://nestjs.com/) và Prisma ORM.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Yêu cầu hệ thống (Prerequisites)
+Để chạy được hệ thống, máy tính của bạn cần cài đặt sẵn:
+- **Node.js** (v18 trở lên)
+- **PostgreSQL** (v14 trở lên)
+- **Redis** (dùng cho Rate Limiter, Cache, Queue)
+- **RabbitMQ** (dùng cho hệ thống Asynchronous Audit Logging)
 
-## Description
+## Hướng dẫn cài đặt (Installation)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+1. **Clone repository và cài đặt thư viện:**
+   ```bash
+   cd backend
+   npm install
+   ```
 
-## Project setup
+2. **Thiết lập biến môi trường:**
+   Tạo file cấu hình từ file mẫu `.env.example`:
+   ```bash
+   cp .env.example .env
+   ```
+   *Lưu ý: Bạn phải mở file `.env` và điều chỉnh lại các thông số kết nối Database, Redis, RabbitMQ cho đúng với môi trường local của bạn.*
 
-```bash
-$ npm install
-```
+3. **Khởi tạo Database & Seed dữ liệu:**
+   Chạy các lệnh sau để tự động tạo schema database và đổ dữ liệu giả lập:
+   ```bash
+   npx prisma migrate dev
+   npx prisma db seed
+   ```
 
-## Compile and run the project
+4. **Chạy server:**
+   ```bash
+   npm run start:dev
+   ```
+   - API sẽ chạy tại: `http://localhost:3000/api/v1`
+   - Tài liệu Swagger: `http://localhost:3000/api/docs`
 
-```bash
-# development
-$ npm run start
+---
 
-# watch mode
-$ npm run start:dev
+## Thông tin Tài khoản Test (Seed Data)
 
-# production mode
-$ npm run start:prod
-```
+Sau khi chạy lệnh `npx prisma db seed`, hệ thống đã tự động tạo ra một môi trường giả lập hoàn chỉnh (bao gồm sự kiện, vé, sơ đồ ghế, thanh toán và lịch sử quét vé). 
+Dưới đây là danh sách các tài khoản cố định đã được tạo sẵn để bạn đăng nhập và test chức năng trên Frontend hoặc Mobile App:
 
-## Run tests
+- **Mật khẩu chung cho mọi tài khoản:** `Admin@123`
 
-```bash
-# unit tests
-$ npm run test
+| Vai trò (Role) | Chức năng chính | Email đăng nhập |
+| --- | --- | --- |
+| **Admin** | Quản trị toàn hệ thống, quản lý user, duyệt sự kiện. | `admin@ticketbox.com` |
+| **Organizer** | Tạo và quản lý sự kiện, cấu hình vé, xem thống kê. | `organizer@ticketbox.com` |
+| **Customer** | Xem sự kiện, chọn ghế, đặt vé, thanh toán. | `customer@ticketbox.com` |
+| **Staff** | Dùng Mobile App quét mã QR check-in khán giả. | `staff1@ticketbox.com` (từ 1 đến 5) |
 
-# e2e tests
-$ npm run test:e2e
+*(Ngoài các tài khoản cố định trên, hệ thống còn sinh ngẫu nhiên thêm 50 Customers và 4 Organizers để phục vụ test phân trang. Bạn có thể tra cứu email của họ trong database).*
 
-# test coverage
-$ npm run test:cov
-```
+---
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Kiến trúc API Gateway & Security
+Hệ thống được thiết kế theo chuẩn bảo mật và xử lý tải cao, áp dụng các kỹ thuật tiên tiến tại Gateway:
+- **Dynamic Rate Limiting (Token Bucket)**: Chống DDoS, tự động chặn dải IP Spam, khóa tài khoản nghi ngờ xâm nhập, hỗ trợ thay đổi limit nóng qua biến môi trường.
+- **Cache-Aside Pattern**: Giảm tải Database với bộ 3 cơ chế chống Cache Stampede (qua TTL Jitter), Cache Penetration (qua Null Marker), và Cache Breakdown (qua Mutex Lock).
+- **Idempotency Control**: Ngăn chặn duplicate request (tránh lỗi double-charge khi thanh toán hoặc tạo trùng đơn hàng) qua `Idempotency-Key` kết hợp Payload Hash Signature.
+- **Webhook Signature Protection**: Xác minh tính toàn vẹn của webhook gửi từ VNPay/MoMo bằng HMAC, và bảo vệ mạng bằng thư viện `ip-range-check` (lọc dải IP chuẩn CIDR).
+- **Asynchronous Logging**: Đẩy Log Audit bất đồng bộ qua RabbitMQ với thời gian phản hồi `< 2ms` và tích hợp `Graceful Degradation` (tự động ghi file text cục bộ nếu RabbitMQ sập).

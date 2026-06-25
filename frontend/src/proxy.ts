@@ -35,6 +35,7 @@ export function proxy(request: NextRequest) {
   const hasRefreshToken = request.cookies.has('refresh_token');
 
   const isLoginRoute = loginRoutes.includes(pathname);
+  const isOrganizerLoginRoute = pathname === '/organizer/login';
   const isProtectedRoute =
     (protectedRoutePrefixes.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -60,7 +61,7 @@ export function proxy(request: NextRequest) {
   }
 
   // Prevent accessing login if already authenticated
-  if (isLoginRoute && hasRefreshToken) {
+  if (isLoginRoute && hasRefreshToken && !isOrganizerLoginRoute) {
     let dashboardUrl = new URL('/', request.url);
     if (pathname.startsWith('/admin'))
       dashboardUrl = new URL('/admin/dashboard', request.url);

@@ -13,21 +13,54 @@ async function seedRoles() {
     console.log('Database connected!');
 
     const rolesToSeed = [
-      { code: ROLES.GUEST, name: 'Guest', description: 'Unauthenticated user', is_system: true },
-      { code: ROLES.CUSTOMER, name: 'Customer', description: 'Regular customer', is_system: true },
-      { code: ROLES.ORGANIZER, name: 'Organizer', description: 'Event organizer', is_system: true },
-      { code: ROLES.STAFF, name: 'Staff', description: 'Event staff for check-in', is_system: true },
-      { code: ROLES.ADMIN, name: 'Admin', description: 'System administrator', is_system: true },
+      {
+        id: '00000000-0000-0000-0000-000000000001',
+        code: ROLES.CUSTOMER,
+        name: 'Customer',
+        description: 'Regular customer',
+        is_system: true,
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000002',
+        code: ROLES.ORGANIZER,
+        name: 'Organizer',
+        description: 'Event organizer',
+        is_system: true,
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000003',
+        code: ROLES.STAFF,
+        name: 'Staff',
+        description: 'Event staff for check-in',
+        is_system: true,
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000004',
+        code: ROLES.ADMIN,
+        name: 'Admin',
+        description: 'System administrator',
+        is_system: true,
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000005',
+        code: ROLES.GUEST,
+        name: 'Guest',
+        description: 'Unauthenticated user',
+        is_system: true,
+      },
     ];
 
     for (const roleData of rolesToSeed) {
-      const existingRole = await prisma.role.findUnique({ where: { code: roleData.code } });
-      if (!existingRole) {
-        await prisma.role.create({ data: roleData });
-        console.log(`Seeded role: ${roleData.code}`);
-      } else {
-        console.log(`Role ${roleData.code} already exists.`);
-      }
+      await prisma.role.upsert({
+        where: { code: roleData.code },
+        update: {
+          name: roleData.name,
+          description: roleData.description,
+          is_system: roleData.is_system,
+        },
+        create: roleData,
+      });
+      console.log(`Seeded role: ${roleData.code}`);
     }
 
     console.log('Seeding completed successfully!');
@@ -38,4 +71,4 @@ async function seedRoles() {
   }
 }
 
-seedRoles();
+void seedRoles();

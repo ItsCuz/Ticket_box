@@ -15,7 +15,8 @@ export function SearchSort() {
   const searchParams = useSearchParams();
   const currentSort = searchParams.get('sort') || 'newest';
 
-  const handleSortChange = (value: string) => {
+  const handleSortChange = (value: string | null) => {
+    if (!value) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set('sort', value);
     router.push(`/search?${params.toString()}`);

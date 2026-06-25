@@ -1,0 +1,252 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  CalendarClock,
+  LoaderCircle,
+  MapPin,
+  Pencil,
+  Ticket,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ConcertStatusBadge } from '@/components/features/organizer/concert-status-badge';
+import {
+  getApiErrorMessage,
+  getOrganizerConcert,
+  removeOrganizerConcert,
+  type OrganizerConcert,
+} from '@/lib/organizer-concerts';
+
+function formatDate(value?: string | null) {
+  if (!value) return 'Không thiết lập';
+  return new Intl.DateTimeFormat('vi-VN', {
+    dateStyle: 'full',
+    timeStyle: 'short',
+  }).format(new Date(value));
+}
+
+export default function OrganizerConcertDetailPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const [concert, setConcert] = useState<OrganizerConcert | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRemoving, setIsRemoving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let isMounted = true;
+    getOrganizerConcert(params.id)
+      .then((result) => {
+        if (isMounted) setConcert(result);
+      })
+      .catch((requestError) => {
+        if (isMounted) setError(getApiErrorMessage(requestError));
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [params.id]);
+
+  const handleRemove = async () => {
+    if (!concert) return;
+    const confirmed = window.confirm(
+      `Bạn có chắc muốn xóa hoặc hủy concert "${concert.title}"?`,
+    );
+    if (!confirmed) return;
+
+    setIsRemoving(true);
+    setError('');
+    try {
+      await removeOrganizerConcert(concert.id);
+      router.push('/organizer/concerts');
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-72 items-center justify-center gap-2 text-sm text-[#AAA5C0]">
+        <LoaderCircle className="size-4 animate-spin" />
+        Đang tải concert...
+      </div>
+    );
+  }
+
+  if (!concert) {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <p className="border-l-2 border-red-400 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+          {error || 'Không tìm thấy concert.'}
+        </p>
+      </div>
+    );
+  }
+
+  const canModify =
+    concert.status !== 'CANCELLED' && concert.status !== 'FINISHED';
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8">
+      <Link
+        href="/organizer/concerts"
+        className="inline-flex items-center gap-2 text-sm text-[#AAA5C0] hover:text-white"
+      >
+        <ArrowLeft className="size-4" />
+        Danh sách concert
+      </Link>
+
+      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+        <div>
+          <ConcertStatusBadge status={concert.status} />
+          <h1 className="mt-3 text-3xl font-semibold">{concert.title}</h1>
+          <p className="mt-2 text-[#AAA5C0]">{concert.artist_name}</p>
+        </div>
+
+        {canModify && (
+          <div className="flex gap-2">
+            <Link
+              href={`/organizer/concerts/${concert.id}/edit`}
+              className="inline-flex h-10 items-center justify-center gap-2 border border-[#352F5F] px-4 text-sm font-medium hover:bg-[#352F5F]/40"
+            >
+              <Pencil className="size-4" />
+              Chỉnh sửa
+            </Link>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isRemoving}
+              onClick={() => void handleRemove()}
+            >
+              {isRemoving ? (
+                <LoaderCircle className="animate-spin" />
+              ) : (
+                <Trash2 />
+              )}
+              Xóa/Hủy
+            </Button>
+          </div>
+        )}
+      </header>
+
+      {error && (
+        <p className="border-l-2 border-red-400 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+          {error}
+        </p>
+      )}
+
+      <section className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            label: 'Hạng vé',
+            value: concert.counts?.ticket_types ?? 0,
+            icon: Ticket,
+          },
+          {
+            label: 'Tổng sức chứa',
+            value: concert.statistics?.total_capacity ?? 0,
+            icon: Users,
+          },
+          {
+            label: 'Đã bán',
+            value: concert.statistics?.sold_quantity ?? 0,
+            icon: Ticket,
+          },
+          {
+            label: 'Đơn hàng',
+            value: concert.counts?.orders ?? 0,
+            icon: Users,
+          },
+        ].map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <div key={metric.label} className="bg-[#0D0B1D] p-5">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-[#AAA5C0]">{metric.label}</p>
+                <Icon className="size-4 text-primary" />
+              </div>
+              <p className="mt-3 text-2xl font-semibold">{metric.value}</p>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="grid gap-8 border-t border-white/10 pt-7 lg:grid-cols-2">
+        <div>
+          <h2 className="text-base font-semibold">Thông tin tổ chức</h2>
+          <dl className="mt-5 space-y-5 text-sm">
+            <div className="flex gap-3">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div>
+                <dt className="text-[#8E89A8]">Địa điểm</dt>
+                <dd className="mt-1 text-white">
+                  {concert.venue_name}
+                  {concert.venue_address ? ` · ${concert.venue_address}` : ''}
+                </dd>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div>
+                <dt className="text-[#8E89A8]">Thời gian concert</dt>
+                <dd className="mt-1 text-white">
+                  {formatDate(concert.starts_at)}
+                </dd>
+                <dd className="mt-1 text-[#AAA5C0]">
+                  Kết thúc: {formatDate(concert.ends_at)}
+                </dd>
+              </div>
+            </div>
+          </dl>
+        </div>
+
+        <div>
+          <h2 className="text-base font-semibold">Thời gian bán vé</h2>
+          <dl className="mt-5 space-y-4 text-sm">
+            <div>
+              <dt className="text-[#8E89A8]">Mở bán</dt>
+              <dd className="mt-1">{formatDate(concert.sales_starts_at)}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8E89A8]">Đóng bán</dt>
+              <dd className="mt-1">{formatDate(concert.sales_ends_at)}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section className="border-t border-white/10 pt-7">
+        <h2 className="text-base font-semibold">Mô tả</h2>
+        <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#C4C0D2]">
+          {concert.description || 'Chưa có mô tả.'}
+        </p>
+      </section>
+
+      <section className="flex flex-wrap gap-3 border-t border-white/10 pt-7">
+        <Link
+          href={`/organizer/concerts/${concert.id}/ticket-types`}
+          className="inline-flex h-10 items-center border border-[#352F5F] px-4 text-sm font-medium text-white hover:bg-[#352F5F]/40"
+        >
+          Cau hinh hang ve
+        </Link>
+        <span className="inline-flex h-10 items-center border border-white/10 px-4 text-sm text-[#77728F]">
+          Cấu hình hạng vé · Phase 3
+        </span>
+        <span className="inline-flex h-10 items-center border border-white/10 px-4 text-sm text-[#77728F]">
+          Cấu hình layout · Phase 4
+        </span>
+      </section>
+    </div>
+  );
+}

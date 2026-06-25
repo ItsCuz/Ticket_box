@@ -3,6 +3,9 @@ import { create } from 'zustand';
 export interface UserPayload {
   sub: string;
   email: string;
+  full_name?: string;
+  avatar_url?: string | null;
+  role?: string;
   roles: string[];
   permissions: string[];
 }

@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  Cell,
 } from 'recharts';
 import { TrendingUp, Users, Ticket, ArrowDownRight } from 'lucide-react';
 
@@ -178,7 +179,7 @@ export function AnalyticsTab() {
                 />
                 <Bar dataKey="fillRate" radius={[0, 4, 4, 0]}>
                   {ticketTypeData.map((entry, index) => (
-                    <cell key={`cell-${index}`} fill={entry.color} />
+                    <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Bar>
               </BarChart>

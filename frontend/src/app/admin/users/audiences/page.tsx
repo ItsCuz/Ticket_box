@@ -148,11 +148,12 @@ export default function AudiencesPage() {
                   <td className="p-4 text-right align-middle text-gray-300">
                     {user.tickets > 0 ? user.tickets.toLocaleString() : '-'}
                     {user.tickets > 20 && (
-                      <ShieldAlert
-                        size={14}
-                        className="inline text-red-500 ml-2"
-                        title="High volume buyer"
-                      />
+                      <span title="High volume buyer">
+                        <ShieldAlert
+                          size={14}
+                          className="inline text-red-500 ml-2"
+                        />
+                      </span>
                     )}
                   </td>
                   <td className="p-4 text-right align-middle font-medium text-gray-200">

@@ -124,7 +124,7 @@ export function SearchFilters() {
         <Label className="text-white">Địa điểm</Label>
         <Select
           value={location}
-          onValueChange={(val) => setLocation(val || '')}
+          onValueChange={(value) => value && setLocation(value)}
         >
           <SelectTrigger className="bg-[#1A1633] border-[#2A254D] text-white">
             <SelectValue placeholder="Chọn khu vực" />
@@ -216,7 +216,9 @@ export function SearchFilters() {
           max={10000000}
           step={50000}
           value={priceRange}
-          onValueChange={(val) => setPriceRange(val as number[])}
+          onValueChange={(value) =>
+            setPriceRange(Array.isArray(value) ? [...value] : [value, value])
+          }
           className="py-4 cursor-pointer"
         />
         <div className="flex items-center justify-between text-xs text-[#A1A1AA]">

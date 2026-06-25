@@ -1,4 +1,23 @@
 import { Module } from '@nestjs/common';
+import { GatewayModule } from '../../core/gateway/gateway.module';
+import { ArtistDocumentModule } from './artist-document/artist-document.module';
+import { ConcertModule } from './concert/concert.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { LayoutModule } from './layout/layout.module';
+import { OrganizerController } from './organizer.controller';
+import { OrganizerService } from './organizer.service';
+import { VipGuestModule } from './vip-guest/vip-guest.module';
 
-@Module({})
+@Module({
+  imports: [
+    GatewayModule,
+    ConcertModule,
+    LayoutModule,
+    DashboardModule,
+    ArtistDocumentModule,
+    VipGuestModule,
+  ],
+  controllers: [OrganizerController],
+  providers: [OrganizerService],
+})
 export class OrganizerModule {}

@@ -6,6 +6,7 @@ import { IdempotencyInterceptor } from './interceptors/idempotency.interceptor';
 import { AuditModule } from '../audit/audit.module';
 import { RedisModule } from '../redis/redis.module';
 import { AuthModule } from '../../modules/auth/auth.module';
+import { ResourceOwnerGuard } from './guards/resource-owner.guard';
 
 @Module({
   imports: [AuditModule, RedisModule, AuthModule],
@@ -25,7 +26,8 @@ import { AuthModule } from '../../modules/auth/auth.module';
       provide: APP_INTERCEPTOR,
       useClass: IdempotencyInterceptor,
     },
+    ResourceOwnerGuard,
   ],
-  exports: [],
+  exports: [ResourceOwnerGuard],
 })
 export class GatewayModule {}

@@ -1,4 +1,4 @@
-import { PrismaClient, EventCategory, TicketZoneType, SeatStatus } from '@prisma/client';
+import { PrismaClient, EventCategory, TicketZoneType } from '@prisma/client';
 import { ROLES } from '../src/core/common/constants/roles.constants';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
@@ -44,10 +44,6 @@ async function seedEvents() {
       console.log(`Created organizer: ${organizerEmail}`);
     }
 
-    // Clear old events to ensure clean seed
-    await prisma.concert.deleteMany({});
-    console.log('Cleared existing events.');
-
     // 3. Seed Events
     const eventsToSeed = [
       {
@@ -63,10 +59,10 @@ async function seedEvents() {
         venue_address: 'Đường Lê Đức Thọ, Nam Từ Liêm, Hà Nội',
         city_code: 'hn',
         google_map_url: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3724.304882944535!2d105.76391939999999!3d21.020483499999994!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31345574d20b8f67%3A0xb34019170665308c!2zU8OibiB24bqtbiDEkeG7mW5nIFF14buRYyBnaWEgTeG7uSDEkMOsbmg!5e0!3m2!1svi!2s!4v1782056154944!5m2!1svi!2s",
-        starts_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days later
-        ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000 + 4 * 60 * 60 * 1000), // + 4 hours
-        sales_starts_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), // 5 days ago
-        sales_ends_at: new Date(Date.now() + 29 * 24 * 60 * 60 * 1000), // 29 days later
+        starts_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 
+        ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000 + 4 * 60 * 60 * 1000), 
+        sales_starts_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), 
+        sales_ends_at: new Date(Date.now() + 29 * 24 * 60 * 60 * 1000), 
         artists_data: [
           { name: 'Đen Vâu', role: 'Rapper / Producer', bio: 'Đen Vâu là một nam rapper nổi tiếng của Việt Nam với nhiều bản hit.', image_url: 'https://images.unsplash.com/photo-1493225457124-a1a2a5f0b5d5?w=800&fit=crop' },
           { name: 'JustaTee', role: 'Vocalist / Producer', bio: 'Nhạc sĩ, ca sĩ R&B hàng đầu.', image_url: '/images/artist_1.png' },
@@ -78,7 +74,7 @@ async function seedEvents() {
         category: EventCategory.SPORTS,
         artist_name: 'Hà Nội FC & HAGL',
         description: 'Trận cầu tâm điểm vòng 10 V-League 2026.',
-        artist_image_url: 'https://images.unsplash.com/photo-1518605368461-1e12522805a9?w=800&fit=crop', // Football
+        artist_image_url: 'https://images.unsplash.com/photo-1518605368461-1e12522805a9?w=800&fit=crop', 
         cover_image_url: 'https://images.unsplash.com/photo-1508344928928-7165b67de128?w=1200&h=400&fit=crop',
         thumbnail_url: 'https://images.unsplash.com/photo-1508344928928-7165b67de128?w=400&h=300&fit=crop',
         seat_map_url: 'https://upload.wikimedia.org/wikipedia/commons/d/df/Sample_SVG_Seat_Map.svg',
@@ -86,7 +82,7 @@ async function seedEvents() {
         venue_address: 'Trịnh Hoài Đức, Đống Đa, Hà Nội',
         city_code: 'hn',
         google_map_url: null,
-        starts_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), // 10 days later
+        starts_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), 
         ends_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000),
         sales_starts_at: new Date(),
         sales_ends_at: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000),
@@ -140,12 +136,11 @@ async function seedEvents() {
     ];
 
     for (const eventData of eventsToSeed) {
-      const existingEvent = await prisma.concert.findFirst({
+      let existingEvent = await prisma.concert.findFirst({
         where: { title: eventData.title }
       });
 
       if (!existingEvent) {
-        // Extract artists_data before passing to prisma create
         const { artists_data, ...eventDataInput } = eventData;
         
         const concert = await prisma.concert.create({
@@ -157,12 +152,11 @@ async function seedEvents() {
           }
         });
         console.log(`Created event: ${concert.title}`);
+        existingEvent = concert;
 
-        // Create artists and relations
         if (artists_data && artists_data.length > 0) {
           for (let i = 0; i < artists_data.length; i++) {
             const artistInfo = artists_data[i];
-            // find or create artist
             let artist = await prisma.artist.findFirst({
               where: { name: artistInfo.name }
             });
@@ -176,40 +170,24 @@ async function seedEvents() {
               data: {
                 concert_id: concert.id,
                 artist_id: artist.id,
-                is_headliner: i === 0, // First artist is headliner
+                is_headliner: i === 0,
               }
             });
           }
         }
 
-        // Seed Ticket Types based on category
         let ticketData = [];
         if (eventData.category === EventCategory.CONCERT) {
           ticketData = [
-            { code: 'VVIP', name: 'Vé VVIP (Khu Vực Ngồi Gần Sân Khấu)', price: 5000000, total_quantity: 100, type: TicketZoneType.SEATING, color_code: '#FF0000', svg_ref: 'zone_vvip', detailed_map_url: '/maps/detailed_vvip.svg' },
-            { code: 'VIP', name: 'Vé VIP (Khu Vực Ngồi Trung Tâm)', price: 3000000, total_quantity: 300, type: TicketZoneType.SEATING, color_code: '#FF9900', svg_ref: 'zone_vip', detailed_map_url: '/maps/detailed_vip.svg' },
-            { code: 'GA', name: 'Vé GA (Ngồi Tự Do)', price: 1500000, total_quantity: 1000, type: TicketZoneType.SEATING, color_code: '#00FF00', svg_ref: 'zone_ga', detailed_map_url: '/maps/detailed_ga.svg' },
-            { code: 'STANDING', name: 'Vé Đứng (Khu Vực Fanzone)', price: 1000000, total_quantity: 2000, type: TicketZoneType.STANDING, color_code: '#0000FF', svg_ref: 'zone_standing' },
-            { code: 'EARLY', name: 'Vé Early Bird (Đứng)', price: 800000, total_quantity: 500, type: TicketZoneType.STANDING, color_code: '#9900FF', svg_ref: 'zone_early' },
-          ];
-        } else if (eventData.category === EventCategory.SPORTS) {
-          ticketData = [
-            { code: 'KDA', name: 'Khán Đài A (Có Mái Che)', price: 1000000, total_quantity: 200 },
-            { code: 'KDB', name: 'Khán Đài B', price: 500000, total_quantity: 500 },
-            { code: 'KDC', name: 'Khán Đài C, D', price: 200000, total_quantity: 1000 },
-          ];
-        } else if (eventData.category === EventCategory.FESTIVAL) {
-          ticketData = [
-            { code: 'COMBO_3_DAYS', name: 'Vé Combo 3 Ngày', price: 2500000, total_quantity: 500 },
-            { code: 'DAY_1', name: 'Vé Ngày 1', price: 900000, total_quantity: 1000 },
-            { code: 'DAY_2', name: 'Vé Ngày 2', price: 900000, total_quantity: 1000 },
-            { code: 'STUDENT', name: 'Vé Ưu đãi Sinh Viên', price: 500000, total_quantity: 300 },
+            { code: 'VVIP', name: 'Vé VVIP', price: 5000000, total_quantity: 100, type: TicketZoneType.SEATING, color_code: '#FF0000', svg_ref: 'zone_vvip' },
+            { code: 'VIP', name: 'Vé VIP', price: 3000000, total_quantity: 300, type: TicketZoneType.SEATING, color_code: '#FF9900', svg_ref: 'zone_vip' },
+            { code: 'GA', name: 'Vé GA', price: 1500000, total_quantity: 1000, type: TicketZoneType.SEATING, color_code: '#00FF00', svg_ref: 'zone_ga' },
+            { code: 'STANDING', name: 'Vé Đứng', price: 1000000, total_quantity: 2000, type: TicketZoneType.STANDING, color_code: '#0000FF', svg_ref: 'zone_standing' },
           ];
         } else {
           ticketData = [
-            { code: 'VIP_A', name: 'Hàng Ghế A (VIP)', price: 800000, total_quantity: 50 },
-            { code: 'STD_B', name: 'Hàng Ghế B', price: 500000, total_quantity: 150 },
-            { code: 'ECO_C', name: 'Hàng Ghế C, D', price: 300000, total_quantity: 200 },
+            { code: 'STD_A', name: 'Khán Đài A', price: 500000, total_quantity: 500 },
+            { code: 'STD_B', name: 'Khán Đài B', price: 300000, total_quantity: 1000 },
           ];
         }
 
@@ -221,67 +199,151 @@ async function seedEvents() {
             sales_ends_at: eventData.sales_ends_at,
           }))
         });
-        console.log(`Created ${ticketData.length} ticket types for ${concert.title}`);
 
-        // Update min_price for concert
         const minPrice = Math.min(...ticketData.map(t => t.price));
         await prisma.concert.update({
           where: { id: concert.id },
           data: { min_price: minPrice }
         });
-
-        // Generate Seats for SEATING ticket types
-        const createdTicketTypes = await prisma.ticketType.findMany({
-          where: { concert_id: concert.id }
-        });
-
-        for (const tt of createdTicketTypes) {
-          if (tt.type === TicketZoneType.SEATING) {
-            const seats = [];
-            // Simple logic: total_quantity seats, let's say 20 seats per row
-            const numSeats = tt.total_quantity;
-            const seatsPerRow = 20;
-            let currentSeatCode = 1;
-            
-            for (let i = 0; i < numSeats; i++) {
-              const rowIdx = Math.floor(i / seatsPerRow);
-              const colIdx = i % seatsPerRow;
-              const rowLetter = String.fromCharCode(65 + rowIdx); // A, B, C...
-              const seatCode = `${rowLetter}${colIdx + 1}`;
-              
-              seats.push({
-                ticket_type_id: tt.id,
-                seat_code: seatCode,
-                svg_ref: `${tt.svg_ref}_${seatCode}`, // e.g. zone_vip_A1
-                status: Math.random() > 0.8 ? SeatStatus.SOLD : SeatStatus.AVAILABLE // 20% sold
-              });
-            }
-
-            // Chunk insert to avoid parameters limit
-            const chunkSize = 1000;
-            for (let i = 0; i < seats.length; i += chunkSize) {
-              await prisma.seat.createMany({
-                data: seats.slice(i, i + chunkSize)
-              });
-            }
-            console.log(`Created ${seats.length} seats for ticket type ${tt.code}`);
-            
-            // update reserved/sold based on the random generation
-            const soldCount = seats.filter(s => s.status === SeatStatus.SOLD).length;
-            if (soldCount > 0) {
-              await prisma.ticketType.update({
-                where: { id: tt.id },
-                data: { sold_quantity: soldCount }
-              });
-            }
-          }
-        }
       } else {
         console.log(`Event already exists: ${eventData.title}`);
       }
     }
 
-    console.log('Seeding events completed successfully!');
+    // 4. Staff và Device Configuration
+    console.log('Checking online test staff configuration...');
+    const staffEmail = 'staff_online@ticketbox.local';
+    let staffUser = await prisma.user.findUnique({ where: { email: staffEmail } });
+    
+    const staffRole = await prisma.role.findUnique({ where: { code: ROLES.STAFF } });
+    const targetConcert = await prisma.concert.findFirst({
+      where: { title: 'Đen Vâu - Show Của Đen' }
+    });
+
+    if (staffRole && targetConcert) {
+      if (!staffUser) {
+        const passwordHash = await bcrypt.hash('password123', 10);
+        staffUser = await prisma.user.create({
+          data: {
+            email: staffEmail,
+            password_hash: passwordHash,
+            full_name: 'Nhân Viên Kiểm Vé Online',
+            phone: '0907654321',
+            role_id: staffRole.id, 
+            status: 'ACTIVE' as any, 
+            avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop',
+            concerts: {
+              connect: { id: targetConcert.id }
+            }
+          },
+        });
+        console.log(`🚀 Created staff user for online testing: ${staffEmail}`);
+      } else {
+        console.log(`Staff user ${staffEmail} already exists.`);
+      }
+
+      // 5. Seed thiết bị mẫu
+      const targetDeviceCode = 'atus-device';
+      const existingDevice = await prisma.checkinDevice.findFirst({
+        where: { device_code: targetDeviceCode, concert_id: targetConcert.id }
+      });
+
+      if (!existingDevice) {
+        await prisma.checkinDevice.create({
+          data: {
+            device_code: targetDeviceCode,
+            staff_id: staffUser.id,
+            concert_id: targetConcert.id,
+            name: 'Thiết bị Test Mobile',
+            last_sync_at: new Date(),
+          }
+        });
+        console.log(`📱 Seeded device code [${targetDeviceCode}] successfully!`);
+      }
+
+      // 🟢 6. ĐỒNG BỘ HOÀN HẢO: KẾT NỐI ĐƠN HÀNG VỚI CONCERT ĐÍCH
+      console.log('🎟️ Đang sinh danh sách vé hợp lệ cho Show Của Đen...');
+      
+      const targetType = await prisma.ticketType.findFirst({
+        where: { concert_id: targetConcert.id, code: 'GA' }
+      });
+
+      if (targetType) {
+        const testTicketCodes = [
+          'SOLARIS-VIP-001',
+          'SOLARIS-VIP-002',
+          'SOLARIS-GA-102',
+          'SOLARIS-GA-555',
+          'DENVAU-SHOW-999'
+        ];
+
+        const crypto = require('crypto');
+
+        // 1. Lấy hoặc sinh một chỗ ngồi (Seat) kết nối trực tiếp với hạng vé GA
+        let testSeat = await prisma.seat.findFirst();
+        if (!testSeat) {
+          testSeat = await prisma.seat.create({
+            data: {
+              seat_code: 'TEST-GA-01',
+              status: 'AVAILABLE',
+              ticket_type: {
+                connect: { id: targetType.id }
+              }
+            } as any
+          });
+        }
+
+        // 2. Lấy hoặc tự sinh một đơn hàng (Order) bao gồm liên kết user và concert
+        let testOrder = await prisma.order.findFirst();
+        if (!testOrder) {
+          testOrder = await prisma.order.create({
+            data: {
+              total_amount: 0,
+              status: 'PAID', 
+              idempotency_key: crypto.randomUUID(),
+              expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              user: {
+                connect: { id: staffUser.id }
+              },
+              // Thêm dòng này để thỏa mãn ràng buộc khóa ngoại của schema:
+              concert: {
+                connect: { id: targetConcert.id }
+              }
+            } as any
+          });
+        }
+
+        // 3. Quét vòng lặp và đẩy trực tiếp 5 mã vé test vào cơ sở dữ liệu
+        for (const code of testTicketCodes) {
+          const existingTicket = await prisma.ticket.findFirst({
+            where: {
+              qr_token_hash: code,
+              concert_id: targetConcert.id
+            }
+          });
+
+          if (!existingTicket) {
+            await prisma.ticket.create({
+              data: {
+                concert_id: targetConcert.id,
+                ticket_type_id: targetType.id,
+                qr_token_hash: code,
+                status: 'VALID',
+                order_id: testOrder.id,
+                user_id: staffUser.id,
+                seat_id: testSeat.id
+              }
+            });
+          }
+        }
+        console.log(`✅ Đã đồng bộ thành công ${testTicketCodes.length} vé thật vào bảng Tickets thành công rực rỡ!`);
+      }
+
+    } else {
+      console.warn('⚠️ Cannot process staff/device seeding: STAFF role or Show Của Đen not found.');
+    }
+
+    console.log('Seeding completed successfully!');
   } catch (error) {
     console.error('Error seeding events:', error);
   } finally {

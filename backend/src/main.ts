@@ -20,16 +20,10 @@ async function bootstrap() {
 
   // CORS
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:3000'],
+    origin: true,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'X-Request-ID',
-      'Idempotency-Key',
-      'Device-ID',
-    ],
+    allowedHeaders: '*',
   });
 
   // Global prefix
@@ -68,9 +62,12 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
-  const port = process.env.PORT || 3000;
-  await app.listen(port);
-  console.log(`🚀 TicketBox API Gateway running on port ${port}`);
+  const port = process.env.PORT || 3001; // Bạn kiểm tra lại xem mobile đang gọi 3001 hay 3000 để khớp nhé
+  
+  // 🟢 Thêm '0.0.0.0' để mở router cho điện thoại bắt chung wifi truy cập được vào máy tính
+  await app.listen(port, '0.0.0.0'); 
+  
+  console.log(`🚀 TicketBox API Gateway running on http://0.0.0.0:${port}`);
 }
 
 bootstrap();

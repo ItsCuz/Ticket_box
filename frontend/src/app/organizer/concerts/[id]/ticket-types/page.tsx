@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
+  Armchair,
   ArrowLeft,
   LoaderCircle,
   Pencil,
@@ -11,17 +12,22 @@ import {
   Ticket,
   Trash2,
 } from 'lucide-react';
+import { SeatBatchForm } from '@/components/features/organizer/seat-batch-form';
 import { TicketTypeForm } from '@/components/features/organizer/ticket-type-form';
 import { Button } from '@/components/ui/button';
 import {
+  createOrganizerSeatBatch,
   createOrganizerTicketType,
   getApiErrorMessage,
   getOrganizerConcert,
+  getOrganizerSeats,
   getOrganizerTicketTypes,
   removeOrganizerTicketType,
   updateOrganizerTicketType,
   type OrganizerConcert,
+  type OrganizerSeat,
   type OrganizerTicketType,
+  type SeatBatchPayload,
   type TicketTypePayload,
 } from '@/lib/organizer-concerts';
 
@@ -47,11 +53,17 @@ export default function OrganizerTicketTypesPage() {
   const [ticketTypes, setTicketTypes] = useState<OrganizerTicketType[]>([]);
   const [editingTicketType, setEditingTicketType] =
     useState<OrganizerTicketType | null>(null);
+  const [seatConfigTicketType, setSeatConfigTicketType] =
+    useState<OrganizerTicketType | null>(null);
+  const [seats, setSeats] = useState<OrganizerSeat[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSeatLoading, setIsSeatLoading] = useState(false);
+  const [isSeatSubmitting, setIsSeatSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState('');
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
+  const [seatError, setSeatError] = useState('');
 
   const loadData = useCallback(async () => {
     setError('');
@@ -115,6 +127,10 @@ export default function OrganizerTicketTypesPage() {
       }
       await loadData();
       setEditingTicketType(null);
+      setSeatConfigTicketType((current) => {
+        if (!current) return null;
+        return current.id === editingTicketType?.id ? null : current;
+      });
     } catch (requestError) {
       setFormError(getApiErrorMessage(requestError));
     } finally {
@@ -136,10 +152,54 @@ export default function OrganizerTicketTypesPage() {
       if (editingTicketType?.id === ticketType.id) {
         setEditingTicketType(null);
       }
+      if (seatConfigTicketType?.id === ticketType.id) {
+        setSeatConfigTicketType(null);
+        setSeats([]);
+      }
     } catch (requestError) {
       setError(getApiErrorMessage(requestError));
     } finally {
       setDeletingId('');
+    }
+  };
+
+  const handleOpenSeatConfig = async (ticketType: OrganizerTicketType) => {
+    setSeatConfigTicketType(ticketType);
+    setSeatError('');
+    setSeats([]);
+    setIsSeatLoading(true);
+
+    try {
+      const result = await getOrganizerSeats(params.id, ticketType.id);
+      setSeats(result);
+    } catch (requestError) {
+      setSeatError(getApiErrorMessage(requestError));
+    } finally {
+      setIsSeatLoading(false);
+    }
+  };
+
+  const handleCreateSeats = async (payload: SeatBatchPayload) => {
+    if (!seatConfigTicketType) return;
+
+    setSeatError('');
+    setIsSeatSubmitting(true);
+    try {
+      await createOrganizerSeatBatch(
+        params.id,
+        seatConfigTicketType.id,
+        payload,
+      );
+      const [ticketTypeResult, seatResult] = await Promise.all([
+        getOrganizerTicketTypes(params.id),
+        getOrganizerSeats(params.id, seatConfigTicketType.id),
+      ]);
+      setTicketTypes(ticketTypeResult);
+      setSeats(seatResult);
+    } catch (requestError) {
+      setSeatError(getApiErrorMessage(requestError));
+    } finally {
+      setIsSeatSubmitting(false);
     }
   };
 
@@ -230,6 +290,7 @@ export default function OrganizerTicketTypesPage() {
                     <th className="px-4 py-3 font-medium">Hang ve</th>
                     <th className="px-4 py-3 font-medium">Gia</th>
                     <th className="px-4 py-3 font-medium">So luong</th>
+                    <th className="px-4 py-3 font-medium">Loai</th>
                     <th className="px-4 py-3 font-medium">Lich ban</th>
                     <th className="px-4 py-3 text-right font-medium">
                       Thao tac
@@ -265,6 +326,27 @@ export default function OrganizerTicketTypesPage() {
                             {ticketType.reserved_quantity} · Con {remaining}
                           </p>
                         </td>
+                        <td className="px-4 py-4">
+                          <span className="inline-flex items-center border border-white/10 px-2 py-1 text-xs text-[#C4C0D2]">
+                            {ticketType.type}
+                          </span>
+                          {ticketType.type === 'SEATING' && (
+                            <p className="mt-2 text-xs text-[#8E89A8]">
+                              {ticketType._count?.seats ?? 0} ghe
+                            </p>
+                          )}
+                          {ticketType.color_code && (
+                            <span className="mt-2 inline-flex items-center gap-2 text-xs text-[#8E89A8]">
+                              <span
+                                className="size-3 border border-white/20"
+                                style={{
+                                  backgroundColor: ticketType.color_code,
+                                }}
+                              />
+                              {ticketType.svg_ref || 'chua map SVG'}
+                            </span>
+                          )}
+                        </td>
                         <td className="px-4 py-4 text-xs text-[#C4C0D2]">
                           <p>Mo: {formatDate(ticketType.sales_starts_at)}</p>
                           <p className="mt-1">
@@ -273,6 +355,19 @@ export default function OrganizerTicketTypesPage() {
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex justify-end gap-2">
+                            {ticketType.type === 'SEATING' && (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="outline"
+                                title="Cau hinh ghe"
+                                onClick={() =>
+                                  void handleOpenSeatConfig(ticketType)
+                                }
+                              >
+                                <Armchair />
+                              </Button>
+                            )}
                             <Button
                               type="button"
                               size="icon"
@@ -338,6 +433,63 @@ export default function OrganizerTicketTypesPage() {
             }
             onSubmit={handleSubmit}
           />
+        </aside>
+
+        <aside className="h-fit border border-white/10 bg-[#0D0B1D] p-5 xl:col-start-2">
+          <div className="mb-5">
+            <h2 className="text-base font-semibold">Cau hinh ghe seating</h2>
+            <p className="mt-2 text-sm text-[#8E89A8]">
+              Chon mot zone SEATING trong bang de sinh ghe theo hang, vi du A1
+              den A20.
+            </p>
+          </div>
+
+          {!seatConfigTicketType ? (
+            <p className="border border-dashed border-white/10 px-4 py-8 text-center text-sm text-[#8E89A8]">
+              Chua chon zone seating.
+            </p>
+          ) : (
+            <div className="space-y-5">
+              <div className="border border-white/10 p-4">
+                <p className="font-medium">{seatConfigTicketType.name}</p>
+                <p className="mt-1 text-sm text-[#8E89A8]">
+                  {seatConfigTicketType.code} · Suc chua{' '}
+                  {seatConfigTicketType.total_quantity} · Da tao {seats.length}{' '}
+                  ghe
+                </p>
+              </div>
+
+              <SeatBatchForm
+                isSubmitting={isSeatSubmitting}
+                serverError={seatError}
+                onSubmit={handleCreateSeats}
+              />
+
+              <div className="border-t border-white/10 pt-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-semibold">Danh sach ghe</h3>
+                  {isSeatLoading && (
+                    <LoaderCircle className="size-4 animate-spin text-[#8E89A8]" />
+                  )}
+                </div>
+                {seats.length === 0 ? (
+                  <p className="text-sm text-[#8E89A8]">Chua co ghe.</p>
+                ) : (
+                  <div className="grid max-h-72 grid-cols-5 gap-2 overflow-y-auto pr-1">
+                    {seats.map((seat) => (
+                      <span
+                        key={seat.id}
+                        className="border border-white/10 bg-white/[0.03] px-2 py-1 text-center text-xs text-[#C4C0D2]"
+                        title={seat.svg_ref || undefined}
+                      >
+                        {seat.seat_code}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </aside>
       </div>
     </div>

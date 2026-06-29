@@ -28,7 +28,13 @@ export class UploadController {
     }
 
     // Validate folder to prevent arbitrary path uploads
-    const allowedFolders = ['events', 'profiles', 'layouts', 'misc'];
+    const allowedFolders = [
+      'events',
+      'profiles',
+      'layouts',
+      'documents',
+      'misc',
+    ];
     const targetFolder = allowedFolders.includes(folder) ? folder : 'misc';
 
     return this.uploadService.generatePresignedUrl(

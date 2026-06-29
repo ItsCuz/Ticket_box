@@ -11,7 +11,7 @@ export interface PresignedUrlResponse {
  */
 export const uploadFile = async (
   file: File,
-  folder: 'events' | 'profiles' | 'layouts' | 'misc' = 'misc',
+  folder: 'events' | 'profiles' | 'layouts' | 'documents' | 'misc' = 'misc',
 ): Promise<string> => {
   // 1. Get presigned URL from backend
   const presignRes = await axiosInstance.get<PresignedUrlResponse>(

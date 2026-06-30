@@ -1,6 +1,8 @@
 import { axiosInstance } from '@/lib/axios';
 
 export type ConcertStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
+export type TicketZoneType = 'SEATING' | 'STANDING';
+export type SeatStatus = 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'BLOCKED';
 
 export interface ConcertPayload {
   title: string;
@@ -54,6 +56,10 @@ export interface OrganizerTicketType {
   reserved_quantity: number;
   sold_quantity: number;
   max_per_user: number;
+  type: TicketZoneType;
+  color_code: string | null;
+  svg_ref: string | null;
+  detailed_map_url: string | null;
   sales_starts_at: string | null;
   sales_ends_at: string | null;
   created_at: string;
@@ -72,8 +78,29 @@ export interface TicketTypePayload {
   currency?: string;
   total_quantity: number;
   max_per_user?: number;
+  type?: TicketZoneType;
+  color_code?: string;
+  svg_ref?: string;
+  detailed_map_url?: string;
   sales_starts_at?: string;
   sales_ends_at?: string;
+}
+
+export interface OrganizerSeat {
+  id: string;
+  ticket_type_id: string;
+  seat_code: string;
+  svg_ref: string | null;
+  status: SeatStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SeatBatchPayload {
+  row_label: string;
+  start_number: number;
+  quantity: number;
+  svg_prefix?: string;
 }
 
 export interface ConcertListResponse {
@@ -177,6 +204,32 @@ export async function removeOrganizerTicketType(
     success: true;
     data: { id: string; action: 'DELETED' };
   }>(`/organizer/concerts/${concertId}/ticket-types/${ticketTypeId}`);
+  return response.data.data;
+}
+
+export async function getOrganizerSeats(
+  concertId: string,
+  ticketTypeId: string,
+) {
+  const response = await axiosInstance.get<{
+    success: true;
+    data: OrganizerSeat[];
+  }>(`/organizer/concerts/${concertId}/ticket-types/${ticketTypeId}/seats`);
+  return response.data.data;
+}
+
+export async function createOrganizerSeatBatch(
+  concertId: string,
+  ticketTypeId: string,
+  payload: SeatBatchPayload,
+) {
+  const response = await axiosInstance.post<{
+    success: true;
+    data: { created: number; seats: OrganizerSeat[] };
+  }>(
+    `/organizer/concerts/${concertId}/ticket-types/${ticketTypeId}/seats/batch`,
+    payload,
+  );
   return response.data.data;
 }
 

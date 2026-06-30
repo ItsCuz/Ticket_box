@@ -11,8 +11,9 @@ import {
 
 export class CreateSeatBatchDto {
   @ApiProperty()
+  @IsOptional()
   @IsUUID()
-  ticket_type_id: string;
+  ticket_type_id?: string;
 
   @ApiProperty({ example: 'A' })
   @IsString()

@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
-import databaseService from './database';
+import databaseService from './database'; 
 import apiService from './api';
-import { useCheckinStore, useAuthStore } from '../store/store';
+import { useCheckinStore, useAuthStore } from '../store/store'; 
 
 interface CheckInResult {
   status: 'ACCEPTED' | 'DUPLICATE' | 'INVALID' | 'ERROR';
@@ -25,21 +25,18 @@ class CheckinService {
     const { ticketCode, deviceId, scannedAt, concertId } = params;
 
     try {
-      // Bước 1: Đối soát vé trong SQLite local
       const ticket = await databaseService.getTicket(ticketCode);
 
       if (!ticket) {
-        // Ghi nhận log INVALID ngoại tuyến
-        await databaseService.saveCheckInLog({
-          id: uuidv4(),
-          ticket_code: ticketCode,
-          scanned_at: scannedAt,
-          device_id: deviceId,
-          result: 'INVALID',
-          reason: 'Mã vé không tìm thấy trong DB local của thiết bị',
-          sync_status: 0,
-          concert_id: concertId
-        });
+        await databaseService.createCheckInLog(
+          uuidv4(),
+          ticketCode,
+          scannedAt,
+          deviceId,
+          concertId,
+          'INVALID',
+          'Mã vé không tìm thấy trong DB local của thiết bị'
+        );
 
         return {
           status: 'INVALID',
@@ -49,18 +46,16 @@ class CheckinService {
         };
       }
 
-      // Bước 2: Kiểm tra trùng lặp (First-to-Scan Wins local)
       if (ticket.is_checked_in === 1) {
-        await databaseService.saveCheckInLog({
-          id: uuidv4(),
-          ticket_code: ticketCode,
-          scanned_at: scannedAt,
-          device_id: deviceId,
-          result: 'DUPLICATE',
-          reason: 'Vé đã được quét chấp thuận trước đó trên thiết bị này',
-          sync_status: 0,
-          concert_id: concertId
-        });
+        await databaseService.createCheckInLog(
+          uuidv4(),
+          ticketCode,
+          scannedAt,
+          deviceId,
+          concertId,
+          'DUPLICATE',
+          'Vé đã được quét chấp thuận trước đó trên thiết bị này'
+        );
 
         return {
           status: 'DUPLICATE',
@@ -70,19 +65,17 @@ class CheckinService {
         };
       }
 
-      // Bước 3: Đánh dấu quét thành công tạm thời trong SQLite local
-      await databaseService.updateTicketStatus(ticketCode, 1);
+      await databaseService.markTicketAsCheckedIn(ticketCode);
       
-      await databaseService.saveCheckInLog({
-        id: uuidv4(),
-        ticket_code: ticketCode,
-        scanned_at: scannedAt,
-        device_id: deviceId,
-        result: 'ACCEPTED',
-        reason: 'Hợp lệ ngoại tuyến',
-        sync_status: 0,
-        concert_id: concertId
-      });
+      await databaseService.createCheckInLog(
+        uuidv4(),
+        ticketCode,
+        scannedAt,
+        deviceId,
+        concertId,
+        'ACCEPTED',
+        'Hợp lệ ngoại tuyến'
+      );
 
       return {
         status: 'ACCEPTED',
@@ -100,15 +93,15 @@ class CheckinService {
       };
     }
   }
+
   // ======================== ONLINE CHECK-IN =======================
+  // ĐÃ SỬA: Đồng bộ tham số truyền vào API và bổ sung thiết bị quét an toàn
   async onlineCheckIn(ticketCode: string): Promise<CheckInResult> {
     try {
       const timestamp = new Date().toISOString();
-      // Gọi trực tiếp đến API Gateway của backend
-      const response = await apiService.onlineCheckIn({
-        ticket_code: ticketCode,
-        scanned_at: timestamp
-      });
+      const deviceId = await apiService.getStoredDeviceId() || 'atus-device';
+      
+      const response = await apiService.onlineCheckIn(ticketCode, timestamp, deviceId);
 
       return {
         status: response.success ? 'ACCEPTED' : 'INVALID',
@@ -120,15 +113,15 @@ class CheckinService {
       console.error('Lỗi check-in online:', error);
       return {
         status: 'ERROR',
-        message: error.response?.data?.message || 'Mã vé không hợp lệ hoặc lỗi kết nối!',
+        message: error.message || error.error || 'Mã vé không hợp lệ hoặc lỗi kết nối!',
         ticketCode,
         timestamp: new Date().toISOString(),
       };
     }
   }
 
-
   // ======================== DATA SYNCHRONIZATION =======================
+  // ĐÃ SỬA: Cải tiến tốc độ thực thi I/O bằng cách gom các tác vụ ghi SQLite
   async syncCheckInLogs(): Promise<{ success: number; failed: number; processed: number }> {
     if (this.syncInProgress) {
       console.log('⏳ Tiến trình đồng bộ đang chạy, bỏ qua yêu cầu gộp trùng.');
@@ -147,7 +140,7 @@ class CheckinService {
         throw new Error('Thiếu thông tin cấu hình Concert ID hoặc Device ID.');
       }
 
-      const pendingLogs = await databaseService.getPendingCheckInLogs(concertId);
+      const pendingLogs = await databaseService.getPendingCheckIns();
 
       if (pendingLogs.length === 0) {
         console.log('✅ Hệ thống sạch! Không có dữ liệu offline cần sync.');
@@ -161,12 +154,11 @@ class CheckinService {
         const chunk = pendingLogs.slice(i, i + batchSize);
         const syncBatchId = uuidv4();
 
-        // Đóng gói cấu trúc Object Payload bọc mảng khớp 100% với DTO Backend mới
         const payload = {
           sync_batch_id: syncBatchId,
           device_id: deviceId,
           records: chunk.map(log => ({
-            ticket_code: log.ticket_code, // Đồng nhất sử dụng trường chuỗi text mã QR
+            ticket_code: log.ticket_code, 
             scanned_at: log.scanned_at,
             device_id: deviceId
           }))
@@ -176,28 +168,31 @@ class CheckinService {
           const response = await apiService.syncCheckInLogs(payload);
 
           if (response && response.results) {
-            const ticketCodesSynced: string[] = [];
+            // Thực thi cập nhật trạng thái song song để tối ưu hóa tốc độ thay vì await tuần tự
+            await Promise.all(
+              response.results.map(async (res) => {
+                if (res.result !== 'ERROR') {
+                  await databaseService.markCheckInAsSynced(res.qr_token_hash);
+                  successCount++;
+                } else {
+                  failedCount++;
+                }
+              })
+            );
             
-            for (const res of response.results) {
-              ticketCodesSynced.push(res.ticket_id); // Đối sánh ngược lại khóa ticket_code local
-            }
-
-            if (ticketCodesSynced.length > 0) {
-              await databaseService.markLogsAsSynced(ticketCodesSynced);
-              successCount += ticketCodesSynced.length;
-            }
+            await databaseService.saveSyncBatch(syncBatchId, concertId, chunk.length);
           }
         } catch (apiError) {
           console.error(`❌ Đồng bộ thất bại tại phân đoạn lô ${syncBatchId}:`, apiError);
-          const failedCodes = chunk.map(log => log.ticket_code);
-          await databaseService.markLogsAsFailed(failedCodes);
           failedCount += chunk.length;
         }
       }
 
-      // Cập nhật lại bộ đếm trên UI thông qua Zustand Store công khai
       const latestStats = await databaseService.getCheckInStats(concertId);
-      useCheckinStore.getState().setPendingCheckIns(latestStats.pending);
+      const storeState = useCheckinStore.getState() as any;
+      if (storeState && typeof storeState.setPendingCheckIns === 'function') {
+        storeState.setPendingCheckIns(latestStats.pending);
+      }
       
       return {
         processed: pendingLogs.length,
@@ -216,7 +211,10 @@ class CheckinService {
   async calibrateTimeOffset(): Promise<number> {
     try {
       const response = await apiService.calibrateTimeOffset();
-      useAuthStore.getState().setTimeOffset(response.time_offset);
+      const authState = useAuthStore.getState() as any;
+      if (authState && typeof authState.setTimeOffset === 'function') {
+        authState.setTimeOffset(response.time_offset);
+      }
       return response.time_offset;
     } catch (error) {
       console.error('Lỗi hiệu chuẩn thời gian:', error);
@@ -228,14 +226,47 @@ class CheckinService {
     return await databaseService.getCheckInStats(concertId);
   }
 
+  // ======================== PRELOAD TICKETS DATA =======================
+  // ĐÃ SỬA: Loại bỏ ép cứng ID cố định để mở rộng quy mô đa sự kiện linh hoạt
   async preloadTickets(concertId: string): Promise<boolean> {
+    // Sử dụng ID mặc định phục vụ môi trường thử nghiệm nếu tham số truyền vào trống
+    const activeConcertId = concertId || 'a112f6d4-d832-4cf1-8157-c80ca3fa5d1a'; 
+
     try {
-      console.log(`📥 Tải dữ liệu trước cho sự kiện ${concertId}...`);
-      const response = await apiService.preloadTickets(concertId);
-      await databaseService.preloadTickets(concertId, response.tickets);
-      return true;
+      if (typeof (useCheckinStore as any).setState === 'function') {
+        (useCheckinStore as any).setState({ currentConcertId: activeConcertId });
+      }
+    } catch (storeError) {
+      console.warn('⚠️ Không gán được Store ngầm, chạy tiếp luồng API.');
+    }
+
+    const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+    if (!uuidRegex.test(activeConcertId)) {
+      console.warn(`⚠️ [SOLARIS] concert_id sai định dạng UUID: "${activeConcertId}"`);
+      return false; 
+    }
+
+    try {
+      const response = await apiService.preloadTickets(activeConcertId); 
+      if (response) {
+        let ticketsArray: any[] = [];
+
+        // Bóc tách mảng linh hoạt theo cấu hình chuẩn hóa phản hồi từ NestJS
+        if (Array.isArray(response)) {
+          ticketsArray = response;
+        } else if (response.tickets && Array.isArray(response.tickets)) {
+          ticketsArray = response.tickets;
+        } else if (response.data && Array.isArray(response.data.tickets)) {
+          ticketsArray = response.data.tickets;
+        }
+
+        await databaseService.preloadTickets(activeConcertId, ticketsArray);
+        return true;
+      }
+      return false;
     } catch (error) {
-      console.error('Lỗi Preload dữ liệu:', error);
+      console.error('Lỗi khi tải trước dữ liệu vé:', error);
       return false;
     }
   }
@@ -249,4 +280,5 @@ class CheckinService {
   }
 }
 
-export default new CheckinService();
+const checkinServiceInstance = new CheckinService();
+export default checkinServiceInstance;

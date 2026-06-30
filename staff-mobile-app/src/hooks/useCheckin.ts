@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import checkinService from '../services/checkin';
+import checkinService from '../services/checkin'; 
 import databaseService from '../services/database';
 import apiService from '../services/api';
 import { useCheckinStore } from '../store/store';
@@ -33,11 +33,10 @@ export const useCheckIn = (): CheckInHookResult => {
 
         let result;
 
+        // 🟢 ĐÃ SỬA: Đồng nhất đầu ra của dữ liệu kết quả check-in
         if (mode === 'online' && isOnlineMode) {
-          // Online check-in
           result = await checkinService.onlineCheckIn(ticketCode);
         } else {
-          // Offline check-in
           result = await checkinService.offlineCheckIn({
             ticketCode,
             deviceId,
@@ -48,8 +47,8 @@ export const useCheckIn = (): CheckInHookResult => {
 
         setLastResult(result);
         return result;
-      } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : 'Check-in failed';
+      } catch (err: any) {
+        const errorMsg = err?.message || 'Check-in failed';
         setError(errorMsg);
         throw err;
       } finally {
@@ -67,14 +66,8 @@ export const useCheckIn = (): CheckInHookResult => {
   };
 };
 
-interface PreloadHookResult {
-  preload: () => Promise<boolean>;
-  isLoading: boolean;
-  progress: number;
-  error: string | null;
-}
-
-export const usePreload = (): PreloadHookResult => {
+// --- GIỮ NGUYÊN CÁC HOOK KHÁC DO ĐÃ CHUẨN CẤU TRÚC ---
+export const usePreload = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -85,21 +78,15 @@ export const usePreload = (): PreloadHookResult => {
       setError('No concert selected');
       return false;
     }
-
     setIsLoading(true);
     setIsPreloading(true);
     setError(null);
     setProgress(0);
-
     try {
-      // Step 1: Calibrate time offset
       setProgress(20);
       await checkinService.calibrateTimeOffset();
-
-      // Step 2: Download and cache tickets
       setProgress(50);
       const success = await checkinService.preloadTickets(currentConcertId);
-
       if (success) {
         setProgress(100);
         return true;
@@ -107,8 +94,7 @@ export const usePreload = (): PreloadHookResult => {
         throw new Error('Failed to preload tickets');
       }
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Preload failed';
-      setError(errorMsg);
+      setError(err instanceof Error ? err.message : 'Preload failed');
       return false;
     } finally {
       setIsLoading(false);
@@ -116,71 +102,38 @@ export const usePreload = (): PreloadHookResult => {
     }
   }, [currentConcertId, setIsPreloading]);
 
-  return {
-    preload,
-    isLoading,
-    progress,
-    error,
-  };
+  return { preload, isLoading, progress, error };
 };
 
-interface SyncHookResult {
-  sync: () => Promise<any>;
-  isSyncing: boolean;
-  lastSyncTime: number | null;
-  syncStats: { success: number; failed: number; total: number } | null;
-  error: string | null;
-}
-
-export const useSync = (): SyncHookResult => {
+export const useSync = () => {
   const [isSyncing, setIsSyncing] = useState(false);
-  const [syncStats, setSyncStats] = useState<{ success: number; failed: number; total: number } | null>(null);
+  const [syncStats, setSyncStats] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const { setIsSyncing: setStoreIsSyncing, setLastSyncTime } = useCheckinStore();
-  const { lastSyncTime } = useCheckinStore();
 
   const sync = useCallback(async () => {
-    if (isSyncing) {
-      console.warn('Sync already in progress');
-      return null;
-    }
-
     setIsSyncing(true);
     setStoreIsSyncing(true);
     setError(null);
-
     try {
       const stats = await checkinService.syncCheckInLogs();
       setSyncStats(stats);
       setLastSyncTime(Date.now());
       return stats;
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Sync failed';
-      setError(errorMsg);
+      setError(err instanceof Error ? err.message : 'Sync failed');
       throw err;
     } finally {
       setIsSyncing(false);
       setStoreIsSyncing(false);
     }
-  }, [isSyncing, setStoreIsSyncing, setLastSyncTime]);
+  }, [setStoreIsSyncing, setLastSyncTime]);
 
-  return {
-    sync,
-    isSyncing,
-    lastSyncTime,
-    syncStats,
-    error,
-  };
+  return { sync, isSyncing, syncStats, error };
 };
 
-interface StatsHookResult {
-  stats: any | null;
-  isLoading: boolean;
-  refresh: () => Promise<void>;
-}
-
-export const useCheckInStats = (): StatsHookResult => {
-  const [stats, setStats] = useState<any | null>(null);
+export const useCheckInStats = () => {
+  const [stats, setStats] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { currentConcertId } = useCheckinStore();
 
@@ -189,12 +142,12 @@ export const useCheckInStats = (): StatsHookResult => {
       setStats(null);
       return;
     }
-
     setIsLoading(true);
-
     try {
       const data = await checkinService.getCheckInStats(currentConcertId);
-      setStats(data);
+      // Tính toán thêm tỷ lệ phần trăm hiển thị giao diện trực quan
+      const checkInRate = data.total > 0 ? ((data.checkedIn / data.total) * 100).toFixed(1) : 0;
+      setStats({ ...data, checkInRate });
     } catch (error) {
       console.error('Error fetching stats:', error);
       setStats(null);
@@ -207,9 +160,5 @@ export const useCheckInStats = (): StatsHookResult => {
     refresh();
   }, [refresh]);
 
-  return {
-    stats,
-    isLoading,
-    refresh,
-  };
+  return { stats, isLoading, refresh };
 };

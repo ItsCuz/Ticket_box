@@ -1,6 +1,0 @@
--- AlterTable
-ALTER TABLE "concerts" ADD COLUMN     "city_code" TEXT,
-ADD COLUMN     "min_price" DECIMAL(12,2) NOT NULL DEFAULT 0;
-
--- AlterTable
-ALTER TABLE "users" ALTER COLUMN "role_id" SET DEFAULT '00000000-0000-0000-0000-000000000001';

@@ -41,24 +41,25 @@ export const CheckinScreen: React.FC<CheckinScreenProps> = ({ onLogout }) => {
       requestPermission();
     }
   }, [permission]);
+  // Tìm đến khối lệnh useEffect tự động kích hoạt stats ban đầu trong file của bạn:
   useEffect(() => {
-    // Nếu thông tin tài khoản hoặc sự kiện chưa được ghi xong vào Store, hoãn tự động chạy preload
-    if (!user || !user.concerts) {
-      console.log("⏳ Đang đợi Store đồng bộ thông tin sự kiện...");
+    // ĐỒNG BỘ: Chỉ cho phép tự động tải khi cả thông tin User VÀ Concert ID thực tế đã sẵn sàng trong Store
+    const currentConcertId = useCheckinStore.getState().currentConcertId;
+    if (!user || !currentConcertId) {
+      console.log("⏳ Hệ thống đang chờ phân bổ Concert ID hợp lệ từ luồng Preload...");
       return;
     }
 
-    // Nếu đã có thông tin sự kiện, tiến hành gọi nạp dữ liệu ngầm tự động
     const autoInitialize = async () => {
       try {
-        await refresh(); // Gọi hàm refresh stats và nạp danh sách vé của bạn
+        await refresh(); 
       } catch (err) {
-        console.log("Khởi tạo tự động thất bại, chờ bấm nút thủ công:", err);
+        console.log("Chờ bấm nút làm mới thủ công:", err);
       }
     };
 
     autoInitialize();
-  }, [user, refresh]); // Lắng nghe sự thay đổi của user khi Store ghi dữ liệu xong
+  }, [user, refresh]);
   
   // Giám sát trạng thái mạng
   useEffect(() => {

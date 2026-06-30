@@ -62,7 +62,7 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
-  const port = process.env.PORT || 3001; // Bạn kiểm tra lại xem mobile đang gọi 3001 hay 3000 để khớp nhé
+  const port = process.env.PORT || 3000;
   
   // 🟢 Thêm '0.0.0.0' để mở router cho điện thoại bắt chung wifi truy cập được vào máy tính
   await app.listen(port, '0.0.0.0'); 

@@ -55,7 +55,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       // Nếu tìm thấy, gán ngược lại vào object user để đồng bộ cấu trúc cũ cho các màn hình sau đỡ lỗi
       const updatedUser = {
         ...response.user,
-        concert_id: actualConcertId || 'atus-concert-fallback'
+        concert_id: actualConcertId || 'a112f6d4-d832-4cf1-8157-c80ca3fa5d1a'
       };
       // Gán dữ liệu thật từ Backend trả về vào Store
       setUser(updatedUser);
@@ -69,7 +69,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       }
 
       try {
-        await apiService.calibrateTimeOffset(response.access_token);
+        await apiService.calibrateTimeOffset();
       } catch (error) {
         console.warn('Time calibration failed, continuing anyway');
       }

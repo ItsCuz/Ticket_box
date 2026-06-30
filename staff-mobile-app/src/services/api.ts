@@ -45,7 +45,7 @@ interface SyncResponse {
   sync_batch_id: string;
   processed: number;
   results: Array<{
-    ticket_id: string;
+    qr_token_hash: string;
     result: 'ACCEPTED' | 'DUPLICATE' | 'INVALID' | 'ERROR';
     error?: string;
   }>;
@@ -218,12 +218,13 @@ class ApiService {
   }
 
   // ======================== ONLINE CHECK-IN ========================
-  async onlineCheckIn(ticketCode: string): Promise<any> {
+  async onlineCheckIn(ticketCode: string, scannedAt: string, deviceId: string): Promise<any> {
     try {
       const response = await this.apiClient.post('/checkin/scan', {
         ticket_code: ticketCode,
+        scanned_at: scannedAt,
+        device_id: deviceId,
         mode: 'ONLINE',
-        scanned_at: new Date().toISOString(),
       });
 
       return response.data;

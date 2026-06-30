@@ -2,7 +2,13 @@
 CREATE TYPE "UserStatus" AS ENUM ('ACTIVE', 'DISABLED');
 
 -- CreateEnum
-CREATE TYPE "ConcertStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'CANCELLED', 'FINISHED');
+CREATE TYPE "EventCategory" AS ENUM ('CONCERT', 'SPORTS', 'THEATER', 'FESTIVAL');
+
+-- CreateEnum
+CREATE TYPE "TicketZoneType" AS ENUM ('SEATING', 'STANDING');
+
+-- CreateEnum
+CREATE TYPE "ConcertStatus" AS ENUM ('DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'SUSPENDED', 'CANCELLED', 'FINISHED');
 
 -- CreateEnum
 CREATE TYPE "SeatStatus" AS ENUM ('AVAILABLE', 'RESERVED', 'SOLD', 'BLOCKED');
@@ -35,16 +41,19 @@ CREATE TYPE "ProcessingStatus" AS ENUM ('UPLOADED', 'PROCESSING', 'COMPLETED', '
 CREATE TYPE "GuestStatus" AS ENUM ('IMPORTED', 'TICKET_ISSUED', 'CHECKED_IN', 'CANCELLED');
 
 -- CreateEnum
-CREATE TYPE "NotificationChannel" AS ENUM ('EMAIL', 'PUSH', 'SMS', 'ZALO');
+CREATE TYPE "NotificationChannel" AS ENUM ('EMAIL', 'PUSH', 'SMS', 'ZALO', 'IN_APP');
 
 -- CreateEnum
-CREATE TYPE "NotificationType" AS ENUM ('TICKET_CONFIRMATION', 'REMINDER_24H', 'CONCERT_UPDATED', 'CONCERT_CANCELLED');
+CREATE TYPE "NotificationType" AS ENUM ('TICKET_CONFIRMATION', 'REMINDER_24H', 'CONCERT_UPDATED', 'CONCERT_CANCELLED', 'SYSTEM_MESSAGE', 'ACCOUNT_UPDATE');
 
 -- CreateEnum
 CREATE TYPE "NotificationStatus" AS ENUM ('PENDING', 'SENT', 'FAILED');
 
 -- CreateEnum
 CREATE TYPE "AuditLogStatus" AS ENUM ('SUCCESS', 'FAILED');
+
+-- CreateEnum
+CREATE TYPE "KycStatus" AS ENUM ('PENDING', 'VERIFIED', 'REJECTED');
 
 -- CreateTable
 CREATE TABLE "roles" (
@@ -71,6 +80,9 @@ CREATE TABLE "users" (
     "avatar_url" TEXT,
     "role_id" UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
     "status" "UserStatus" NOT NULL DEFAULT 'ACTIVE',
+    "kyc_status" "KycStatus" NOT NULL DEFAULT 'VERIFIED',
+    "ban_reason" TEXT,
+    "banned_at" TIMESTAMPTZ,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -94,6 +106,7 @@ CREATE TABLE "concerts" (
     "id" UUID NOT NULL,
     "organizer_id" UUID NOT NULL,
     "title" TEXT NOT NULL,
+    "category" "EventCategory" NOT NULL DEFAULT 'CONCERT',
     "artist_name" TEXT NOT NULL,
     "artist_bio" TEXT,
     "description" TEXT,
@@ -103,10 +116,13 @@ CREATE TABLE "concerts" (
     "seat_map_url" TEXT,
     "venue_name" TEXT NOT NULL,
     "venue_address" TEXT,
+    "city_code" TEXT,
+    "google_map_url" TEXT,
     "starts_at" TIMESTAMPTZ NOT NULL,
     "ends_at" TIMESTAMPTZ,
     "sales_starts_at" TIMESTAMPTZ NOT NULL,
     "sales_ends_at" TIMESTAMPTZ NOT NULL,
+    "min_price" DECIMAL(12,2) NOT NULL DEFAULT 0,
     "status" "ConcertStatus" NOT NULL DEFAULT 'DRAFT',
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -126,6 +142,10 @@ CREATE TABLE "ticket_types" (
     "reserved_quantity" INTEGER NOT NULL DEFAULT 0,
     "sold_quantity" INTEGER NOT NULL DEFAULT 0,
     "max_per_user" INTEGER NOT NULL DEFAULT 2,
+    "type" "TicketZoneType" NOT NULL DEFAULT 'SEATING',
+    "color_code" TEXT,
+    "svg_ref" TEXT,
+    "detailed_map_url" TEXT,
     "sales_starts_at" TIMESTAMPTZ,
     "sales_ends_at" TIMESTAMPTZ,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -308,6 +328,8 @@ CREATE TABLE "notifications" (
     "scheduled_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "sent_at" TIMESTAMPTZ,
     "failed_reason" TEXT,
+    "is_read" BOOLEAN NOT NULL DEFAULT false,
+    "read_at" TIMESTAMPTZ,
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -326,6 +348,49 @@ CREATE TABLE "audit_logs" (
     "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "audit_logs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "artists" (
+    "id" UUID NOT NULL,
+    "name" TEXT NOT NULL,
+    "role" TEXT,
+    "bio" TEXT,
+    "image_url" TEXT,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "artists_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "concert_artists" (
+    "id" UUID NOT NULL,
+    "concert_id" UUID NOT NULL,
+    "artist_id" UUID NOT NULL,
+    "is_headliner" BOOLEAN NOT NULL DEFAULT false,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "concert_artists_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "user_favorites" (
+    "id" UUID NOT NULL,
+    "user_id" UUID NOT NULL,
+    "concert_id" UUID NOT NULL,
+    "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "user_favorites_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "system_settings" (
+    "key" VARCHAR(100) NOT NULL,
+    "value" JSONB NOT NULL,
+    "updated_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "system_settings_pkey" PRIMARY KEY ("key")
 );
 
 -- CreateIndex
@@ -420,6 +485,15 @@ CREATE INDEX "audit_logs_created_at_idx" ON "audit_logs"("created_at" DESC);
 
 -- CreateIndex
 CREATE INDEX "audit_logs_ip_address_created_at_idx" ON "audit_logs"("ip_address", "created_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "concert_artists_concert_id_artist_id_key" ON "concert_artists"("concert_id", "artist_id");
+
+-- CreateIndex
+CREATE INDEX "user_favorites_user_id_idx" ON "user_favorites"("user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "user_favorites_user_id_concert_id_key" ON "user_favorites"("user_id", "concert_id");
 
 -- AddForeignKey
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -519,3 +593,15 @@ ALTER TABLE "notifications" ADD CONSTRAINT "notifications_order_id_fkey" FOREIGN
 
 -- AddForeignKey
 ALTER TABLE "audit_logs" ADD CONSTRAINT "audit_logs_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "concert_artists" ADD CONSTRAINT "concert_artists_concert_id_fkey" FOREIGN KEY ("concert_id") REFERENCES "concerts"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "concert_artists" ADD CONSTRAINT "concert_artists_artist_id_fkey" FOREIGN KEY ("artist_id") REFERENCES "artists"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "user_favorites" ADD CONSTRAINT "user_favorites_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "user_favorites" ADD CONSTRAINT "user_favorites_concert_id_fkey" FOREIGN KEY ("concert_id") REFERENCES "concerts"("id") ON DELETE CASCADE ON UPDATE CASCADE;

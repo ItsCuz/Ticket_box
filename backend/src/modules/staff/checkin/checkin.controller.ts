@@ -13,19 +13,22 @@ import { JwtAuthGuard } from '../../../core/gateway/guards/jwt-auth.guard';
 import { RbacGuard } from '../../../core/gateway/guards/rbac.guard';
 import { RequirePermissions } from '../../../core/gateway/decorators/require-permissions.decorator';
 import { PERMISSIONS } from '../../../core/common/constants/permissions.constants';
-import { IsString, IsArray, ValidateNested } from 'class-validator';
-import { IsNumber } from 'class-validator'; // Đảm bảo đã có import IsNumber
 import { Type } from 'class-transformer';   // Đảm bảo đã có import Type
+import { IsString, IsArray, ValidateNested, IsOptional, IsNumber } from 'class-validator';
 
 export class CheckinRecordDto {
   @IsString()
-  ticket_code: string; // Đồng bộ trường nhận diện chuỗi text hiển thị trên QR code
+  ticket_code: string;
 
   @IsString()
-  scanned_at: string; // Định dạng ISO từ Client gửi lên
+  scanned_at: string;
 
   @IsString()
+  @IsOptional() // 🟢 CHÌA KHÓA: Cho phép trường này hợp lệ kể cả khi bị rỗng/lỗi kiểu từ Mobile
   device_id: string;
+
+  @IsString()
+  mode: string;
 }
 
 export class SyncBatchPayloadDto {
@@ -97,5 +100,23 @@ export class CheckinController {
         tickets: tickets,
       }
     };
+  }
+  @Post('scan') // 🟢 THÊM ENDPOINT NÀY ĐỂ ĐỒNG BỘ VỚI MOBILE
+  @RequirePermissions(PERMISSIONS.ATTENDEE_SCAN_TICKET) // Quyền soát vé của Staff
+  async onlineCheckIn(@Body() dto: CheckinRecordDto, @Request() req: any) {
+    const staffId = req.user.sub; // Lấy ID tài khoản Staff từ token JWT
+
+    // 🟢 ĐỐI SOÁT AN TOÀN: Nếu Mobile gửi lên lỗi, ép dùng chuỗi thiết bị chuẩn để khớp DB
+    const cleanDeviceId = (typeof dto.device_id === 'string' && dto.device_id.trim() !== '') 
+      ? dto.device_id 
+      : 'atus-device';
+    
+    /// 🟢 Truyền dto.device_id nhận được từ Mobile App xuống Service
+    return this.checkinService.onlineCheckIn(
+      dto.ticket_code, 
+      dto.scanned_at, 
+      staffId, 
+      cleanDeviceId
+    );
   }
 }

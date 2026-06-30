@@ -24,27 +24,28 @@ class CheckinService {
   async offlineCheckIn(params: OfflineCheckInParams): Promise<CheckInResult> {
     const { ticketCode, deviceId, scannedAt, concertId } = params;
 
-    try {
-      const ticket = await databaseService.getTicket(ticketCode);
+  try {
+    const ticket = await databaseService.getTicket(ticketCode);
 
-      if (!ticket) {
-        await databaseService.createCheckInLog(
-          uuidv4(),
-          ticketCode,
-          scannedAt,
-          deviceId,
-          concertId,
-          'INVALID',
-          'Mã vé không tìm thấy trong DB local của thiết bị'
-        );
+    // Thêm điều kiện chặn đứng ngoại tuyến: Vé phải tồn tại VÀ phải thuộc về đúng concert đang mở soát vé
+    if (!ticket || ticket.concert_id !== concertId) {
+      await databaseService.createCheckInLog(
+        uuidv4(),
+        ticketCode,
+        scannedAt,
+        deviceId,
+        concertId,
+        'INVALID',
+        'Mã vé không thuộc sự kiện hiện tại của thiết bị'
+      );
 
-        return {
-          status: 'INVALID',
-          message: 'Vé không tồn tại trên thiết bị soát vé!',
-          ticketCode,
-          timestamp: scannedAt,
-        };
-      }
+      return {
+        status: 'INVALID',
+        message: 'Vé không thuộc sự kiện này!',
+        ticketCode,
+        timestamp: scannedAt,
+      };
+    }
 
       if (ticket.is_checked_in === 1) {
         await databaseService.createCheckInLog(

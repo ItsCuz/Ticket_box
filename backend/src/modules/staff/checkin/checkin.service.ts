@@ -10,8 +10,8 @@ export class CheckinService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * ĐỒNG BỘ BATCH DỮ LIỆU OFFLINE TỪ MOBILE APP
-   * Đã tối ưu hóa: Chạy batch an toàn, lưu vết mã vé lậu (INVALID) vào đúng trường qr_token_hash
+   * ĐỒNG BỘ BATCH DỮ LIỆU OFFLINE
+   * RÀO CHẮN: Vé phải thuộc về Concert mà thiết bị này được gán quản lý
    */
   async syncBatch(payload: SyncBatchPayloadDto, staffId: string) {
     const { records, sync_batch_id, device_id } = payload;
@@ -24,35 +24,40 @@ export class CheckinService {
       throw new BadRequestException('Batch size cannot exceed 50 records');
     }
 
-    // 1. Tìm thông tin UUID của thiết bị (nếu có) dựa trên device_code từ app gửi lên
+    // 1. Xác định Concert ID mà thiết bị này có quyền soát vé
     const device = await this.prisma.checkinDevice.findUnique({
       where: { device_code: device_id },
     });
-    const deviceIdUuid = device ? device.id : undefined;
+
+    if (!device) {
+      throw new BadRequestException(`Thiết bị [${device_id}] chưa được đăng ký trên hệ thống.`);
+    }
 
     const results = [];
 
-    // Duyệt qua từng bản ghi để xử lý biệt lập, đảm bảo một bản ghi lỗi không làm chết cả mảng
     for (const record of records) {
       try {
         const result = await this.prisma.$transaction(async (tx) => {
-          // Tìm vé dựa trên mã QR
+          // 🟢 SỬA ĐỔI: Ép điều kiện lọc mã vé PHẢI trùng khớp với concert_id của thiết bị
           const ticket = await tx.ticket.findFirst({
-            where: { qr_token_hash: record.ticket_code },
+            where: { 
+              qr_token_hash: record.ticket_code,
+              concert_id: device.concert_id // Chặn đứng quét chéo sự kiện ngoại tuyến
+            },
           });
 
-          // TRƯỜNG HỢP 1: Mã vé không tồn tại (Vé giả/lỗi hệ thống)
+          // TRƯỜNG HỢP 1: Vé không tồn tại HOẶC thuộc về một concert khác
           if (!ticket) {
             await tx.checkinEvent.create({
               data: {
                 id: uuidv4(),
-                ticket_id: null, // Không có ticket_id trong DB
-                qr_token_hash: record.ticket_code, // LƯU VẾT: Giữ lại mã lỗi để đối soát
+                ticket_id: null,
+                qr_token_hash: record.ticket_code,
                 staff_id: staffId,
-                device_id: deviceIdUuid,
+                device_id: device.id,
                 scanned_at: new Date(record.scanned_at),
                 result: 'INVALID',
-                reason: 'Mã vé không tồn tại trên hệ thống server',
+                reason: `Mã vé không tồn tại hoặc không thuộc sự kiện của cổng kiểm soát này`,
                 sync_batch_id,
                 mode: 'OFFLINE_SYNC',
               },
@@ -60,7 +65,7 @@ export class CheckinService {
             return { status: 'INVALID', ticket_code: record.ticket_code };
           }
 
-          // TRƯỜNG HỢP 2: Vé đã quét chấp thuận trước đó (Quét trùng lặp offline hoặc online trước đó)
+          // TRƯỜNG HỢP 2: Vé trùng lặp
           const existingSuccess = await tx.checkinEvent.findFirst({
             where: {
               ticket_id: ticket.id,
@@ -69,21 +74,18 @@ export class CheckinService {
           });
 
           if (existingSuccess) {
-            const isSameDevice = existingSuccess.device_id === deviceIdUuid;
-            const note = isSameDevice
-              ? 'Vé bị quét trùng lặp nhiều lần tại cùng một thiết bị (Offline)'
-              : 'Vé đã được quét chấp thuận trước đó tại thiết bị khác';
-
             await tx.checkinEvent.create({
               data: {
                 id: uuidv4(),
                 ticket_id: ticket.id,
                 qr_token_hash: record.ticket_code,
                 staff_id: staffId,
-                device_id: deviceIdUuid,
+                device_id: device.id,
                 scanned_at: new Date(record.scanned_at),
                 result: 'DUPLICATE',
-                reason: note,
+                reason: existingSuccess.device_id === device.id 
+                  ? 'Vé bị quét trùng lặp nhiều lần tại cùng một thiết bị'
+                  : 'Vé đã được quét chấp thuận trước đó tại cổng khác',
                 sync_batch_id,
                 mode: 'OFFLINE_SYNC',
               },
@@ -91,14 +93,14 @@ export class CheckinService {
             return { status: 'DUPLICATE', ticket_code: record.ticket_code };
           }
 
-          // TRƯỜNG HỢP 3: Vé hợp lệ -> Chấp thuận vào cửa
+          // TRƯỜNG HỢP 3: Hợp lệ
           await tx.checkinEvent.create({
             data: {
               id: uuidv4(),
               ticket_id: ticket.id,
               qr_token_hash: record.ticket_code,
               staff_id: staffId,
-              device_id: deviceIdUuid,
+              device_id: device.id,
               scanned_at: new Date(record.scanned_at),
               result: 'ACCEPTED',
               sync_batch_id,
@@ -106,10 +108,9 @@ export class CheckinService {
             },
           });
 
-          // Cập nhật trạng thái vé thành đã quét
           await tx.ticket.update({
             where: { id: ticket.id },
-            data: { status: 'SCANNED' },
+            data: { status: 'SCANNED', scanned_at: new Date(record.scanned_at) }
           });
 
           return { status: 'ACCEPTED', ticket_code: record.ticket_code };
@@ -134,8 +135,115 @@ export class CheckinService {
   }
 
   /**
-   * TẢI DANH SÁCH VÉ HỢP LỆ VỀ ĐIỆN THOẠI ĐỂ QUÉT OFFLINE (PRE-LOAD DATA)
+   * KIỂM TRA QUÉT VÉ TRỰC TUYẾN (ONLINE)
+   * RÀO CHẮN: Đối chiếu trực tiếp sự trùng khớp concert giữa Vé và Thiết bị
    */
+  async onlineCheckIn(ticketCode: string, scannedAt: string, staffId: string, deviceCode: string) {
+    const device = await this.prisma.checkinDevice.findUnique({
+      where: { device_code: deviceCode }
+    });
+
+    if (!device) {
+      return { success: false, message: 'Thiết bị quét chưa được cấu hình trên phân hệ máy chủ!' };
+    }
+
+    return await this.prisma.$transaction(async (tx) => {
+      // 🟢 SỬA ĐỔI: Thêm điều kiện concert_id trực tiếp vào câu lệnh tìm kiếm trực tuyến
+      const ticket = await tx.ticket.findFirst({
+        where: { 
+          qr_token_hash: ticketCode,
+          concert_id: device.concert_id // Chỉ chấp nhận nếu vé thuộc về concert của thiết bị này
+        },
+      });
+
+      // 1. Kiểm tra sự tồn tại & quyền hợp lệ của vé đối với sự kiện
+      if (!ticket) {
+        await tx.checkinEvent.create({
+          data: {
+            id: uuidv4(),
+            qr_token_hash: ticketCode,
+            staff_id: staffId,
+            device_id: device.id,
+            scanned_at: new Date(scannedAt),
+            result: 'INVALID',
+            reason: `Vé không tồn tại hoặc không được quyền vào cửa sự kiện gán cho thiết bị này.`,
+            mode: 'ONLINE',
+          },
+        });
+        return { success: false, message: 'Mã vé không hợp lệ cho sự kiện này!' };
+      }
+
+      // 2. Kiểm tra trạng thái vòng đời vé
+      if (ticket.status !== 'VALID') {
+        await tx.checkinEvent.create({
+          data: {
+            id: uuidv4(),
+            ticket_id: ticket.id,
+            qr_token_hash: ticketCode,
+            staff_id: staffId,
+            device_id: device.id,
+            scanned_at: new Date(scannedAt),
+            result: 'INVALID',
+            reason: `Trạng thái vé là ${ticket.status}, không cho phép check-in.`,
+            mode: 'ONLINE',
+          },
+        });
+        return { success: false, message: 'Trạng thái vé không hợp lệ! Vé đã dùng hoặc bị hủy.' };
+      }
+
+      // 3. Chống quét trùng lặp
+      const existingSuccess = await tx.checkinEvent.findFirst({
+        where: {
+          ticket_id: ticket.id,
+          result: 'ACCEPTED',
+        },
+      });
+
+      if (existingSuccess) {
+        await tx.checkinEvent.create({
+          data: {
+            id: uuidv4(),
+            ticket_id: ticket.id,
+            qr_token_hash: ticketCode,
+            staff_id: staffId,
+            device_id: device.id,
+            scanned_at: new Date(scannedAt),
+            result: 'DUPLICATE',
+            reason: `Vé đã được quét chấp thuận trước đó tại cổng luồng trực tuyến.`,
+            mode: 'ONLINE',
+          },
+        });
+        return { success: false, message: 'Cảnh báo! Vé này đã được quét vào cửa trước đó.' };
+      }
+
+      // 4. Chấp thuận hợp lệ
+      await tx.checkinEvent.create({
+        data: {
+          id: uuidv4(),
+          ticket_id: ticket.id,
+          qr_token_hash: ticketCode,
+          staff_id: staffId,
+          device_id: device.id,
+          scanned_at: new Date(scannedAt),
+          result: 'ACCEPTED',
+          reason: `Hợp lệ trực tuyến tại ${device.device_code}`,
+          mode: 'ONLINE',
+        },
+      });
+
+      await tx.ticket.update({
+        where: { id: ticket.id },
+        data: { status: 'SCANNED', scanned_at: new Date(scannedAt) },
+      }
+    );
+
+      return {
+        success: true,
+        message: 'Vé hợp lệ! Mời khách vào cửa.',
+      };
+    });
+  }
+
   async getValidTickets(concertId: string) {
     const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
     
@@ -172,111 +280,5 @@ export class CheckinService {
       seat_code: t.order_item?.seat?.seat_code || 'GA',
       ticket_type: t.order_item?.ticket_type?.name || 'General Admission',
     }));
-  }
-
-  /**
-   * XỬ LÝ QUÉT VÉ TRỰC TUYẾN (ONLINE CHECK-IN VỚI ĐỘ TRỄ THẤP)
-   * Đã tối ưu hóa: Sử dụng cơ chế kiểm tra đồng thời trong cùng 1 Transaction để chống Race Condition độc quyền.
-   */
-  async onlineCheckIn(ticketCode: string, scannedAt: string, staffId: string, deviceCode: string) {
-    const device = await this.prisma.checkinDevice.findUnique({
-      where: { device_code: deviceCode }
-    });
-    const deviceIdUuid = device ? device.id : undefined;
-
-    return await this.prisma.$transaction(async (tx) => {
-      const deviceNote = `[Device Code: ${deviceCode}]`;
-
-      // Khóa dòng và tìm kiếm vé trực tiếp trong transaction
-      const ticket = await tx.ticket.findFirst({
-        where: { qr_token_hash: ticketCode },
-      });
-
-      // 1. Kiểm tra sự tồn tại của vé
-      if (!ticket) {
-        await tx.checkinEvent.create({
-          data: {
-            id: uuidv4(),
-            qr_token_hash: ticketCode,
-            staff_id: staffId,
-            device_id: deviceIdUuid,
-            scanned_at: new Date(scannedAt),
-            result: 'INVALID',
-            reason: `Mã vé [${ticketCode}] không tồn tại trên server. ${deviceNote}`,
-            mode: 'ONLINE',
-          },
-        });
-        return { success: false, message: 'Mã vé không tồn tại hoặc đã bị hủy!' };
-      }
-
-      // 2. Kiểm tra trạng thái vòng đời của vé (Phải là VALID)
-      if (ticket.status !== 'VALID') {
-        await tx.checkinEvent.create({
-          data: {
-            id: uuidv4(),
-            ticket_id: ticket.id,
-            qr_token_hash: ticketCode,
-            staff_id: staffId,
-            device_id: deviceIdUuid,
-            scanned_at: new Date(scannedAt),
-            result: 'INVALID',
-            reason: `Trạng thái vé là ${ticket.status}, không cho phép check-in. ${deviceNote}`,
-            mode: 'ONLINE',
-          },
-        });
-        return { success: false, message: 'Trạng thái vé không hợp lệ! Vé đã sử dụng hoặc bị hủy.' };
-      }
-
-      // 3. Chống quét trùng lặp Online (Đảm bảo tính duy nhất)
-      const existingSuccess = await tx.checkinEvent.findFirst({
-        where: {
-          ticket_id: ticket.id,
-          result: 'ACCEPTED',
-        },
-      });
-
-      if (existingSuccess) {
-        await tx.checkinEvent.create({
-          data: {
-            id: uuidv4(),
-            ticket_id: ticket.id,
-            qr_token_hash: ticketCode,
-            staff_id: staffId,
-            device_id: deviceIdUuid,
-            scanned_at: new Date(scannedAt),
-            result: 'DUPLICATE',
-            reason: `Vé đã được quét chấp thuận trước đó tại luồng online. ${deviceNote}`,
-            mode: 'ONLINE',
-          },
-        });
-        return { success: false, message: 'Cảnh báo! Vé này đã được quét vào cửa trước đó.' };
-      }
-
-      // 4. Nếu vượt qua tất cả -> Chấp thuận vé thành công
-      await tx.checkinEvent.create({
-        data: {
-          id: uuidv4(),
-          ticket_id: ticket.id,
-          qr_token_hash: ticketCode,
-          staff_id: staffId,
-          device_id: deviceIdUuid,
-          scanned_at: new Date(scannedAt),
-          result: 'ACCEPTED',
-          reason: `Hợp lệ trực tuyến. ${deviceNote}`,
-          mode: 'ONLINE',
-        },
-      });
-
-      // Chuyển đổi trạng thái vé ngay lập tức
-      await tx.ticket.update({
-        where: { id: ticket.id },
-        data: { status: 'SCANNED' },
-      });
-
-      return {
-        success: true,
-        message: 'Vé hợp lệ! Mời khách vào cửa.',
-      };
-    });
   }
 }

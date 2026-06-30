@@ -133,28 +133,34 @@ export const useSync = () => {
 };
 
 export const useCheckInStats = () => {
-  const [stats, setStats] = useState<any>(null);
+  // Thay đổi 'setStats' thành 'setLocalStats' để khớp với phần xử lý API phía dưới
+  const [stats, setLocalStats] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const { currentConcertId } = useCheckinStore();
+  const { currentConcertId, setStats: setStoreStats } = useCheckinStore();
 
   const refresh = useCallback(async () => {
     if (!currentConcertId) {
-      setStats(null);
+      setLocalStats(null);
       return;
     }
     setIsLoading(true);
     try {
       const data = await checkinService.getCheckInStats(currentConcertId);
-      // Tính toán thêm tỷ lệ phần trăm hiển thị giao diện trực quan
-      const checkInRate = data.total > 0 ? ((data.checkedIn / data.total) * 100).toFixed(1) : 0;
-      setStats({ ...data, checkInRate });
+      
+      // Tính toán tỷ lệ phần trăm chuẩn dạng số/chuỗi hiển thị
+      const checkInRate = data.total > 0 ? parseFloat(((data.checkedIn / data.total) * 100).toFixed(1)) : 0;
+      
+      const updatedStats = { ...data, checkInRate };
+      
+      setLocalStats(updatedStats);     // 🔴 Đã tìm thấy tên hàm 'setLocalStats' hợp lệ
+      setStoreStats(updatedStats);    // Đồng bộ trạng thái lên Zustand Store
     } catch (error) {
       console.error('Error fetching stats:', error);
-      setStats(null);
+      setLocalStats(null);
     } finally {
       setIsLoading(false);
     }
-  }, [currentConcertId]);
+  }, [currentConcertId, setStoreStats]);
 
   useEffect(() => {
     refresh();

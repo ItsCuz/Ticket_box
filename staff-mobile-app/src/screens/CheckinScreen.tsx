@@ -100,6 +100,7 @@ export const CheckinScreen: React.FC<CheckinScreenProps> = ({ onLogout }) => {
       const result = await checkIn(trimmedCode, isOnline ? 'online' : 'offline');
 
       if (result.status === 'ACCEPTED') {
+        await refresh();
         Alert.alert('✅ Success', 'Ticket checked in successfully!', [
           {
             text: 'OK',
@@ -107,7 +108,6 @@ export const CheckinScreen: React.FC<CheckinScreenProps> = ({ onLogout }) => {
               setTicketCode('');
               setScanned(false); // Mở khóa camera tiếp tục quét vé tiếp theo
               ticketInputRef.current?.focus();
-              refresh();
             },
           },
         ]);

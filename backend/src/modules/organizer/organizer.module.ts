@@ -7,6 +7,7 @@ import { LayoutModule } from './layout/layout.module';
 import { OrganizerOrderModule } from './order/order.module';
 import { OrganizerController } from './organizer.controller';
 import { OrganizerService } from './organizer.service';
+import { OrganizerReportModule } from './report/report.module';
 import { VipGuestModule } from './vip-guest/vip-guest.module';
 
 @Module({
@@ -16,6 +17,7 @@ import { VipGuestModule } from './vip-guest/vip-guest.module';
     LayoutModule,
     DashboardModule,
     OrganizerOrderModule,
+    OrganizerReportModule,
     ArtistDocumentModule,
     VipGuestModule,
   ],

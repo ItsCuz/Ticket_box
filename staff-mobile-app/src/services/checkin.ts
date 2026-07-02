@@ -113,10 +113,10 @@ class CheckinService {
     } catch (error: any) {
       console.error('Lỗi check-in online:', error);
       return {
-        status: 'ERROR',
-        message: error.message || error.error || 'Mã vé không hợp lệ hoặc lỗi kết nối!',
-        ticketCode,
-        timestamp: new Date().toISOString(),
+        status: 'INVALID',
+      message: error?.message || 'Mã vé không hợp lệ hoặc không thuộc sự kiện này!',
+      ticketCode,
+      timestamp: new Date().toISOString(),
       };
     }
   }
@@ -161,7 +161,8 @@ class CheckinService {
           records: chunk.map(log => ({
             ticket_code: log.ticket_code, 
             scanned_at: log.scanned_at,
-            device_id: deviceId
+            device_id: deviceId,
+            mode: 'OFFLINE_SYNC'
           }))
         };
 
@@ -169,17 +170,14 @@ class CheckinService {
           const response = await apiService.syncCheckInLogs(payload);
 
           if (response && response.results) {
-            // Thực thi cập nhật trạng thái song song để tối ưu hóa tốc độ thay vì await tuần tự
-            await Promise.all(
-              response.results.map(async (res) => {
-                if (res.result !== 'ERROR') {
-                  await databaseService.markCheckInAsSynced(res.qr_token_hash);
-                  successCount++;
-                } else {
-                  failedCount++;
-                }
-              })
-            );
+            for (const res of response.results) {
+              if (res.result !== 'ERROR') {
+                await databaseService.markCheckInAsSynced(res.qr_token_hash);
+                successCount++;
+              } else {
+                failedCount++;
+              }
+            }
             
             await databaseService.saveSyncBatch(syncBatchId, concertId, chunk.length);
           }

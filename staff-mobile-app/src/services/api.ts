@@ -235,18 +235,9 @@ class ApiService {
   }
 
   // ======================== GET VALID TICKETS ========================
-  async getValidTickets(concertId: string): Promise<any[]> {
-    try {
-      const response = await this.apiClient.get(
-        `/checkin/tickets/${concertId}`
-      );
-
-      return response.data;
-    } catch (error: any) {
-      console.error('Error fetching valid tickets:', error.message);
-      return [];
-    }
-  }
+  async getValidTickets(concertId: string): Promise<any> {
+  return this.preloadTickets(concertId);
+}
 
 // ======================== HEALTH CHECK ========================
   async healthCheck(): Promise<boolean> {

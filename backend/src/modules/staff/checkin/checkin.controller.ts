@@ -50,6 +50,11 @@ export class CalibrateTimeDto {
   device_time: number;
 }
 
+export class GetValidTicketsQueryDto {
+  @IsString()
+  concert_id: string;
+}
+
 @Controller('checkin')
 @UseGuards(JwtAuthGuard, RbacGuard)
 export class CheckinController {
@@ -83,24 +88,24 @@ export class CheckinController {
     return this.checkinService.syncBatch(payload, staffId);
   }
 
-  @Get('pre-load') // Đổi từ 'tickets/:concertId' thành 'pre-load'
-  @RequirePermissions(PERMISSIONS.ATTENDEE_SCAN_TICKET)
-  async getValidTickets(@Query('concert_id') concertId: string) { // Đổi từ @Param thành @Query
-    const tickets = await this.checkinService.getValidTickets(concertId);
+  @Get('pre-load')
+@RequirePermissions(PERMISSIONS.STAFF_SYNC_DATA)
+async getValidTickets(@Query() query: GetValidTicketsQueryDto) { // 🟢 Sử dụng DTO để validate tự động
+  const { concert_id: concertId } = query;
+  const tickets = await this.checkinService.getValidTickets(concertId);
   
-    // Trả về một Object chứa cả cấu trúc root lẫn cấu trúc lồng data để dù Mobile App bóc tách kiểu gì cũng đọc được dữ liệu mảng
-    return {
-      success: true,
+  return {
+    success: true,
+    concert_id: concertId,
+    total_tickets: tickets.length,
+    tickets: tickets,
+    data: {
       concert_id: concertId,
       total_tickets: tickets.length,
-      tickets: tickets, // Đảm bảo trường tickets nằm ngay ở lớp ngoài cùng
-      data: {
-        concert_id: concertId,
-        total_tickets: tickets.length,
-        tickets: tickets,
-      }
-    };
-  }
+      tickets: tickets,
+    }
+  };
+}
   @Post('scan') // 🟢 THÊM ENDPOINT NÀY ĐỂ ĐỒNG BỘ VỚI MOBILE
   @RequirePermissions(PERMISSIONS.ATTENDEE_SCAN_TICKET) // Quyền soát vé của Staff
   async onlineCheckIn(@Body() dto: CheckinRecordDto, @Request() req: any) {

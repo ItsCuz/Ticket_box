@@ -21,11 +21,14 @@ interface PreloadScreenProps {
 export const PreloadScreen: React.FC<PreloadScreenProps> = ({ onPreloadComplete }) => {
   const { preload, isLoading, progress, error } = usePreload();
   const { user } = useAuthStore();
-  const { setCurrentConcert } = useCheckinStore();
+  const { setCurrentConcert, currentConcertId } = useCheckinStore();
   const [localError, setLocalError] = useState<string | null>(null);
+  const [isRestoringId, setIsRestoringId] = useState(true);
 
   useEffect(() => {
     const initializePreload = async () => {
+      setIsRestoringId(true);
+      setLocalError(null);
       // 🟢 1. KHÔI PHỤC CONCERT ID TỪ NHIỀU NGUỒN
       let activeConcertId = user?.concert_id;
 
@@ -33,8 +36,6 @@ export const PreloadScreen: React.FC<PreloadScreenProps> = ({ onPreloadComplete 
       if (!activeConcertId && (user as any)?.concerts && (user as any).concerts.length > 0) {
         activeConcertId = (user as any).concerts[0].id;
       }
-
-      // Nếu vẫn trống (do store bị reset khi chuyển màn), lục tìm trong bộ nhớ SecureStore
       if (!activeConcertId) {
         try {
           const savedId = await SecureStore.getItemAsync('concert_id');
@@ -47,6 +48,7 @@ export const PreloadScreen: React.FC<PreloadScreenProps> = ({ onPreloadComplete 
       // 🟢 2. TIẾN HÀNH KÍCH HOẠT PRELOAD VỚI ID ĐÃ ĐƯỢC ĐẢM BẢO
       if (activeConcertId) {
         setCurrentConcert(activeConcertId);
+        setIsRestoringId(false);
 
         try {
           const success = await preload();
@@ -60,12 +62,14 @@ export const PreloadScreen: React.FC<PreloadScreenProps> = ({ onPreloadComplete 
           setLocalError(err instanceof Error ? err.message : 'Preload failed');
         }
       } else {
+        setIsRestoringId(false);
         setLocalError('No concert ID found. Staff này chưa được gán sự kiện.');
       }
+      
     };
 
     initializePreload();
-  }, [user]);
+  }, [user, currentConcertId]);
   
   const handleRetry = async () => {
     setLocalError(null);
@@ -81,6 +85,15 @@ export const PreloadScreen: React.FC<PreloadScreenProps> = ({ onPreloadComplete 
       setLocalError(err instanceof Error ? err.message : 'Preload failed');
     }
   };
+  if (isRestoringId) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color="#3498db" />
+        <Text style={{ marginTop: 12, color: '#7f8c8d' }}>Đang cấu hình phân hệ sự kiện...</Text>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>

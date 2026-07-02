@@ -33,106 +33,90 @@ export class CheckinService {
       throw new BadRequestException(`Thiết bị [${device_id}] chưa được đăng ký trên hệ thống.`);
     }
 
-    const results = [];
+    const results = await this.prisma.$transaction(async (tx) => {
+    const batchResults = [];
 
     for (const record of records) {
-      try {
-        const result = await this.prisma.$transaction(async (tx) => {
-          // 🟢 SỬA ĐỔI: Ép điều kiện lọc mã vé PHẢI trùng khớp với concert_id của thiết bị
-          const ticket = await tx.ticket.findFirst({
-            where: { 
-              qr_token_hash: record.ticket_code,
-              concert_id: device.concert_id // Chặn đứng quét chéo sự kiện ngoại tuyến
-            },
-          });
-
-          // TRƯỜNG HỢP 1: Vé không tồn tại HOẶC thuộc về một concert khác
-          if (!ticket) {
-            await tx.checkinEvent.create({
-              data: {
-                id: uuidv4(),
-                ticket_id: null,
-                qr_token_hash: record.ticket_code,
-                staff_id: staffId,
-                device_id: device.id,
-                scanned_at: new Date(record.scanned_at),
-                result: 'INVALID',
-                reason: `Mã vé không tồn tại hoặc không thuộc sự kiện của cổng kiểm soát này`,
-                sync_batch_id,
-                mode: 'OFFLINE_SYNC',
-              },
-            });
-            return { status: 'INVALID', ticket_code: record.ticket_code };
-          }
-
-          // TRƯỜNG HỢP 2: Vé trùng lặp
-          const existingSuccess = await tx.checkinEvent.findFirst({
-            where: {
-              ticket_id: ticket.id,
-              result: 'ACCEPTED',
-            },
-          });
-
-          if (existingSuccess) {
-            await tx.checkinEvent.create({
-              data: {
-                id: uuidv4(),
-                ticket_id: ticket.id,
-                qr_token_hash: record.ticket_code,
-                staff_id: staffId,
-                device_id: device.id,
-                scanned_at: new Date(record.scanned_at),
-                result: 'DUPLICATE',
-                reason: existingSuccess.device_id === device.id 
-                  ? 'Vé bị quét trùng lặp nhiều lần tại cùng một thiết bị'
-                  : 'Vé đã được quét chấp thuận trước đó tại cổng khác',
-                sync_batch_id,
-                mode: 'OFFLINE_SYNC',
-              },
-            });
-            return { status: 'DUPLICATE', ticket_code: record.ticket_code };
-          }
-
-          // TRƯỜNG HỢP 3: Hợp lệ
-          await tx.checkinEvent.create({
-            data: {
-              id: uuidv4(),
-              ticket_id: ticket.id,
-              qr_token_hash: record.ticket_code,
-              staff_id: staffId,
-              device_id: device.id,
-              scanned_at: new Date(record.scanned_at),
-              result: 'ACCEPTED',
-              sync_batch_id,
-              mode: 'OFFLINE_SYNC',
-            },
-          });
-
-          await tx.ticket.update({
-            where: { id: ticket.id },
-            data: { status: 'SCANNED', scanned_at: new Date(record.scanned_at) }
-          });
-
-          return { status: 'ACCEPTED', ticket_code: record.ticket_code };
-        });
-
-        results.push({ qr_token_hash: record.ticket_code, result: result.status });
-      } catch (error) {
-        this.logger.error(`Error processing check-in sync for ticket code ${record.ticket_code}: ${error.message}`);
-        results.push({
+      const ticket = await tx.ticket.findFirst({
+        where: { 
           qr_token_hash: record.ticket_code,
-          result: 'ERROR',
-          error: error.message,
+          concert_id: device.concert_id 
+        },
+      });
+
+      if (!ticket) {
+        await tx.checkinEvent.create({
+          data: {
+            id: uuidv4(),
+            qr_token_hash: record.ticket_code,
+            staff_id: staffId,
+            device_id: device.id,
+            scanned_at: new Date(record.scanned_at),
+            result: 'INVALID',
+            reason: `Mã vé không tồn tại hoặc không thuộc sự kiện của cổng kiểm soát này`,
+            sync_batch_id,
+            mode: 'OFFLINE_SYNC',
+          },
         });
+        batchResults.push({ qr_token_hash: record.ticket_code, result: 'INVALID' });
+        continue; // Chuyển sang vé tiếp theo
       }
+
+      const existingSuccess = await tx.checkinEvent.findFirst({
+        where: { ticket_id: ticket.id, result: 'ACCEPTED' },
+      });
+
+      if (existingSuccess) {
+        await tx.checkinEvent.create({
+          data: {
+            id: uuidv4(),
+            ticket_id: ticket.id,
+            qr_token_hash: record.ticket_code,
+            staff_id: staffId,
+            device_id: device.id,
+            scanned_at: new Date(record.scanned_at),
+            result: 'DUPLICATE',
+            reason: 'Vé đã được quét chấp thuận trước đó',
+            sync_batch_id,
+            mode: 'OFFLINE_SYNC',
+          },
+        });
+        batchResults.push({ qr_token_hash: record.ticket_code, result: 'DUPLICATE' });
+        continue;
+      }
+
+      // Hợp lệ
+      await tx.checkinEvent.create({
+        data: {
+          id: uuidv4(),
+          ticket_id: ticket.id,
+          qr_token_hash: record.ticket_code,
+          staff_id: staffId,
+          device_id: device.id,
+          scanned_at: new Date(record.scanned_at),
+          result: 'ACCEPTED',
+          sync_batch_id,
+          mode: 'OFFLINE_SYNC',
+        },
+      });
+
+      await tx.ticket.update({
+        where: { id: ticket.id },
+        data: { status: 'SCANNED', scanned_at: new Date(record.scanned_at) }
+      });
+
+      batchResults.push({ qr_token_hash: record.ticket_code, result: 'ACCEPTED' });
     }
 
-    return {
-      sync_batch_id,
-      processed: records.length,
-      results,
-    };
-  }
+    return batchResults;
+  });
+
+  return {
+    sync_batch_id,
+    processed: records.length,
+    results,
+  };
+}
 
   /**
    * KIỂM TRA QUÉT VÉ TRỰC TUYẾN (ONLINE)
@@ -249,13 +233,7 @@ export class CheckinService {
     
     // Fallback thông minh nếu id truyền lên từ thiết bị bị lỗi định dạng
     if (!uuidRegex.test(concertId) || concertId === 'atus-concert-fallback') {
-      const denVauConcert = await this.prisma.concert.findFirst({
-        where: { title: { contains: 'Đen Vâu' } },
-        select: { id: true }
-      });
-      if (denVauConcert) {
-        concertId = denVauConcert.id;
-      }
+      concertId = 'a112f6d4-d832-4cf1-8157-c80ca3fa5d1a';
     }
 
     const tickets = await this.prisma.ticket.findMany({

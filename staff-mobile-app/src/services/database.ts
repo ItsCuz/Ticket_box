@@ -19,84 +19,119 @@ interface CheckInLogLocal {
 
 class DatabaseService {
   private db: SQLite.SQLiteDatabase | null = null;
+  private initPromise: Promise<void> | null = null;
 
-  // ======================== INITIALIZE DATABASE =======================
+  // ======================== INITIALIZE DATABASE (SAFE) =======================
   async initialize(): Promise<void> {
-    try {
-      this.db = await SQLite.openDatabaseAsync('solaris_checkin.db');
-      
-      // Tạo bảng lưu trữ vé cục bộ
-      await this.db.execAsync(`
-        CREATE TABLE IF NOT EXISTS tickets (
-          ticket_code TEXT PRIMARY KEY,
-          is_checked_in INTEGER DEFAULT 0,
-          concert_id TEXT
-        );
-      `);
-
-      // Tạo bảng lưu trữ nhật ký quét vé (logs)
-      await this.db.execAsync(`
-        CREATE TABLE IF NOT EXISTS checkin_logs (
-          id TEXT PRIMARY KEY,
-          ticket_code TEXT,
-          scanned_at TEXT,
-          device_id TEXT,
-          concert_id TEXT,
-          result TEXT,
-          reason TEXT,
-          sync_status INTEGER DEFAULT 0
-        );
-      `);
-
-      // Tạo bảng quản lý các lô đồng bộ (sync batches)
-      await this.db.execAsync(`
-        CREATE TABLE IF NOT EXISTS sync_batches (
-          id TEXT PRIMARY KEY,
-          concert_id TEXT,
-          total_records INTEGER,
-          synced_at TEXT
-        );
-      `);
-
-      console.log('📋 Database tables created successfully');
-      console.log('💾 Database initialized successfully');
-    } catch (error) {
-      console.error('💥 Khởi tạo SQLite thất bại:', error);
-      throw error;
+    // Nếu đang có một tiến trình khởi tạo đang chạy, trả về promise đó luôn để tránh chạy song song
+    if (this.initPromise) {
+      return this.initPromise;
     }
+
+    this.initPromise = (async () => {
+      try {
+        if (this.db) return; // Nếu đã mở rồi thì bỏ qua
+
+        console.log('💾 [SOLARIS] Đang mở kết nối SQLite...');
+        this.db = await SQLite.openDatabaseAsync('solaris_checkin.db');
+        
+        // Gom toàn bộ câu lệnh tạo bảng vào 1 lần exec duy nhất
+        await this.db.execAsync(`
+          PRAGMA journal_mode = WAL;
+          PRAGMA synchronous = NORMAL;
+
+          CREATE TABLE IF NOT EXISTS tickets (
+            ticket_code TEXT PRIMARY KEY,
+            is_checked_in INTEGER DEFAULT 0,
+            concert_id TEXT
+          );
+
+          CREATE TABLE IF NOT EXISTS checkin_logs (
+            id TEXT PRIMARY KEY,
+            ticket_code TEXT,
+            scanned_at TEXT,
+            device_id TEXT,
+            concert_id TEXT,
+            result TEXT,
+            reason TEXT,
+            sync_status INTEGER DEFAULT 0
+          );
+
+          CREATE TABLE IF NOT EXISTS sync_batches (
+            id TEXT PRIMARY KEY,
+            concert_id TEXT,
+            total_records INTEGER,
+            synced_at TEXT
+          );
+        `);
+
+        console.log('📋 [SOLARIS] Khởi tạo các bảng Database thành công.');
+      } catch (error) {
+        this.initPromise = null; // Reset để có thể thử lại nếu lỗi
+        console.error('💥 Khởi tạo SQLite thất bại:', error);
+        throw error;
+      }
+    })();
+
+    return this.initPromise;
+  }
+
+  // Hàm rào chắn an toàn: Đảm bảo DB đã mở xong trước khi đọc/ghi
+  private async ensureDbReady(): Promise<SQLite.SQLiteDatabase> {
+    if (!this.db) {
+      await this.initialize();
+    }
+    if (!this.db) {
+      throw new Error('Database không thể khởi tạo thành công.');
+    }
+    return this.db;
   }
 
   // ======================== TICKETS MANAGEMENT =======================
   async getTicket(ticketCode: string): Promise<TicketLocal | null> {
-    if (!this.db) return null;
-    return await this.db.getFirstAsync<TicketLocal>(
+    const db = await this.ensureDbReady();
+    return await db.getFirstAsync<TicketLocal>(
       'SELECT * FROM tickets WHERE ticket_code = ?',
       [ticketCode]
     );
   }
 
   async markTicketAsCheckedIn(ticketCode: string): Promise<void> {
-    if (!this.db) return;
-    await this.db.runAsync(
+    const db = await this.ensureDbReady();
+    await db.runAsync(
       'UPDATE tickets SET is_checked_in = 1 WHERE ticket_code = ?',
       [ticketCode]
     );
   }
 
   async preloadTickets(concertId: string, tickets: any[]): Promise<void> {
-    if (!this.db) return;
+    const db = await this.ensureDbReady();
 
-    // Xóa dữ liệu cũ của sự kiện này trước khi nạp mới
-    await this.db.runAsync('DELETE FROM tickets WHERE concert_id = ?', [concertId]);
+    try {
+      // 1. Xóa dữ liệu cũ của sự kiện này trước khi nạp mới
+      await db.runAsync('DELETE FROM tickets WHERE concert_id = ?', [concertId]);
 
-    // Tiến hành nạp lô dữ liệu mới tối ưu hiệu năng
-    for (const ticket of tickets) {
-      await this.db.runAsync(
-        'INSERT OR REPLACE INTO tickets (ticket_code, is_checked_in, concert_id) VALUES (?, ?, ?)',
-        [ticket.qr_token_hash || ticket.ticket_code, ticket.is_checked_in ? 1 : 0, concertId]
-      );
+      if (tickets.length === 0) return;
+
+      // 2. Sử dụng Transaction để gom toàn bộ các lệnh thực thi ghi vào bộ nhớ đệm
+      await db.withTransactionAsync(async () => {
+        for (const ticket of tickets) {
+          const code = ticket.qr_token_hash || ticket.ticket_code;
+          const isCheckedIn = ticket.is_checked_in ? 1 : 0;
+
+          // 🟢 DÙNG THUẦN TÚY runAsync: Tuyệt đối không gọi prepareAsync ở bất kỳ đâu nữa
+          await db.runAsync(
+            'INSERT OR REPLACE INTO tickets (ticket_code, is_checked_in, concert_id) VALUES (?, ?, ?)',
+            [code, isCheckedIn, concertId]
+          );
+        }
+      });
+
+      console.log(`📥 [SOLARIS] Đã nạp an toàn và thành công ${tickets.length} vé vào SQLite local.`);
+    } catch (error) {
+      console.error('💥 Lỗi nghiêm trọng khi thực thi Preload với SQLite:', error);
+      throw error;
     }
-    console.log(`📥 Đã nạp thành công ${tickets.length} vé vào SQLite local.`);
   }
 
   // ======================== CHECK-IN LOGS MANAGEMENT =======================
@@ -109,8 +144,8 @@ class DatabaseService {
     result: string,
     reason: string
   ): Promise<void> {
-    if (!this.db) return;
-    await this.db.runAsync(
+    const db = await this.ensureDbReady();
+    await db.runAsync(
       `INSERT INTO checkin_logs (id, ticket_code, scanned_at, device_id, concert_id, result, reason, sync_status) 
        VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
       [id, ticketCode, scannedAt, deviceId, concertId, result, reason]
@@ -118,38 +153,38 @@ class DatabaseService {
   }
 
   async getPendingCheckIns(): Promise<CheckInLogLocal[]> {
-    if (!this.db) return [];
-    return await this.db.getAllAsync<CheckInLogLocal>(
+    const db = await this.ensureDbReady();
+    return await db.getAllAsync<CheckInLogLocal>(
       'SELECT * FROM checkin_logs WHERE sync_status = 0'
     );
   }
 
   async markCheckInAsSynced(ticketCode: string): Promise<void> {
-    if (!this.db) return;
-    await this.db.runAsync(
+    const db = await this.ensureDbReady();
+    await db.runAsync(
       'UPDATE checkin_logs SET sync_status = 1 WHERE ticket_code = ?',
       [ticketCode]
     );
   }
 
   async saveSyncBatch(id: string, concertId: string, totalRecords: number): Promise<void> {
-    if (!this.db) return;
-    await this.db.runAsync(
+    const db = await this.ensureDbReady();
+    await db.runAsync(
       'INSERT INTO sync_batches (id, concert_id, total_records, synced_at) VALUES (?, ?, ?, ?)',
       [id, concertId, totalRecords, new Date().toISOString()]
     );
   }
 
   async getCheckInStats(concertId: string): Promise<any> {
-    if (!this.db) return { total: 0, checkedIn: 0, pending: 0 };
+    const db = await this.ensureDbReady();
 
-    const totalTickets = await this.db.getFirstAsync<{ count: number }>(
+    const totalTickets = await db.getFirstAsync<{ count: number }>(
       'SELECT COUNT(*) as count FROM tickets WHERE concert_id = ?', [concertId]
     );
-    const checkedInTickets = await this.db.getFirstAsync<{ count: number }>(
+    const checkedInTickets = await db.getFirstAsync<{ count: number }>(
       'SELECT COUNT(*) as count FROM tickets WHERE concert_id = ? AND is_checked_in = 1', [concertId]
     );
-    const pendingLogs = await this.db.getFirstAsync<{ count: number }>(
+    const pendingLogs = await db.getFirstAsync<{ count: number }>(
       'SELECT COUNT(*) as count FROM checkin_logs WHERE sync_status = 0'
     );
 
@@ -161,9 +196,9 @@ class DatabaseService {
   }
 
   async clearConcertData(concertId: string): Promise<void> {
-    if (!this.db) return;
-    await this.db.runAsync('DELETE FROM tickets WHERE concert_id = ?', [concertId]);
-    await this.db.runAsync('DELETE FROM checkin_logs WHERE concert_id = ?', [concertId]);
+    const db = await this.ensureDbReady();
+    await db.runAsync('DELETE FROM tickets WHERE concert_id = ?', [concertId]);
+    await db.runAsync('DELETE FROM checkin_logs WHERE concert_id = ?', [concertId]);
   }
 
   getDb(): SQLite.SQLiteDatabase | null {
@@ -171,6 +206,5 @@ class DatabaseService {
   }
 }
 
-// 🟢 KHỞI TẠO THỰC THỂ DUY NHẤT VÀ EXPORT DEFAULT SẠCH SẼ
 const databaseServiceInstance = new DatabaseService();
 export default databaseServiceInstance;

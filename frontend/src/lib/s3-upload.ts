@@ -5,13 +5,13 @@ import axios from 'axios';
  * Uploads a file directly to AWS S3 using a presigned URL from the backend.
  *
  * @param file The File object to upload
- * @param folder The target folder in S3 ('events' | 'profiles' | 'misc')
+ * @param folder The target folder in S3 ('events' | 'profiles' | 'layouts' | 'documents' | 'misc')
  * @param onProgress Optional callback for upload progress
  * @returns The final public S3 URL of the uploaded file
  */
 export async function uploadFileToS3(
   file: File,
-  folder: 'events' | 'profiles' | 'misc' = 'misc',
+  folder: 'events' | 'profiles' | 'layouts' | 'documents' | 'misc' = 'misc',
   onProgress?: (progress: number) => void,
 ): Promise<string> {
   try {

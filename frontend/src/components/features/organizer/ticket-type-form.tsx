@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { LoaderCircle, Save, X } from 'lucide-react';
+import { LoaderCircle, Save, UploadCloud, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { uploadFile } from '@/lib/api/upload';
 import type {
   OrganizerTicketType,
   TicketTypePayload,
+  TicketZoneType,
 } from '@/lib/organizer-concerts';
 
 interface TicketTypeFormProps {
@@ -26,6 +28,10 @@ interface TicketTypeFormState {
   currency: string;
   total_quantity: string;
   max_per_user: string;
+  type: TicketZoneType;
+  color_code: string;
+  svg_ref: string;
+  detailed_map_url: string;
   sales_starts_at: string;
   sales_ends_at: string;
 }
@@ -49,6 +55,10 @@ function initialState(ticketType?: OrganizerTicketType): TicketTypeFormState {
     max_per_user: ticketType?.max_per_user
       ? String(ticketType.max_per_user)
       : '2',
+    type: ticketType?.type ?? 'SEATING',
+    color_code: ticketType?.color_code ?? '#8B5CF6',
+    svg_ref: ticketType?.svg_ref ?? '',
+    detailed_map_url: ticketType?.detailed_map_url ?? '',
     sales_starts_at: toLocalDateTime(ticketType?.sales_starts_at),
     sales_ends_at: toLocalDateTime(ticketType?.sales_ends_at),
   };
@@ -66,6 +76,7 @@ export function TicketTypeForm({
     initialState(initialTicketType),
   );
   const [validationError, setValidationError] = useState('');
+  const [isUploadingMap, setIsUploadingMap] = useState(false);
 
   const setField = (field: keyof TicketTypeFormState, value: string) => {
     setForm((current) => ({
@@ -119,9 +130,41 @@ export function TicketTypeForm({
       currency: form.currency.trim() || 'VND',
       total_quantity: totalQuantity,
       max_per_user: maxPerUser,
+      type: form.type,
+      color_code: form.color_code.trim() || undefined,
+      svg_ref: form.svg_ref.trim() || undefined,
+      detailed_map_url: form.detailed_map_url.trim() || undefined,
       sales_starts_at: salesStartsAt?.toISOString(),
       sales_ends_at: salesEndsAt?.toISOString(),
     });
+  };
+
+  const handleSvgUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setValidationError('');
+
+    const isSvg =
+      file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+
+    if (!isSvg) {
+      setValidationError('Chi ho tro upload file SVG cho so do ghe.');
+      return;
+    }
+
+    setIsUploadingMap(true);
+    try {
+      const publicUrl = await uploadFile(file, 'layouts');
+      setField('detailed_map_url', publicUrl);
+    } catch {
+      setValidationError('Upload SVG that bai. Vui long thu lai.');
+    } finally {
+      setIsUploadingMap(false);
+    }
   };
 
   const error = validationError || serverError;
@@ -205,6 +248,73 @@ export function TicketTypeForm({
             onChange={(event) => setField('max_per_user', event.target.value)}
             required
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="ticket-type">Loai khu</Label>
+          <select
+            id="ticket-type"
+            value={form.type}
+            onChange={(event) =>
+              setField('type', event.target.value as TicketZoneType)
+            }
+            className="h-11 w-full border border-[#2A254D] bg-[#0C0A20] px-4 py-2 text-sm text-white outline-none focus:border-primary focus:ring-3 focus:ring-primary/50"
+          >
+            <option value="SEATING">SEATING - co ghe</option>
+            <option value="STANDING">STANDING - ve dung</option>
+          </select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="ticket-color">Mau hien thi</Label>
+          <Input
+            id="ticket-color"
+            value={form.color_code}
+            onChange={(event) => setField('color_code', event.target.value)}
+            maxLength={20}
+            placeholder="#8B5CF6"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="ticket-svg-ref">SVG ref zone</Label>
+          <Input
+            id="ticket-svg-ref"
+            value={form.svg_ref}
+            onChange={(event) => setField('svg_ref', event.target.value)}
+            maxLength={100}
+            placeholder="zone_vip"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="ticket-map-url">SVG chi tiet</Label>
+          <div className="flex gap-2">
+            <Input
+              id="ticket-map-url"
+              value={form.detailed_map_url}
+              onChange={(event) =>
+                setField('detailed_map_url', event.target.value)
+              }
+              maxLength={1000}
+              placeholder="https://.../vip-map.svg"
+            />
+            <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 border border-[#352F5F] px-3 text-sm font-medium text-white hover:bg-[#352F5F]/40">
+              {isUploadingMap ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <UploadCloud className="size-4" />
+              )}
+              <span className="sr-only">Upload SVG</span>
+              <input
+                type="file"
+                accept=".svg,image/svg+xml"
+                className="hidden"
+                disabled={isUploadingMap}
+                onChange={(event) => void handleSvgUpload(event)}
+              />
+            </label>
+          </div>
         </div>
 
         <div className="space-y-2">

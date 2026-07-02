@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ConcertStatus, Prisma } from '@prisma/client';
+import { ConcertStatus, Prisma, TicketZoneType } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { CreateTicketTypeDto } from './dto/create-ticket-type.dto';
 import { UpdateTicketTypeDto } from './dto/update-ticket-type.dto';
@@ -31,6 +31,10 @@ export class TicketTypeService {
           currency: dto.currency?.trim().toUpperCase() ?? 'VND',
           total_quantity: dto.total_quantity,
           max_per_user: dto.max_per_user ?? 2,
+          type: dto.type ?? TicketZoneType.SEATING,
+          color_code: this.optionalText(dto.color_code),
+          svg_ref: this.optionalText(dto.svg_ref),
+          detailed_map_url: this.optionalText(dto.detailed_map_url),
           ...salesWindow,
         },
         select: this.ticketTypeSelect,
@@ -97,6 +101,16 @@ export class TicketTypeService {
             : {}),
           ...(dto.max_per_user !== undefined
             ? { max_per_user: dto.max_per_user }
+            : {}),
+          ...(dto.type !== undefined ? { type: dto.type } : {}),
+          ...(dto.color_code !== undefined
+            ? { color_code: this.optionalText(dto.color_code) }
+            : {}),
+          ...(dto.svg_ref !== undefined
+            ? { svg_ref: this.optionalText(dto.svg_ref) }
+            : {}),
+          ...(dto.detailed_map_url !== undefined
+            ? { detailed_map_url: this.optionalText(dto.detailed_map_url) }
             : {}),
           ...salesWindow,
         },
@@ -232,6 +246,11 @@ export class TicketTypeService {
     }
   }
 
+  private optionalText(value?: string) {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : null;
+  }
+
   private readonly ticketTypeSelect = {
     id: true,
     concert_id: true,
@@ -243,6 +262,10 @@ export class TicketTypeService {
     reserved_quantity: true,
     sold_quantity: true,
     max_per_user: true,
+    type: true,
+    color_code: true,
+    svg_ref: true,
+    detailed_map_url: true,
     sales_starts_at: true,
     sales_ends_at: true,
     created_at: true,

@@ -72,8 +72,22 @@ export const refreshTokenCall = async () => {
         });
 
         if (meResponse.data && meResponse.data.data) {
-          mappedUser = meResponse.data.data;
-        } else {
+          const data = meResponse.data.data;
+          mappedUser = {
+            sub: data.id || data.sub || '',
+            email: data.email,
+            full_name: data.full_name,
+            avatar_url: data.avatar_url,
+            roles: data.roles || (data.role ? [data.role] : []),
+            permissions: data.permissions || [],
+          };
+        }
+      } catch (e) {
+        console.error('Failed to fetch profile', e);
+      }
+
+      if (!mappedUser) {
+        try {
           // Fallback to decode if /auth/me fails somehow
           const user = jwtDecode<CustomJwtPayload>(access_token);
           mappedUser = {
@@ -82,9 +96,9 @@ export const refreshTokenCall = async () => {
             roles: user.roles || (user.role ? [user.role] : []),
             permissions: user.permissions || [],
           };
+        } catch (e) {
+          console.error('Failed to parse JWT payload', e);
         }
-      } catch (e) {
-        console.error('Failed to fetch profile or parse JWT payload', e);
       }
 
       if (mappedUser) {
@@ -146,13 +160,25 @@ axiosInstance.interceptors.response.use(
         // Retry the original request
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        // Since we don't have the router here, we might just reload or let the protected routes handle it
-        if (
-          typeof window !== 'undefined' &&
-          window.location.pathname !== '/login' &&
-          !window.location.pathname.startsWith('/admin/login')
-        ) {
-          window.location.href = '/admin/login';
+        if (typeof window !== 'undefined') {
+          const path = window.location.pathname;
+          if (path.startsWith('/admin') && path !== '/admin/login') {
+            window.location.href = '/admin/login';
+          } else if (
+            path.startsWith('/organizer') &&
+            path !== '/organizer/login'
+          ) {
+            window.location.href = '/organizer/login';
+          } else if (path.startsWith('/staff') && path !== '/staff/login') {
+            window.location.href = '/staff/login';
+          } else if (
+            path !== '/login' &&
+            !path.startsWith('/admin') &&
+            !path.startsWith('/organizer') &&
+            !path.startsWith('/staff')
+          ) {
+            window.location.href = '/login';
+          }
         }
         return Promise.reject(refreshError);
       }

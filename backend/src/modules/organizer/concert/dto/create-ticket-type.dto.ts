@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { TicketZoneType } from '@prisma/client';
 import {
   IsDateString,
+  IsEnum,
   IsInt,
   IsNumber,
   IsOptional,
@@ -50,6 +52,32 @@ export class CreateTicketTypeDto {
   @Min(1)
   @Max(20)
   max_per_user?: number;
+
+  @ApiPropertyOptional({
+    enum: TicketZoneType,
+    default: TicketZoneType.SEATING,
+  })
+  @IsOptional()
+  @IsEnum(TicketZoneType)
+  type?: TicketZoneType;
+
+  @ApiPropertyOptional({ example: '#8B5CF6' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  color_code?: string;
+
+  @ApiPropertyOptional({ example: 'zone_vip' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  svg_ref?: string;
+
+  @ApiPropertyOptional({ example: 'https://cdn.ticketbox.local/maps/vip.svg' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  detailed_map_url?: string;
 
   @ApiPropertyOptional({ example: '2026-10-01T02:00:00.000Z' })
   @IsOptional()

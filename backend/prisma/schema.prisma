@@ -345,7 +345,7 @@ model OrderItem {
   ticket_type TicketType @relation(fields: [ticket_type_id], references: [id])
   seat        Seat       @relation(fields: [seat_id], references: [id])
 
-  tickets Ticket[]
+  tickets Ticket?
 
   @@index([order_id])
   @@map("order_items")
@@ -373,7 +373,7 @@ model Payment {
 model Ticket {
   id             String       @id @default(uuid()) @db.Uuid
   order_id       String       @db.Uuid
-  order_item_id  String?      @db.Uuid
+  order_item_id  String?      @unique @db.Uuid
   user_id        String       @db.Uuid
   concert_id     String       @db.Uuid
   ticket_type_id String       @db.Uuid
@@ -394,7 +394,7 @@ model Ticket {
   checkin_events CheckinEvent[]
   vip_guests     VipGuest[]
 
-  @@index([qr_token_hash])
+  @@index([qr_token_hash], [concert_id])
   @@index([user_id, concert_id])
   @@index([concert_id, status])
   @@map("tickets")

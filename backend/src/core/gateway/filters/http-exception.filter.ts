@@ -53,7 +53,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     };
 
     if (errors) {
-      errorResponse.errors = errors;
+      errorResponse.errors = this.sanitizeErrors(errors);
+    }
+
+    if (response.headersSent) {
+      this.logger.error('Unable to send error response: headers already sent.');
+      return;
     }
 
     if (response.headersSent) {
@@ -64,6 +69,39 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     response.status(status).json(errorResponse);
+  }
+
+  private sanitizeErrors(errors: unknown): unknown {
+    const seen = new WeakSet<object>();
+
+    const safeValue = (key: string, value: unknown): unknown => {
+      if (value && typeof value === 'object') {
+        if (seen.has(value as object)) {
+          return '[Circular]';
+        }
+        seen.add(value as object);
+
+        if (value instanceof Error) {
+          return {
+            name: value.name,
+            message: value.message,
+            stack: value.stack,
+          };
+        }
+      }
+
+      if (typeof value === 'function' || typeof value === 'symbol') {
+        return undefined;
+      }
+
+      return value;
+    };
+
+    try {
+      return JSON.parse(JSON.stringify(errors, safeValue));
+    } catch {
+      return String(errors);
+    }
   }
 
   private statusToCode(status: number): string {

@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosAdapter } from 'axios';
 import { useAuthStore } from '@/stores/auth.store';
 import { jwtDecode } from 'jwt-decode';
 
@@ -6,10 +6,21 @@ import { jwtDecode } from 'jwt-decode';
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
-export const axiosInstance = axios.create({
-  baseURL: API_URL,
-  withCredentials: true, // Crucial for sending HttpOnly cookies (refresh_token)
+// Giải pháp tối ưu: Import trực tiếp adapter qua require tĩnh để không bị lỗi module mapping của Axios v1
+const httpAdapter = typeof window === 'undefined' ? require('axios/unsafe/adapters/http.js').default : null;
+const xhrAdapter = typeof window !== 'undefined' ? require('axios/unsafe/adapters/xhr.js').default : null;
+
+const axiosInstance = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  // Chọn chính xác adapter cho từng môi trường, không bọc hàm, không lo vòng lặp vô hạn
+  adapter: typeof window === 'undefined' ? httpAdapter : xhrAdapter
 });
+
+export { axiosInstance };
 
 interface CustomJwtPayload {
   sub?: string;
@@ -128,7 +139,7 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config;
 
     // Do not retry if the original request was to login or refresh endpoints
-    if (
+    if (!originalRequest ||
       originalRequest.url?.includes('/auth/login') ||
       originalRequest.url?.includes('/auth/refresh')
     ) {

@@ -180,9 +180,14 @@ async function main() {
     const endsAt = new Date(startsAt.getTime() + 3 * 60 * 60 * 1000);
     const salesStartsAt = faker.date.recent({ days: 30 });
     const salesEndsAt = new Date(startsAt.getTime() - 1 * 60 * 60 * 1000);
+    
+    // 🟢 THAY ĐỔI: Ép bản ghi đầu tiên nhận ID cố định chuyên để test luồng di động
+    const isFirstTestConcert = i === 0;
+    const fixedTestId = 'a112f6d4-d832-4cf1-8157-c80ca3fa5d1a';
 
     const concert = await prisma.concert.create({
       data: {
+        id: isFirstTestConcert ? fixedTestId : uuidv4(), // Khóa cứng ID nếu là bản ghi đầu tiên
         organizer_id: organizer.id,
         title: faker.company.catchPhrase() + ' Live Concert',
         category: faker.helpers.arrayElement(Object.values(EventCategory)),
@@ -200,7 +205,8 @@ async function main() {
         sales_ends_at: salesEndsAt,
         seat_map_url: 'https://d34h0er4locxgn.cloudfront.net/events/sample-zone-map.svg',
         min_price: faker.number.int({ min: 100000, max: 500000 }),
-        status: faker.helpers.arrayElement([ConcertStatus.PUBLISHED, ConcertStatus.PUBLISHED, ConcertStatus.DRAFT, ConcertStatus.FINISHED, ConcertStatus.CANCELLED]),
+        // 🟢 Ép concert test này luôn luôn PUBLISHED để bộ lọc quét thiết bị tìm thấy ngay
+        status: isFirstTestConcert ? ConcertStatus.PUBLISHED : faker.helpers.arrayElement([ConcertStatus.PUBLISHED, ConcertStatus.DRAFT, ConcertStatus.FINISHED]),
         created_at: faker.date.past({ years: 1 }),
       },
     });
@@ -374,7 +380,110 @@ async function main() {
       }
     });
   }
+  // ======================== SEED CHECKIN DEVICES =======================
+  console.log('Seeding Checkin Devices...');
+  
+  const assignedStaff = staffs[0];
+  const targetConcertId = 'a112f6d4-d832-4cf1-8157-c80ca3fa5d1a'; // 🟢 Trỏ đúng vào ID cố định ở trên
+  // 1. 🟢 Tìm Concert có trạng thái PUBLISHED đầu tiên trong Database
+  const validConcert = await prisma.concert.findUnique({
+    where: { id: targetConcertId }
+  });
 
+  if (assignedStaff && validConcert) {
+    // 2. 🟢 Ép in ra ID thực tế để bạn sao chép cấu hình vào Mobile App
+    console.log(`\n🔍 [DEBUG]`);
+    console.log(`📌 ID CONCERT ĐANG SỬ DỤNG: ${validConcert.id}`);
+    console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`);
+
+    // 3. 🟢 Đăng ký/Cập nhật thiết bị soát vé vào đúng Concert này
+    const checkinDevice = await prisma.checkinDevice.upsert({
+      where: { device_code: 'atus-device' },
+      update: {
+        staff_id: assignedStaff.id,       
+        concert_id: validConcert.id,
+      },
+      create: {
+        device_code: 'atus-device',
+        name: 'Anh Tus', 
+        staff_id: assignedStaff.id,       
+        concert_id: validConcert.id,     
+        created_at: new Date(),   
+      },
+    });
+    console.log(`✅ Registered device '${checkinDevice.device_code}' successfully for Concert: "${validConcert.title}"`);
+
+    // 🟢 ĐOẠN BỔ SUNG: Tìm một vé có thật của concert này vừa được sinh ra ở trên
+    const testTicket = await prisma.ticket.findFirst({
+      where: { 
+        concert_id: validConcert.id,
+        status: TicketStatus.VALID 
+      }
+    });
+
+    console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+    console.log(`🎫 MÃ VÉ HỢP LỆ ĐỂ BẠN TẠO QR CODE TEST:`);
+    if (testTicket) {
+      console.log(`👉 ${testTicket.qr_token_hash} 👈`);
+    } else {
+      console.log(`👉 SOLARIS-TEST-001 (Hãy tự tạo thủ công một bản ghi nếu trống) 👈`);
+    }
+    console.log(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`);
+    // Kiểm tra xem sự kiện này đã có vé nào được sinh ra ở vòng lặp Order phía trên chưa
+    const existingTickets = await prisma.ticket.findMany({
+      where: { concert_id: validConcert.id }
+    });
+
+    // Nếu chưa có hoặc quá ít, ta chủ động tạo thêm 2 vé cố định để test quét mã
+    if (existingTickets.length === 0) {
+      console.log('🎫 Sinh thêm vé mẫu để phục vụ test quét QR code...');
+      
+      // Tìm một TicketType và Seat có sẵn của concert này để gán khóa ngoại
+      const availableType = await prisma.ticketType.findFirst({ where: { concert_id: validConcert.id } });
+      const availableSeat = await prisma.seat.findFirst({ where: { ticket_type_id: availableType?.id } });
+
+      if (availableType && availableSeat) {
+        await prisma.ticket.createMany({
+          data: [
+            {
+              id: uuidv4(),
+              order_id: uuidv4(), // Giả lập id đơn hàng
+              order_item_id: uuidv4(),
+              user_id: customers[0].id,
+              concert_id: validConcert.id,
+              ticket_type_id: availableType.id,
+              seat_id: availableSeat.id,
+              qr_token_hash: 'SOLARIS-TEST-001', // 🟢 Mã QR test số 1
+              status: TicketStatus.VALID,
+              issued_at: new Date(),
+              created_at: new Date(),
+            },
+            {
+              id: uuidv4(),
+              order_id: uuidv4(),
+              order_item_id: uuidv4(),
+              user_id: customers[1].id,
+              concert_id: validConcert.id,
+              ticket_type_id: availableType.id,
+              seat_id: availableSeat.id,
+              qr_token_hash: 'SOLARIS-TEST-002', // 🟢 Mã QR test số 2
+              status: TicketStatus.VALID,
+              issued_at: new Date(),
+              created_at: new Date(),
+            }
+          ],
+          skipDuplicates: true
+        });
+        console.log('✅ Đã tạo thành công mã vé test: "SOLARIS-TEST-001" và "SOLARIS-TEST-002"');
+      }
+    } else {
+      // Nếu đã có vé sinh tự động từ vòng lặp trước, in ra mã QR đầu tiên để bạn quét test
+      console.log(`✅ Sự kiện đã có sẵn ${existingTickets.length} vé. Bạn có thể dùng mã QR này để quét: "${existingTickets[0].qr_token_hash}"`);
+    }
+
+  } else {
+    console.warn('⚠️ Warning: Không tìm thấy bất kỳ Concert nào có trạng thái PUBLISHED trong Database để liên kết thiết bị!');
+  }
   console.log('Seed completed successfully.');
 }
 

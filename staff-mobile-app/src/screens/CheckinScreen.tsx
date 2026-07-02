@@ -87,7 +87,7 @@ export const CheckinScreen: React.FC<CheckinScreenProps> = ({ onLogout }) => {
     await processCheckIn(data);
   };
 
-  // Hàm xử lý chung cho cả gõ tay lẫn quét QR tự động
+  // 🟢 SỬA ĐỔI: Hàm xử lý chung kết quả kiểm tra vé
   const processCheckIn = async (codeToCheck: string) => {
     const trimmedCode = codeToCheck.trim();
     if (!trimmedCode) {
@@ -98,37 +98,55 @@ export const CheckinScreen: React.FC<CheckinScreenProps> = ({ onLogout }) => {
 
     try {
       const result = await checkIn(trimmedCode, isOnline ? 'online' : 'offline');
-
+      //const result = await checkIn(trimmedCode, 'offline');
+      // 1. Trường hợp quét vé thành công (Màu xanh)
       if (result.status === 'ACCEPTED') {
         await refresh();
-        Alert.alert('✅ Success', 'Ticket checked in successfully!', [
+        Alert.alert('✅ Success', result.message || 'Ticket checked in successfully!', [
           {
             text: 'OK',
             onPress: () => {
               setTicketCode('');
-              setScanned(false); // Mở khóa camera tiếp tục quét vé tiếp theo
+              setScanned(false); // Mở khóa camera
               ticketInputRef.current?.focus();
             },
           },
         ]);
-      } else if (result.status === 'DUPLICATE') {
+      } 
+      // 2. Trường hợp vé bị trùng (Màu vàng cảnh báo)
+      else if (result.status === 'DUPLICATE') {
         Alert.alert('⚠️ Duplicate', result.message, [
           {
             text: 'OK',
             onPress: () => {
               setTicketCode('');
-              setScanned(false); // Mở khóa camera
+              setScanned(false);
               ticketInputRef.current?.focus();
             },
           },
         ]);
-      } else {
+      } 
+      // 3. Trường hợp lỗi phần cứng/chưa đồng bộ ID sự kiện (Màu đỏ hệ thống)
+      else if (result.status === 'ERROR') {
+        Alert.alert('💥 System Error', result.message, [
+          {
+            text: 'OK',
+            onPress: () => {
+              setTicketCode('');
+              setScanned(false); // Quan trọng: Vẫn mở khóa camera để quét tiếp khi sửa xong mạng
+              ticketInputRef.current?.focus();
+            },
+          },
+        ]);
+      } 
+      // 4. Trường hợp vé sai, không tồn tại (Màu đỏ Invalid)
+      else {
         Alert.alert('❌ Invalid', result.message, [
           {
             text: 'OK',
             onPress: () => {
               setTicketCode('');
-              setScanned(false); // Mở khóa camera
+              setScanned(false);
               ticketInputRef.current?.focus();
             },
           },
@@ -287,16 +305,25 @@ export const CheckinScreen: React.FC<CheckinScreenProps> = ({ onLogout }) => {
           </View>
 
           {/* Sync Section */}
-          {!isOnline && stats && stats.pending > 0 && (
+          {isOnline && stats && stats.pending > 0 && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Pending Sync</Text>
-              <Text style={styles.syncInfo}>{stats.pending} check-in records waiting to be synced</Text>
+              
+              {/* Bỏ hoàn toàn phần styles.syncInfo kèm dấu phẩy thừa ở đây */}
+              <Text style={styles.syncInfo}>
+                {`${stats.pending} records waiting to be synced to server.`}
+              </Text>
+              
               <TouchableOpacity
-                style={[styles.syncButton, (!isOnline || isSyncing) && styles.buttonDisabled]}
+                style={[styles.syncButton, isSyncing && styles.buttonDisabled]}
                 onPress={handleSync}
-                disabled={!isOnline || isSyncing}
+                disabled={isSyncing}
               >
-                {isSyncing ? <ActivityIndicator color="#fff" /> : <Text style={styles.syncButtonText}>Sync Now ({stats.pending})</Text>}
+                {isSyncing ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.syncButtonText}>Sync Now ({stats.pending})</Text>
+                )}
               </TouchableOpacity>
             </View>
           )}

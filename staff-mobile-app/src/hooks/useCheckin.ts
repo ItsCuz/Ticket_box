@@ -27,16 +27,24 @@ export const useCheckIn = (): CheckInHookResult => {
         const concertId = await apiService.getStoredConcertId();
         const deviceId = await apiService.getStoredDeviceId();
 
+        // 🟢 LOG DEBUG TẦNG CAO: Kiểm tra cấu hình bộ nhớ của thiết bị
+        console.log('📡 [HOOK DEBUG] Đang quét chế độ:', mode);
+        console.log('📡 [HOOK DEBUG] Concert ID trong SecureStore:', concertId);
+        console.log('📡 [HOOK DEBUG] Device ID trong SecureStore:', deviceId);
+
         if (!concertId || !deviceId) {
-          throw new Error('Concert ID or Device ID not found');
+          return {
+            status: 'ERROR',
+            message: `Thiếu cấu hình thiết bị (Concert: ${concertId}, Device: ${deviceId})`
+          };
         }
 
         let result;
 
-        // 🟢 ĐÃ SỬA: Đồng nhất đầu ra của dữ liệu kết quả check-in
-        if (mode === 'online' && isOnlineMode) {
+        if (mode === 'online') {
           result = await checkinService.onlineCheckIn(ticketCode);
         } else {
+          // Chạy chính xác vào hàm Offline khi màn hình yêu cầu
           result = await checkinService.offlineCheckIn({
             ticketCode,
             deviceId,
@@ -48,9 +56,10 @@ export const useCheckIn = (): CheckInHookResult => {
         setLastResult(result);
         return result;
       } catch (err: any) {
+        console.error('💥 Lỗi crash tại Hook useCheckIn:', err);
         const errorMsg = err?.message || 'Check-in failed';
         setError(errorMsg);
-        throw err;
+        return { status: 'ERROR', message: errorMsg };
       } finally {
         setIsProcessing(false);
       }

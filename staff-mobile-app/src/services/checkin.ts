@@ -1,4 +1,3 @@
-import { v4 as uuidv4 } from 'uuid';
 import databaseService from './database'; 
 import apiService from './api';
 import { useCheckinStore, useAuthStore } from '../store/store'; 
@@ -16,7 +15,17 @@ interface OfflineCheckInParams {
   scannedAt: string;
   concertId: string;
 }
+const generateLocalLogId = () => {
+  return 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 11);
+};
 
+const generatePureJsUuid = () => {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
 class CheckinService {
   private syncInProgress = false;
 
@@ -27,10 +36,19 @@ class CheckinService {
   try {
     const ticket = await databaseService.getTicket(ticketCode);
 
-    // Thêm điều kiện chặn đứng ngoại tuyến: Vé phải tồn tại VÀ phải thuộc về đúng concert đang mở soát vé
-    if (!ticket || ticket.concert_id !== concertId) {
+    // 🟢 BỔ SUNG LOG DEBUG: Xem dữ liệu thực tế chạy trong SQLite và App
+      console.log('━━━━━━━━━━━━━ [DEBUG OFFLINE] ━━━━━━━━━━━━━');
+      console.log('1. Mã QR quét được: ', ticketCode);
+      console.log('2. Dữ liệu vé trong SQLite: ', ticket);
+      console.log('3. Concert ID từ App gửi xuống: ', concertId);
+      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+
+      const isSameConcert = ticket && 
+      String(ticket.concert_id).trim().toLowerCase() === String(concertId).trim().toLowerCase();
+
+    if (!ticket || !isSameConcert) {
       await databaseService.createCheckInLog(
-        uuidv4(),
+        generateLocalLogId(),
         ticketCode,
         scannedAt,
         deviceId,
@@ -49,7 +67,7 @@ class CheckinService {
 
       if (ticket.is_checked_in === 1) {
         await databaseService.createCheckInLog(
-          uuidv4(),
+          generateLocalLogId(),
           ticketCode,
           scannedAt,
           deviceId,
@@ -69,7 +87,7 @@ class CheckinService {
       await databaseService.markTicketAsCheckedIn(ticketCode);
       
       await databaseService.createCheckInLog(
-        uuidv4(),
+        generateLocalLogId(),
         ticketCode,
         scannedAt,
         deviceId,
@@ -87,8 +105,8 @@ class CheckinService {
     } catch (error: any) {
       console.error('Lỗi check-in offline:', error);
       return {
-        status: 'ERROR',
-        message: error.message || 'Lỗi phần cứng thiết bị',
+        status: 'INVALID',
+        message: error?.message || 'Mất kết nối tới máy chủ API (Hãy kiểm tra WiFi/IP Backend)!',
         ticketCode,
         timestamp: scannedAt,
       };
@@ -103,10 +121,23 @@ class CheckinService {
       const deviceId = await apiService.getStoredDeviceId() || 'atus-device';
       
       const response = await apiService.onlineCheckIn(ticketCode, timestamp, deviceId);
+      let finalStatus: 'ACCEPTED' | 'DUPLICATE' | 'INVALID' = 'INVALID';
+
+      if (response.success) {
+        finalStatus = 'ACCEPTED';
+        try {
+          await databaseService.markTicketAsCheckedIn(ticketCode);
+          console.log(`✨ [SOLARIS] Đã đồng bộ trạng thái quét Online thành công xuống SQLite cho vé: ${ticketCode}`);
+        } catch (dbError) {
+          console.warn('⚠️ Không thể cập nhật nhanh vào SQLite local:', dbError);
+        }
+      } else if (response.message && (response.message.includes('quét vào cửa trước đó') || response.message.includes('đã được quét'))) {
+        finalStatus = 'DUPLICATE'; // Khớp màu vàng cảnh báo trùng vé trên UI
+      }
 
       return {
-        status: response.success ? 'ACCEPTED' : 'INVALID',
-        message: response.message || 'Vé hợp lệ! Mời khách vào cửa.',
+        status: finalStatus,
+        message: response.message || 'Xử lý trực tuyến hoàn tất',
         ticketCode,
         timestamp,
       };
@@ -153,7 +184,7 @@ class CheckinService {
       const batchSize = 50;
       for (let i = 0; i < pendingLogs.length; i += batchSize) {
         const chunk = pendingLogs.slice(i, i + batchSize);
-        const syncBatchId = uuidv4();
+        const syncBatchId = generatePureJsUuid();
 
         const payload = {
           sync_batch_id: syncBatchId,
@@ -235,6 +266,13 @@ class CheckinService {
       if (typeof (useCheckinStore as any).setState === 'function') {
         (useCheckinStore as any).setState({ currentConcertId: activeConcertId });
       }
+      
+      apiService.getApiClient().defaults.headers.common['Concert-ID'] = activeConcertId; 
+  
+      // Dòng ghi SecureStore phía dưới là bất đồng bộ nên vẫn giữ lại await chuẩn xác
+      await require('expo-secure-store').setItemAsync('concert_id', activeConcertId);
+      
+      console.log(`📌 [SOLARIS] Đã cập nhật SecureStore đồng bộ theo ID Preload: ${activeConcertId}`);
     } catch (storeError) {
       console.warn('⚠️ Không gán được Store ngầm, chạy tiếp luồng API.');
     }
@@ -261,6 +299,15 @@ class CheckinService {
         }
 
         await databaseService.preloadTickets(activeConcertId, ticketsArray);
+        // 🟢 THÊM ĐOẠN NÀY ĐỂ XEM DỮ LIỆU LOCAL
+        try {
+          const db = await (databaseService as any).ensureDbReady();
+          const localTickets = await db.getAllAsync('SELECT * FROM tickets');
+          console.log('📊 [DANH SÁCH VÉ THỰC TẾ TRONG SQLITE LOCAL]:');
+          console.log(JSON.stringify(localTickets, null, 2));
+        } catch (dbErr) {
+          console.log('Không thể đọc bảng tickets local:', dbErr);
+        }
         return true;
       }
       return false;

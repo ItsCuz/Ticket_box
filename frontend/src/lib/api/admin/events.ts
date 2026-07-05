@@ -19,6 +19,14 @@ export interface AdminEventsResponse {
   data: AdminEventItem[];
 }
 
+export interface AdminEventStatusResponse {
+  success: boolean;
+  data: {
+    id: string;
+    status: string;
+  };
+}
+
 export const getAdminEvents = async (
   status?: string,
   search?: string,
@@ -38,7 +46,7 @@ export const getAdminEvents = async (
 export const updateAdminEventStatus = async (
   id: string,
   status: string,
-): Promise<unknown> => {
+): Promise<AdminEventStatusResponse> => {
   const response = await axiosInstance.patch(`/admin/events/${id}/status`, {
     status,
   });

@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ConcertStatus, Prisma } from '@prisma/client';
+import { ConcertStatus, EventCategory, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { ConcertQueryDto } from './dto/concert-query.dto';
 import { CreateConcertDto } from './dto/create-concert.dto';
@@ -23,6 +23,8 @@ export class ConcertService {
         title: dto.title.trim(),
         artist_name: dto.artist_name.trim(),
         description: this.optionalText(dto.description),
+        category: dto.category ?? EventCategory.CONCERT,
+        seat_map_url: this.optionalText(dto.seat_map_url),
         venue_name: dto.venue_name.trim(),
         venue_address: this.optionalText(dto.venue_address),
         ...dates,
@@ -182,6 +184,10 @@ export class ConcertService {
         ...(dto.description !== undefined
           ? { description: this.optionalText(dto.description) }
           : {}),
+        ...(dto.category !== undefined ? { category: dto.category } : {}),
+        ...(dto.seat_map_url !== undefined
+          ? { seat_map_url: this.optionalText(dto.seat_map_url) }
+          : {}),
         ...(dto.venue_name !== undefined
           ? { venue_name: dto.venue_name.trim() }
           : {}),
@@ -190,6 +196,23 @@ export class ConcertService {
           : {}),
         ...dates,
       },
+      select: this.concertSummarySelect,
+    });
+  }
+
+  async submitForReview(organizerId: string, concertId: string) {
+    const current = await this.findOwnedConcert(organizerId, concertId);
+
+    if (current.status !== ConcertStatus.DRAFT) {
+      throw new ConflictException({
+        code: 'CONCERT_NOT_DRAFT',
+        message: 'Chỉ concert ở trạng thái bản nháp mới có thể gửi duyệt.',
+      });
+    }
+
+    return this.prisma.concert.update({
+      where: { id: concertId },
+      data: { status: ConcertStatus.PENDING_REVIEW },
       select: this.concertSummarySelect,
     });
   }
@@ -265,7 +288,8 @@ export class ConcertService {
     if (salesEndsAt > startsAt) {
       throw new BadRequestException({
         code: 'SALES_ENDS_AFTER_CONCERT_START',
-        message: 'Thời gian đóng bán không được sau thời gian bắt đầu concert.',
+        message:
+          'Thời gian đóng bán không được sau thời gian bắt đầu concert.',
       });
     }
 
@@ -320,9 +344,11 @@ export class ConcertService {
     id: true,
     organizer_id: true,
     title: true,
+    category: true,
     artist_name: true,
     artist_bio: true,
     description: true,
+    seat_map_url: true,
     venue_name: true,
     venue_address: true,
     starts_at: true,

@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { axiosInstance } from '@/lib/axios';
+import { axiosInstance, refreshTokenCall } from '@/lib/axios';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -58,6 +58,8 @@ export function OrganizerShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const accessToken = useAuthStore((state) => state.accessToken);
+  const user = useAuthStore((state) => state.user);
+  const isInitializing = useAuthStore((state) => state.isInitializing);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isOrganizerVerified, setIsOrganizerVerified] = useState(false);
   const isLoginPage = pathname === '/organizer/login';
@@ -65,43 +67,79 @@ export function OrganizerShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoginPage) return;
 
-    if (!accessToken) {
-      clearAuth();
-      router.replace('/organizer/login');
-      return;
-    }
+    if (isInitializing) return;
 
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
-    const apiUrl =
-      process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+    const verifyOrganizer = async () => {
+      let token = accessToken;
+      let currentUser = user;
 
-    void fetch(`${apiUrl}/organizer/me`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      credentials: 'include',
-      signal: controller.signal,
-    })
-      .then((response) => {
+      if (!token) {
+        try {
+          token = await refreshTokenCall();
+          currentUser = useAuthStore.getState().user;
+        } catch {
+          clearAuth();
+          router.replace('/organizer/login');
+          return;
+        }
+      }
+
+      const roles =
+        currentUser?.roles || (currentUser?.role ? [currentUser.role] : []);
+      const isOrganizer = roles.some(
+        (role) => role.toUpperCase() === 'ORGANIZER',
+      );
+
+      if (!isOrganizer) {
+        router.replace('/');
+        return;
+      }
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+      const apiUrl =
+        process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+
+      try {
+        const response = await fetch(`${apiUrl}/organizer/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          credentials: 'include',
+          signal: controller.signal,
+        });
+
         if (!response.ok) {
+          if (response.status === 401) {
+            clearAuth();
+            router.replace('/organizer/login');
+            return;
+          }
+
+          if (response.status === 403) {
+            router.replace('/');
+            return;
+          }
+
           throw new Error('Organizer verification failed');
         }
+
         setIsOrganizerVerified(true);
-      })
-      .catch(() => {
+      } catch {
         clearAuth();
         router.replace('/organizer/login');
-      })
-      .finally(() => {
+      } finally {
         window.clearTimeout(timeoutId);
-      });
+      }
 
-    return () => {
-      window.clearTimeout(timeoutId);
-      controller.abort();
+      return () => {
+        window.clearTimeout(timeoutId);
+        controller.abort();
+      };
     };
-  }, [accessToken, clearAuth, isLoginPage, router]);
+
+    void verifyOrganizer();
+  }, [accessToken, clearAuth, isInitializing, isLoginPage, router, user]);
 
   if (isLoginPage) {
     return <>{children}</>;

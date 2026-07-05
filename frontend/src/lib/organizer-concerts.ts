@@ -1,13 +1,22 @@
 import { axiosInstance } from '@/lib/axios';
 
-export type ConcertStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
+export type ConcertStatus =
+  | 'DRAFT'
+  | 'PENDING_REVIEW'
+  | 'PUBLISHED'
+  | 'SUSPENDED'
+  | 'CANCELLED'
+  | 'FINISHED';
+export type EventCategory = 'CONCERT' | 'SPORTS' | 'THEATER' | 'FESTIVAL';
 export type TicketZoneType = 'SEATING' | 'STANDING';
 export type SeatStatus = 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'BLOCKED';
 
 export interface ConcertPayload {
   title: string;
+  category?: EventCategory;
   artist_name: string;
   description?: string;
+  seat_map_url?: string;
   venue_name: string;
   venue_address?: string;
   starts_at: string;
@@ -20,9 +29,11 @@ export interface OrganizerConcert {
   id: string;
   organizer_id: string;
   title: string;
+  category: EventCategory;
   artist_name: string;
   artist_bio: string | null;
   description: string | null;
+  seat_map_url: string | null;
   venue_name: string;
   venue_address: string | null;
   starts_at: string;
@@ -154,6 +165,14 @@ export async function updateOrganizerConcert(
     success: true;
     data: OrganizerConcert;
   }>(`/organizer/concerts/${id}`, payload);
+  return response.data.data;
+}
+
+export async function submitOrganizerConcertForReview(id: string) {
+  const response = await axiosInstance.post<{
+    success: true;
+    data: OrganizerConcert;
+  }>(`/organizer/concerts/${id}/submit-review`);
   return response.data.data;
 }
 

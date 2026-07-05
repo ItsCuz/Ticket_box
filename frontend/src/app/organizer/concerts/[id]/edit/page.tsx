@@ -56,7 +56,7 @@ export default function EditOrganizerConcertPage() {
     return (
       <div className="flex min-h-72 items-center justify-center gap-2 text-sm text-[#AAA5C0]">
         <LoaderCircle className="size-4 animate-spin" />
-        Đang tải concert...
+        Đang tải sự kiện...
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function EditOrganizerConcertPage() {
   if (!concert) {
     return (
       <p className="mx-auto max-w-4xl border-l-2 border-red-400 bg-red-400/10 px-4 py-3 text-sm text-red-300">
-        {error || 'Không tìm thấy concert.'}
+        {error || 'Không tìm thấy sự kiện.'}
       </p>
     );
   }
@@ -76,7 +76,7 @@ export default function EditOrganizerConcertPage() {
         className="inline-flex items-center gap-2 text-sm text-[#AAA5C0] hover:text-white"
       >
         <ArrowLeft className="size-4" />
-        Chi tiết concert
+        Chi tiết sự kiện
       </Link>
 
       <header className="mt-6">

@@ -102,24 +102,24 @@ export function TicketTypeForm({
 
     if (!/^[A-Z0-9_-]+$/.test(form.code.trim())) {
       setValidationError(
-        'Ma hang ve chi duoc gom chu in hoa, so, dau gach ngang hoac gach duoi.',
+        'Mã hạng vé chỉ được gồm chữ in hoa, số, dấu gạch ngang hoặc gạch dưới.',
       );
       return;
     }
     if (!Number.isFinite(price) || price < 0) {
-      setValidationError('Gia ve phai la so khong am.');
+      setValidationError('Giá vé phải là số không âm.');
       return;
     }
     if (!Number.isInteger(totalQuantity) || totalQuantity < 1) {
-      setValidationError('Tong so ve phai la so nguyen lon hon 0.');
+      setValidationError('Tổng số vé phải là số nguyên lớn hơn 0.');
       return;
     }
     if (!Number.isInteger(maxPerUser) || maxPerUser < 1 || maxPerUser > 20) {
-      setValidationError('Gioi han moi tai khoan phai tu 1 den 20 ve.');
+      setValidationError('Giới hạn mỗi tài khoản phải từ 1 đến 20 vé.');
       return;
     }
     if (salesStartsAt && salesEndsAt && salesStartsAt >= salesEndsAt) {
-      setValidationError('Thoi gian mo ban phai truoc thoi gian dong ban.');
+      setValidationError('Thời gian mở bán phải trước thời gian đóng bán.');
       return;
     }
 
@@ -152,7 +152,7 @@ export function TicketTypeForm({
       file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
 
     if (!isSvg) {
-      setValidationError('Chi ho tro upload file SVG cho so do ghe.');
+      setValidationError('Chỉ hỗ trợ upload file SVG cho sơ đồ ghế.');
       return;
     }
 
@@ -161,7 +161,7 @@ export function TicketTypeForm({
       const publicUrl = await uploadFile(file, 'layouts');
       setField('detailed_map_url', publicUrl);
     } catch {
-      setValidationError('Upload SVG that bai. Vui long thu lai.');
+      setValidationError('Upload SVG thất bại. Vui lòng thử lại.');
     } finally {
       setIsUploadingMap(false);
     }
@@ -173,7 +173,7 @@ export function TicketTypeForm({
     <form className="space-y-5" onSubmit={handleSubmit}>
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="ticket-code">Ma hang ve</Label>
+          <Label htmlFor="ticket-code">Mã hạng vé</Label>
           <Input
             id="ticket-code"
             value={form.code}
@@ -186,7 +186,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-name">Ten hang ve</Label>
+          <Label htmlFor="ticket-name">Tên hạng vé</Label>
           <Input
             id="ticket-name"
             value={form.name}
@@ -199,7 +199,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-price">Gia ve</Label>
+          <Label htmlFor="ticket-price">Giá vé</Label>
           <Input
             id="ticket-price"
             type="number"
@@ -213,7 +213,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-currency">Tien te</Label>
+          <Label htmlFor="ticket-currency">Tiền tệ</Label>
           <Input
             id="ticket-currency"
             value={form.currency}
@@ -225,7 +225,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-total">Tong so ve</Label>
+          <Label htmlFor="ticket-total">Tổng số vé</Label>
           <Input
             id="ticket-total"
             type="number"
@@ -238,7 +238,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-max">Gioi han moi tai khoan</Label>
+          <Label htmlFor="ticket-max">Giới hạn mỗi tài khoản</Label>
           <Input
             id="ticket-max"
             type="number"
@@ -251,7 +251,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-type">Loai khu</Label>
+          <Label htmlFor="ticket-type">Loại khu</Label>
           <select
             id="ticket-type"
             value={form.type}
@@ -260,13 +260,13 @@ export function TicketTypeForm({
             }
             className="h-11 w-full border border-[#2A254D] bg-[#0C0A20] px-4 py-2 text-sm text-white outline-none focus:border-primary focus:ring-3 focus:ring-primary/50"
           >
-            <option value="SEATING">SEATING - co ghe</option>
-            <option value="STANDING">STANDING - ve dung</option>
+            <option value="SEATING">SEATING - có ghế</option>
+            <option value="STANDING">STANDING - vé đứng</option>
           </select>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-color">Mau hien thi</Label>
+          <Label htmlFor="ticket-color">Màu hiển thị</Label>
           <Input
             id="ticket-color"
             value={form.color_code}
@@ -277,7 +277,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-svg-ref">SVG ref zone</Label>
+          <Label htmlFor="ticket-svg-ref">SVG ref của zone</Label>
           <Input
             id="ticket-svg-ref"
             value={form.svg_ref}
@@ -288,24 +288,15 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-map-url">SVG chi tiet</Label>
-          <div className="flex gap-2">
-            <Input
-              id="ticket-map-url"
-              value={form.detailed_map_url}
-              onChange={(event) =>
-                setField('detailed_map_url', event.target.value)
-              }
-              maxLength={1000}
-              placeholder="https://.../vip-map.svg"
-            />
+          <Label htmlFor="ticket-map-url">SVG chi tiết</Label>
+          <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 border border-[#352F5F] px-3 text-sm font-medium text-white hover:bg-[#352F5F]/40">
               {isUploadingMap ? (
                 <LoaderCircle className="size-4 animate-spin" />
               ) : (
                 <UploadCloud className="size-4" />
               )}
-              <span className="sr-only">Upload SVG</span>
+              <span>{isUploadingMap ? 'Dang upload...' : 'Chon file SVG'}</span>
               <input
                 type="file"
                 accept=".svg,image/svg+xml"
@@ -314,11 +305,27 @@ export function TicketTypeForm({
                 onChange={(event) => void handleSvgUpload(event)}
               />
             </label>
+            {form.detailed_map_url && (
+              <span className="min-w-0 flex-1 truncate text-sm text-emerald-300">
+                Da upload SVG chi tiet
+              </span>
+            )}
+            {form.detailed_map_url && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                title="XÃ³a SVG"
+                onClick={() => setField('detailed_map_url', '')}
+              >
+                <X />
+              </Button>
+            )}
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-sales-start">Mo ban rieng</Label>
+          <Label htmlFor="ticket-sales-start">Mở bán riêng</Label>
           <Input
             id="ticket-sales-start"
             type="datetime-local"
@@ -330,7 +337,7 @@ export function TicketTypeForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="ticket-sales-end">Dong ban rieng</Label>
+          <Label htmlFor="ticket-sales-end">Đóng bán riêng</Label>
           <Input
             id="ticket-sales-end"
             type="datetime-local"
@@ -353,12 +360,12 @@ export function TicketTypeForm({
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
             <X />
-            Huy
+            Hủy
           </Button>
         )}
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting || isUploadingMap}>
           {isSubmitting ? <LoaderCircle className="animate-spin" /> : <Save />}
-          {isSubmitting ? 'Dang luu...' : submitLabel}
+          {isSubmitting ? 'Đang lưu...' : submitLabel}
         </Button>
       </div>
     </form>

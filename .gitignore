@@ -42,6 +42,9 @@ Thumbs.db
 .env.local
 .env.*.local
 
+# Local uploaded files generated while testing uploads.
+/uploads/
+
 # NestJS
 .nest/
 

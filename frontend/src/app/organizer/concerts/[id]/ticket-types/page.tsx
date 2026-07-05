@@ -40,7 +40,7 @@ function formatMoney(value: string | number, currency: string) {
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return 'Theo lich ban cua concert';
+  if (!value) return 'Theo lịch bán của sự kiện';
   return new Intl.DateTimeFormat('vi-VN', {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -140,7 +140,7 @@ export default function OrganizerTicketTypesPage() {
 
   const handleDelete = async (ticketType: OrganizerTicketType) => {
     const confirmed = window.confirm(
-      `Xoa hang ve "${ticketType.name}"? Chi xoa duoc khi hang ve chua co giao dich.`,
+      `Xóa hạng vé "${ticketType.name}"? Chỉ xóa được khi hạng vé chưa có giao dịch.`,
     );
     if (!confirmed) return;
 
@@ -207,7 +207,7 @@ export default function OrganizerTicketTypesPage() {
     return (
       <div className="flex min-h-72 items-center justify-center gap-2 text-sm text-[#AAA5C0]">
         <LoaderCircle className="size-4 animate-spin" />
-        Dang tai hang ve...
+        Đang tải hạng vé...
       </div>
     );
   }
@@ -219,18 +219,18 @@ export default function OrganizerTicketTypesPage() {
         className="inline-flex items-center gap-2 text-sm text-[#AAA5C0] hover:text-white"
       >
         <ArrowLeft className="size-4" />
-        Quay lai chi tiet concert
+        Quay lại chi tiết sự kiện
       </Link>
 
       <header className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
         <div>
-          <p className="text-sm text-[#8E89A8]">Cau hinh hang ve</p>
+          <p className="text-sm text-[#8E89A8]">Cấu hình hạng vé</p>
           <h1 className="mt-2 text-3xl font-semibold">
-            {concert?.title ?? 'Concert'}
+            {concert?.title ?? 'Sự kiện'}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#AAA5C0]">
-            Tao cac hang ve nhu SVIP, VIP, GA; cau hinh gia, tong so luong, thoi
-            gian ban rieng va gioi han moi tai khoan.
+            Tạo các hạng vé như SVIP, VIP, GA; cấu hình giá, tổng số lượng, thời
+            gian bán riêng và giới hạn mỗi tài khoản.
           </p>
         </div>
         <Button
@@ -242,7 +242,7 @@ export default function OrganizerTicketTypesPage() {
           }}
         >
           <Plus />
-          Hang ve moi
+          Hạng vé mới
         </Button>
       </header>
 
@@ -254,9 +254,9 @@ export default function OrganizerTicketTypesPage() {
 
       <section className="grid gap-px overflow-hidden border border-white/10 bg-white/10 md:grid-cols-3">
         {[
-          { label: 'Tong suc chua', value: totals.capacity },
-          { label: 'Da ban', value: totals.sold },
-          { label: 'Dang giu cho', value: totals.reserved },
+          { label: 'Tổng sức chứa', value: totals.capacity },
+          { label: 'Đã bán', value: totals.sold },
+          { label: 'Đang giữ chỗ', value: totals.reserved },
         ].map((metric) => (
           <div key={metric.label} className="bg-[#0D0B1D] p-5">
             <p className="text-sm text-[#AAA5C0]">{metric.label}</p>
@@ -268,18 +268,18 @@ export default function OrganizerTicketTypesPage() {
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_420px]">
         <section className="space-y-4">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <h2 className="text-base font-semibold">Danh sach hang ve</h2>
+            <h2 className="text-base font-semibold">Danh sách hạng vé</h2>
             <span className="text-sm text-[#8E89A8]">
-              {ticketTypes.length} hang ve
+              {ticketTypes.length} hạng vé
             </span>
           </div>
 
           {ticketTypes.length === 0 ? (
             <div className="flex min-h-56 flex-col items-center justify-center border border-dashed border-white/10 px-6 py-10 text-center">
               <Ticket className="size-8 text-primary" />
-              <p className="mt-4 text-sm font-medium">Chua co hang ve</p>
+              <p className="mt-4 text-sm font-medium">Chưa có hạng vé</p>
               <p className="mt-2 max-w-md text-sm text-[#8E89A8]">
-                Tao hang ve dau tien de bat dau cau hinh gia va so luong ban.
+                Tạo hạng vé đầu tiên để bắt đầu cấu hình giá và số lượng bán.
               </p>
             </div>
           ) : (
@@ -287,13 +287,13 @@ export default function OrganizerTicketTypesPage() {
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-white/[0.03] text-[#AAA5C0]">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Hang ve</th>
-                    <th className="px-4 py-3 font-medium">Gia</th>
-                    <th className="px-4 py-3 font-medium">So luong</th>
-                    <th className="px-4 py-3 font-medium">Loai</th>
-                    <th className="px-4 py-3 font-medium">Lich ban</th>
+                    <th className="px-4 py-3 font-medium">Hạng vé</th>
+                    <th className="px-4 py-3 font-medium">Giá</th>
+                    <th className="px-4 py-3 font-medium">Số lượng</th>
+                    <th className="px-4 py-3 font-medium">Loại</th>
+                    <th className="px-4 py-3 font-medium">Lịch bán</th>
                     <th className="px-4 py-3 text-right font-medium">
-                      Thao tac
+                      Thao tác
                     </th>
                   </tr>
                 </thead>
@@ -312,27 +312,29 @@ export default function OrganizerTicketTypesPage() {
                         <td className="px-4 py-4">
                           <p className="font-semibold">{ticketType.name}</p>
                           <p className="mt-1 text-xs text-[#8E89A8]">
-                            {ticketType.code} · Toi da {ticketType.max_per_user}{' '}
-                            ve/tai khoan
+                            {ticketType.code} · Tối đa {ticketType.max_per_user}{' '}
+                            vé/tài khoản
                           </p>
                         </td>
                         <td className="px-4 py-4">
                           {formatMoney(ticketType.price, ticketType.currency)}
                         </td>
                         <td className="px-4 py-4 text-[#C4C0D2]">
-                          <p>Tong: {ticketType.total_quantity}</p>
+                          <p>Tổng: {ticketType.total_quantity}</p>
                           <p className="mt-1 text-xs text-[#8E89A8]">
-                            Da ban {ticketType.sold_quantity} · Giu cho{' '}
-                            {ticketType.reserved_quantity} · Con {remaining}
+                            Đã bán {ticketType.sold_quantity} · Giữ chỗ{' '}
+                            {ticketType.reserved_quantity} · Còn {remaining}
                           </p>
                         </td>
                         <td className="px-4 py-4">
                           <span className="inline-flex items-center border border-white/10 px-2 py-1 text-xs text-[#C4C0D2]">
-                            {ticketType.type}
+                            {ticketType.type === 'SEATING'
+                              ? 'Có ghế'
+                              : 'Vé đứng'}
                           </span>
                           {ticketType.type === 'SEATING' && (
                             <p className="mt-2 text-xs text-[#8E89A8]">
-                              {ticketType._count?.seats ?? 0} ghe
+                              {ticketType._count?.seats ?? 0} ghế
                             </p>
                           )}
                           {ticketType.color_code && (
@@ -343,14 +345,14 @@ export default function OrganizerTicketTypesPage() {
                                   backgroundColor: ticketType.color_code,
                                 }}
                               />
-                              {ticketType.svg_ref || 'chua map SVG'}
+                              {ticketType.svg_ref || 'chưa map SVG'}
                             </span>
                           )}
                         </td>
                         <td className="px-4 py-4 text-xs text-[#C4C0D2]">
-                          <p>Mo: {formatDate(ticketType.sales_starts_at)}</p>
+                          <p>Mở: {formatDate(ticketType.sales_starts_at)}</p>
                           <p className="mt-1">
-                            Dong: {formatDate(ticketType.sales_ends_at)}
+                            Đóng: {formatDate(ticketType.sales_ends_at)}
                           </p>
                         </td>
                         <td className="px-4 py-4">
@@ -360,7 +362,7 @@ export default function OrganizerTicketTypesPage() {
                                 type="button"
                                 size="icon"
                                 variant="outline"
-                                title="Cau hinh ghe"
+                                title="Cấu hình ghế"
                                 onClick={() =>
                                   void handleOpenSeatConfig(ticketType)
                                 }
@@ -372,7 +374,7 @@ export default function OrganizerTicketTypesPage() {
                               type="button"
                               size="icon"
                               variant="outline"
-                              title="Sua hang ve"
+                              title="Sửa hạng vé"
                               onClick={() => {
                                 setEditingTicketType(ticketType);
                                 setFormError('');
@@ -384,7 +386,7 @@ export default function OrganizerTicketTypesPage() {
                               type="button"
                               size="icon"
                               variant="destructive"
-                              title="Xoa hang ve"
+                              title="Xóa hạng vé"
                               disabled={deletingId === ticketType.id}
                               onClick={() => void handleDelete(ticketType)}
                             >
@@ -408,12 +410,12 @@ export default function OrganizerTicketTypesPage() {
         <aside className="h-fit border border-white/10 bg-[#0D0B1D] p-5">
           <div className="mb-5">
             <h2 className="text-base font-semibold">
-              {editingTicketType ? 'Sua hang ve' : 'Them hang ve'}
+              {editingTicketType ? 'Sửa hạng vé' : 'Thêm hạng vé'}
             </h2>
             <p className="mt-2 text-sm text-[#8E89A8]">
               {editingTicketType
-                ? 'Cap nhat thong tin hang ve da chon.'
-                : 'Hang ve moi se duoc gan vao concert hien tai.'}
+                ? 'Cập nhật thông tin hạng vé đã chọn.'
+                : 'Hạng vé mới sẽ được gắn vào sự kiện hiện tại.'}
             </p>
           </div>
 
@@ -422,7 +424,7 @@ export default function OrganizerTicketTypesPage() {
             initialTicketType={editingTicketType ?? undefined}
             isSubmitting={isSubmitting}
             serverError={formError}
-            submitLabel={editingTicketType ? 'Luu thay doi' : 'Tao hang ve'}
+            submitLabel={editingTicketType ? 'Lưu thay đổi' : 'Tạo hạng vé'}
             onCancel={
               editingTicketType
                 ? () => {
@@ -437,25 +439,25 @@ export default function OrganizerTicketTypesPage() {
 
         <aside className="h-fit border border-white/10 bg-[#0D0B1D] p-5 xl:col-start-2">
           <div className="mb-5">
-            <h2 className="text-base font-semibold">Cau hinh ghe seating</h2>
+            <h2 className="text-base font-semibold">Cấu hình ghế seating</h2>
             <p className="mt-2 text-sm text-[#8E89A8]">
-              Chon mot zone SEATING trong bang de sinh ghe theo hang, vi du A1
-              den A20.
+              Chọn một zone SEATING trong bảng để sinh ghế theo hàng, ví dụ A1
+              đến A20.
             </p>
           </div>
 
           {!seatConfigTicketType ? (
             <p className="border border-dashed border-white/10 px-4 py-8 text-center text-sm text-[#8E89A8]">
-              Chua chon zone seating.
+              Chưa chọn zone seating.
             </p>
           ) : (
             <div className="space-y-5">
               <div className="border border-white/10 p-4">
                 <p className="font-medium">{seatConfigTicketType.name}</p>
                 <p className="mt-1 text-sm text-[#8E89A8]">
-                  {seatConfigTicketType.code} · Suc chua{' '}
-                  {seatConfigTicketType.total_quantity} · Da tao {seats.length}{' '}
-                  ghe
+                  {seatConfigTicketType.code} · Sức chứa{' '}
+                  {seatConfigTicketType.total_quantity} · Đã tạo {seats.length}{' '}
+                  ghế
                 </p>
               </div>
 
@@ -467,13 +469,13 @@ export default function OrganizerTicketTypesPage() {
 
               <div className="border-t border-white/10 pt-5">
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">Danh sach ghe</h3>
+                  <h3 className="text-sm font-semibold">Danh sách ghế</h3>
                   {isSeatLoading && (
                     <LoaderCircle className="size-4 animate-spin text-[#8E89A8]" />
                   )}
                 </div>
                 {seats.length === 0 ? (
-                  <p className="text-sm text-[#8E89A8]">Chua co ghe.</p>
+                  <p className="text-sm text-[#8E89A8]">Chưa có ghế.</p>
                 ) : (
                   <div className="grid max-h-72 grid-cols-5 gap-2 overflow-y-auto pr-1">
                     {seats.map((seat) => (

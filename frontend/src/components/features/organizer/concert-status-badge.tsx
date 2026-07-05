@@ -9,9 +9,17 @@ const statusConfig: Record<
     label: 'Bản nháp',
     className: 'border-amber-300/25 bg-amber-300/10 text-amber-200',
   },
+  PENDING_REVIEW: {
+    label: 'Chờ duyệt',
+    className: 'border-sky-300/25 bg-sky-300/10 text-sky-200',
+  },
   PUBLISHED: {
     label: 'Đã công bố',
     className: 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200',
+  },
+  SUSPENDED: {
+    label: 'Tạm khóa',
+    className: 'border-orange-300/25 bg-orange-300/10 text-orange-200',
   },
   CANCELLED: {
     label: 'Đã hủy',

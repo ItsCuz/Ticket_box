@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { EventCategory } from '@prisma/client';
 import {
   IsDateString,
+  IsEnum,
   IsOptional,
   IsString,
   MaxLength,
@@ -26,6 +28,22 @@ export class CreateConcertDto {
   @IsString()
   @MaxLength(5000)
   description?: string;
+
+  @ApiPropertyOptional({
+    enum: EventCategory,
+    example: EventCategory.CONCERT,
+  })
+  @IsOptional()
+  @IsEnum(EventCategory)
+  category?: EventCategory;
+
+  @ApiPropertyOptional({
+    example: 'https://d34h0er4locxgn.cloudfront.net/layouts/concert-map.svg',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  seat_map_url?: string;
 
   @ApiProperty({ example: 'My Dinh National Stadium' })
   @IsString()

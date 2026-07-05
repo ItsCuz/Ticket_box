@@ -32,6 +32,34 @@ function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
+  const resolvePostLoginUrl = (roles: string[]) => {
+    const normalizedRoles = roles.map((role) => role.toUpperCase());
+
+    if (normalizedRoles.includes('ORGANIZER')) {
+      return returnUrl.startsWith('/organizer')
+        ? returnUrl
+        : '/organizer/dashboard';
+    }
+
+    if (normalizedRoles.includes('ADMIN')) {
+      return returnUrl.startsWith('/admin') ? returnUrl : '/admin/dashboard';
+    }
+
+    if (normalizedRoles.includes('STAFF')) {
+      return returnUrl.startsWith('/staff') ? returnUrl : '/staff';
+    }
+
+    if (
+      returnUrl.startsWith('/admin') ||
+      returnUrl.startsWith('/organizer') ||
+      returnUrl.startsWith('/staff')
+    ) {
+      return '/';
+    }
+
+    return returnUrl;
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -55,7 +83,7 @@ function LoginForm() {
       };
 
       setAuth(access_token, mappedUser);
-      router.push(returnUrl);
+      router.push(resolvePostLoginUrl(mappedUser.roles));
     } catch (err) {
       const error = err as Error & {
         response?: { data?: { message?: string } };
@@ -92,7 +120,7 @@ function LoginForm() {
       };
 
       setAuth(access_token, mappedUser);
-      router.push(returnUrl);
+      router.push(resolvePostLoginUrl(mappedUser.roles));
     } catch (err) {
       const error = err as Error & {
         response?: { data?: { message?: string } };

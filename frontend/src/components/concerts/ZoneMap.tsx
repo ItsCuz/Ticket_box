@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/events';
 import { toast } from 'sonner';
 import { SvgMapRenderer } from '../common/SvgMapRenderer';
+import { toFrontendAssetUrl } from '@/lib/api/upload';
 
 export function ZoneMap({ eventId }: { eventId: string }) {
   const router = useRouter();
@@ -94,7 +95,7 @@ export function ZoneMap({ eventId }: { eventId: string }) {
       <div className="w-full bg-[#1a1a1a] rounded-xl border border-border/10 flex items-center justify-center p-4 relative min-h-[400px] lg:min-h-[500px]">
         {event?.seatMapUrl ? (
           <SvgMapRenderer
-            svgUrl={event.seatMapUrl}
+            svgUrl={toFrontendAssetUrl(event.seatMapUrl)}
             dataRefAttribute="data-zone-ref"
             onItemClick={handleZoneClick}
             getItemStyle={(refId) => {

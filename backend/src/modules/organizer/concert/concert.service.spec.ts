@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { ConcertStatus } from '@prisma/client';
+import { ConcertStatus, EventCategory } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { ConcertService } from './concert.service';
 
@@ -26,6 +26,8 @@ describe('ConcertService', () => {
     title: 'TicketBox Live',
     artist_name: 'Artist A',
     description: 'Description',
+    category: EventCategory.CONCERT,
+    seat_map_url: 'https://example.com/layouts/overview.svg',
     venue_name: 'My Dinh Stadium',
     venue_address: 'Ha Noi',
     sales_starts_at: '2026-10-01T02:00:00.000Z',
@@ -54,12 +56,18 @@ describe('ConcertService', () => {
           organizer_id: string;
           status: ConcertStatus;
           title: string;
+          category: EventCategory;
+          seat_map_url: string | null;
         };
       },
     ];
     expect(createArgs.data.organizer_id).toBe('organizer-1');
     expect(createArgs.data.status).toBe(ConcertStatus.DRAFT);
     expect(createArgs.data.title).toBe('TicketBox Live');
+    expect(createArgs.data.category).toBe(EventCategory.CONCERT);
+    expect(createArgs.data.seat_map_url).toBe(
+      'https://example.com/layouts/overview.svg',
+    );
   });
 
   it('rejects an invalid sales window', async () => {
@@ -138,6 +146,40 @@ describe('ConcertService', () => {
       }),
     );
     expect(result).toEqual(expect.objectContaining({ action: 'CANCELLED' }));
+  });
+
+  it('submits a draft concert for admin review', async () => {
+    prisma.concert.findFirst.mockResolvedValue({
+      id: 'concert-1',
+      status: ConcertStatus.DRAFT,
+    });
+    prisma.concert.update.mockResolvedValue({
+      id: 'concert-1',
+      status: ConcertStatus.PENDING_REVIEW,
+    });
+
+    const result = await service.submitForReview('organizer-1', 'concert-1');
+
+    expect(prisma.concert.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'concert-1' },
+        data: { status: ConcertStatus.PENDING_REVIEW },
+      }),
+    );
+    expect(result).toEqual(
+      expect.objectContaining({ status: ConcertStatus.PENDING_REVIEW }),
+    );
+  });
+
+  it('rejects submitting a non-draft concert for admin review', async () => {
+    prisma.concert.findFirst.mockResolvedValue({
+      id: 'concert-1',
+      status: ConcertStatus.PUBLISHED,
+    });
+
+    await expect(
+      service.submitForReview('organizer-1', 'concert-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejects deleting a finished concert', async () => {

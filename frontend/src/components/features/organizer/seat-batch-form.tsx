@@ -32,17 +32,17 @@ export function SeatBatchForm({
     const parsedQuantity = Number(quantity);
 
     if (!rowLabel.trim()) {
-      setValidationError('Vui long nhap ten hang ghe.');
+      setValidationError('Vui lòng nhập tên hàng ghế.');
       return;
     }
 
     if (!Number.isInteger(parsedStartNumber) || parsedStartNumber < 1) {
-      setValidationError('So bat dau phai la so nguyen lon hon 0.');
+      setValidationError('Số bắt đầu phải là số nguyên lớn hơn 0.');
       return;
     }
 
     if (!Number.isInteger(parsedQuantity) || parsedQuantity < 1) {
-      setValidationError('So luong ghe phai la so nguyen lon hon 0.');
+      setValidationError('Số lượng ghế phải là số nguyên lớn hơn 0.');
       return;
     }
 
@@ -60,7 +60,7 @@ export function SeatBatchForm({
     <form className="space-y-4" onSubmit={handleSubmit}>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
-          <Label htmlFor="seat-row">Hang</Label>
+          <Label htmlFor="seat-row">Hàng</Label>
           <Input
             id="seat-row"
             value={rowLabel}
@@ -70,7 +70,7 @@ export function SeatBatchForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="seat-start">Bat dau</Label>
+          <Label htmlFor="seat-start">Bắt đầu</Label>
           <Input
             id="seat-start"
             type="number"
@@ -81,7 +81,7 @@ export function SeatBatchForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="seat-quantity">So luong</Label>
+          <Label htmlFor="seat-quantity">Số lượng</Label>
           <Input
             id="seat-quantity"
             type="number"
@@ -117,7 +117,7 @@ export function SeatBatchForm({
         ) : (
           <Armchair />
         )}
-        {isSubmitting ? 'Dang tao ghe...' : 'Tao day ghe'}
+        {isSubmitting ? 'Đang tạo ghế...' : 'Tạo dãy ghế'}
       </Button>
     </form>
   );

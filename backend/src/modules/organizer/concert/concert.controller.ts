@@ -78,6 +78,19 @@ export class ConcertController {
     };
   }
 
+  @Post(':id/submit-review')
+  @RequirePermissions(PERMISSIONS.EVENT_UPDATE_OWN)
+  @ApiOperation({ summary: 'Submit a draft concert for admin review' })
+  async submitForReview(
+    @CurrentUser() user: UserContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return {
+      success: true,
+      data: await this.concertService.submitForReview(user.sub, id),
+    };
+  }
+
   @Delete(':id')
   @RequirePermissions(PERMISSIONS.EVENT_DELETE_OWN)
   @ApiOperation({ summary: 'Delete a draft or cancel an active concert' })

@@ -57,16 +57,24 @@ export default function PendingEventsPage() {
   const handleAction = async (action: string, id: string) => {
     try {
       if (action === 'approve') {
-        await updateAdminEventStatus(id, 'PUBLISHED');
+        const response = await updateAdminEventStatus(id, 'PUBLISHED');
+        if (response.data.status !== 'PUBLISHED') {
+          throw new Error('Event status was not updated to PUBLISHED.');
+        }
+        setEvents((current) => current.filter((event) => event.id !== id));
         toast.success(`Đã phê duyệt sự kiện ${id}.`);
-        fetchPendingEvents();
+        await fetchPendingEvents();
       } else if (action === 'reject') {
         const reason = prompt('Nhập lý do từ chối:');
         if (reason !== null) {
           // Send reason to API if supported, here just change status back to DRAFT
-          await updateAdminEventStatus(id, 'DRAFT');
+          const response = await updateAdminEventStatus(id, 'DRAFT');
+          if (response.data.status !== 'DRAFT') {
+            throw new Error('Event status was not updated to DRAFT.');
+          }
+          setEvents((current) => current.filter((event) => event.id !== id));
           toast.error(`Đã từ chối sự kiện ${id}.`);
-          fetchPendingEvents();
+          await fetchPendingEvents();
         }
       }
     } catch (err) {

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" role="img" aria-labelledby="title desc">
+  <title id="title">GA Standing Detail</title>
+  <desc id="desc">General admission standing zone detail map for quantity selection.</desc>
+  <rect width="1000" height="640" fill="#160b0b"/>
+  <defs>
+    <style>
+      .label{font-family:Arial,Helvetica,sans-serif;font-weight:700;fill:#f8fafc}
+      .small{font-family:Arial,Helvetica,sans-serif;font-size:18px;fill:#fee2e2}
+      .rail{fill:none;stroke:#fca5a5;stroke-width:4;stroke-dasharray:12 10}
+    </style>
+  </defs>
+  <rect x="280" y="35" width="440" height="80" rx="14" fill="#111827" stroke="#fca5a5" stroke-width="3"/>
+  <text class="label" x="500" y="86" text-anchor="middle" font-size="32">STAGE</text>
+  <path id="ga_standing_area" d="M115 165 H885 L945 565 H55 Z" fill="#ef4444" stroke="#f8fafc" stroke-width="5"/>
+  <path class="rail" d="M180 220 H820 L860 510 H140 Z"/>
+  <text class="label" x="500" y="345" text-anchor="middle" font-size="54">GA STANDING</text>
+  <text class="small" x="500" y="392" text-anchor="middle">No seat ids. Customer chooses ticket quantity.</text>
+  <text class="small" x="500" y="590" text-anchor="middle">Ticket type: STANDING, svg_ref zone_ga, detailed_map_url this file</text>
+</svg>

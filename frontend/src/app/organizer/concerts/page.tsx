@@ -27,7 +27,9 @@ import {
 const statusOptions: Array<{ value: ConcertStatus | ''; label: string }> = [
   { value: '', label: 'Tất cả trạng thái' },
   { value: 'DRAFT', label: 'Bản nháp' },
+  { value: 'PENDING_REVIEW', label: 'Chờ duyệt' },
   { value: 'PUBLISHED', label: 'Đã công bố' },
+  { value: 'SUSPENDED', label: 'Tạm khóa' },
   { value: 'CANCELLED', label: 'Đã hủy' },
   { value: 'FINISHED', label: 'Đã kết thúc' },
 ];
@@ -101,7 +103,7 @@ export default function OrganizerConcertsPage() {
 
   const handleRemove = async (id: string, title: string) => {
     const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa hoặc hủy concert "${title}"?`,
+      `Bạn có chắc muốn xóa hoặc hủy sự kiện "${title}"?`,
     );
     if (!confirmed) return;
 
@@ -125,9 +127,9 @@ export default function OrganizerConcertsPage() {
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-sm text-[#8E89A8]">Organizer Console</p>
-          <h1 className="mt-1 text-2xl font-semibold">Quản lý concert</h1>
+          <h1 className="mt-1 text-2xl font-semibold">Quản lý sự kiện</h1>
           <p className="mt-2 text-sm text-[#AAA5C0]">
-            Tạo và quản lý thông tin các concert thuộc Ban tổ chức của bạn.
+            Tạo và quản lý thông tin các sự kiện thuộc Ban tổ chức của bạn.
           </p>
         </div>
         <Link
@@ -135,7 +137,7 @@ export default function OrganizerConcertsPage() {
           className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary/80"
         >
           <Plus className="size-4" />
-          Tạo concert
+          Tạo sự kiện
         </Link>
       </header>
 
@@ -147,7 +149,7 @@ export default function OrganizerConcertsPage() {
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               className="pl-10"
-              placeholder="Tìm theo tên concert hoặc nghệ sĩ"
+              placeholder="Tìm theo tên sự kiện hoặc nghệ sĩ"
             />
           </div>
           <Button type="submit" variant="outline">
@@ -183,14 +185,14 @@ export default function OrganizerConcertsPage() {
       {isLoading ? (
         <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-[#AAA5C0]">
           <LoaderCircle className="size-4 animate-spin" />
-          Đang tải danh sách concert...
+          Đang tải danh sách sự kiện...
         </div>
       ) : data.items.length === 0 ? (
         <div className="flex min-h-72 flex-col items-center justify-center border border-dashed border-white/15 px-6 text-center">
           <CalendarDays className="size-9 text-primary" />
-          <p className="mt-4 font-medium">Chưa tìm thấy concert</p>
+          <p className="mt-4 font-medium">Chưa tìm thấy sự kiện</p>
           <p className="mt-1 text-sm text-[#8E89A8]">
-            Tạo concert mới hoặc thay đổi điều kiện tìm kiếm.
+            Tạo sự kiện mới hoặc thay đổi điều kiện tìm kiếm.
           </p>
         </div>
       ) : (
@@ -198,7 +200,7 @@ export default function OrganizerConcertsPage() {
           <table className="w-full min-w-[900px] border-collapse text-left text-sm">
             <thead className="bg-white/[0.03] text-xs uppercase text-[#8E89A8]">
               <tr>
-                <th className="px-4 py-3 font-medium">Concert</th>
+                <th className="px-4 py-3 font-medium">Sự kiện</th>
                 <th className="px-4 py-3 font-medium">Thời gian</th>
                 <th className="px-4 py-3 font-medium">Trạng thái</th>
                 <th className="px-4 py-3 font-medium">Dữ liệu</th>
@@ -275,7 +277,7 @@ export default function OrganizerConcertsPage() {
       <footer className="flex items-center justify-between text-sm text-[#8E89A8]">
         <p>
           Tổng cộng <span className="text-white">{data.pagination.total}</span>{' '}
-          concert
+          sự kiện
         </p>
         <div className="flex items-center gap-2">
           <Button

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" role="img" aria-labelledby="title desc">
+  <title id="title">CAT1 Seating Detail</title>
+  <desc id="desc">CAT1 detail map. Seat ids use prefix cat1, such as cat1_A1.</desc>
+  <rect width="900" height="680" fill="#07140d"/>
+  <defs>
+    <style>
+      .label{font-family:Arial,Helvetica,sans-serif;font-weight:700;fill:#f8fafc}
+      .small{font-family:Arial,Helvetica,sans-serif;font-size:15px;fill:#dcfce7}
+      .seat{fill:#22c55e;stroke:#f8fafc;stroke-width:2;cursor:pointer}
+    </style>
+  </defs>
+  <rect x="250" y="35" width="400" height="80" rx="14" fill="#111827" stroke="#86efac" stroke-width="3"/>
+  <text class="label" x="450" y="86" text-anchor="middle" font-size="32">STAGE</text>
+  <text class="label" x="450" y="155" text-anchor="middle" font-size="30">CAT1 Left Seating</text>
+  <g>
+    <text class="small" x="80" y="245">A</text>
+    <circle id="cat1_A1" class="seat" cx="145" cy="240" r="20"/><text class="small" x="145" y="245" text-anchor="middle">1</text>
+    <circle id="cat1_A2" class="seat" cx="215" cy="240" r="20"/><text class="small" x="215" y="245" text-anchor="middle">2</text>
+    <circle id="cat1_A3" class="seat" cx="285" cy="240" r="20"/><text class="small" x="285" y="245" text-anchor="middle">3</text>
+    <circle id="cat1_A4" class="seat" cx="355" cy="240" r="20"/><text class="small" x="355" y="245" text-anchor="middle">4</text>
+    <circle id="cat1_A5" class="seat" cx="425" cy="240" r="20"/><text class="small" x="425" y="245" text-anchor="middle">5</text>
+    <circle id="cat1_A6" class="seat" cx="495" cy="240" r="20"/><text class="small" x="495" y="245" text-anchor="middle">6</text>
+    <circle id="cat1_A7" class="seat" cx="565" cy="240" r="20"/><text class="small" x="565" y="245" text-anchor="middle">7</text>
+    <circle id="cat1_A8" class="seat" cx="635" cy="240" r="20"/><text class="small" x="635" y="245" text-anchor="middle">8</text>
+    <circle id="cat1_A9" class="seat" cx="705" cy="240" r="20"/><text class="small" x="705" y="245" text-anchor="middle">9</text>
+    <circle id="cat1_A10" class="seat" cx="775" cy="240" r="20"/><text class="small" x="775" y="245" text-anchor="middle">10</text>
+  </g>
+  <g>
+    <text class="small" x="80" y="340">B</text>
+    <circle id="cat1_B1" class="seat" cx="145" cy="335" r="20"/><text class="small" x="145" y="340" text-anchor="middle">1</text>
+    <circle id="cat1_B2" class="seat" cx="215" cy="335" r="20"/><text class="small" x="215" y="340" text-anchor="middle">2</text>
+    <circle id="cat1_B3" class="seat" cx="285" cy="335" r="20"/><text class="small" x="285" y="340" text-anchor="middle">3</text>
+    <circle id="cat1_B4" class="seat" cx="355" cy="335" r="20"/><text class="small" x="355" y="340" text-anchor="middle">4</text>
+    <circle id="cat1_B5" class="seat" cx="425" cy="335" r="20"/><text class="small" x="425" y="340" text-anchor="middle">5</text>
+    <circle id="cat1_B6" class="seat" cx="495" cy="335" r="20"/><text class="small" x="495" y="340" text-anchor="middle">6</text>
+    <circle id="cat1_B7" class="seat" cx="565" cy="335" r="20"/><text class="small" x="565" y="340" text-anchor="middle">7</text>
+    <circle id="cat1_B8" class="seat" cx="635" cy="335" r="20"/><text class="small" x="635" y="340" text-anchor="middle">8</text>
+    <circle id="cat1_B9" class="seat" cx="705" cy="335" r="20"/><text class="small" x="705" y="340" text-anchor="middle">9</text>
+    <circle id="cat1_B10" class="seat" cx="775" cy="335" r="20"/><text class="small" x="775" y="340" text-anchor="middle">10</text>
+  </g>
+  <text class="small" x="450" y="620" text-anchor="middle">Seat batch suggestion: row A/B, start 1, quantity 10, svg_prefix cat1</text>
+</svg>

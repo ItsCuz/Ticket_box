@@ -7,8 +7,10 @@ import {
   ArrowLeft,
   CalendarClock,
   LoaderCircle,
+  Map,
   MapPin,
   Pencil,
+  Send,
   Ticket,
   Trash2,
   Users,
@@ -19,8 +21,18 @@ import {
   getApiErrorMessage,
   getOrganizerConcert,
   removeOrganizerConcert,
+  submitOrganizerConcertForReview,
+  type EventCategory,
   type OrganizerConcert,
 } from '@/lib/organizer-concerts';
+import { toFrontendAssetUrl } from '@/lib/api/upload';
+
+const categoryLabels: Record<EventCategory, string> = {
+  CONCERT: 'Concert',
+  FESTIVAL: 'Festival',
+  THEATER: 'Sân khấu - Nghệ thuật',
+  SPORTS: 'Thể thao',
+};
 
 function formatDate(value?: string | null) {
   if (!value) return 'Không thiết lập';
@@ -36,6 +48,7 @@ export default function OrganizerConcertDetailPage() {
   const [concert, setConcert] = useState<OrganizerConcert | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -59,7 +72,7 @@ export default function OrganizerConcertDetailPage() {
   const handleRemove = async () => {
     if (!concert) return;
     const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa hoặc hủy concert "${concert.title}"?`,
+      `Bạn có chắc muốn xóa hoặc hủy sự kiện "${concert.title}"?`,
     );
     if (!confirmed) return;
 
@@ -75,11 +88,30 @@ export default function OrganizerConcertDetailPage() {
     }
   };
 
+  const handleSubmitReview = async () => {
+    if (!concert) return;
+    const confirmed = window.confirm(
+      `Gửi sự kiện "${concert.title}" sang Admin để duyệt?`,
+    );
+    if (!confirmed) return;
+
+    setIsSubmittingReview(true);
+    setError('');
+    try {
+      const updated = await submitOrganizerConcertForReview(concert.id);
+      setConcert(updated);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex min-h-72 items-center justify-center gap-2 text-sm text-[#AAA5C0]">
         <LoaderCircle className="size-4 animate-spin" />
-        Đang tải concert...
+        Đang tải sự kiện...
       </div>
     );
   }
@@ -88,7 +120,7 @@ export default function OrganizerConcertDetailPage() {
     return (
       <div className="mx-auto max-w-4xl">
         <p className="border-l-2 border-red-400 bg-red-400/10 px-4 py-3 text-sm text-red-300">
-          {error || 'Không tìm thấy concert.'}
+          {error || 'Không tìm thấy sự kiện.'}
         </p>
       </div>
     );
@@ -96,6 +128,7 @@ export default function OrganizerConcertDetailPage() {
 
   const canModify =
     concert.status !== 'CANCELLED' && concert.status !== 'FINISHED';
+  const canSubmitReview = concert.status === 'DRAFT';
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -104,18 +137,37 @@ export default function OrganizerConcertDetailPage() {
         className="inline-flex items-center gap-2 text-sm text-[#AAA5C0] hover:text-white"
       >
         <ArrowLeft className="size-4" />
-        Danh sách concert
+        Danh sách sự kiện
       </Link>
 
       <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
         <div>
-          <ConcertStatusBadge status={concert.status} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ConcertStatusBadge status={concert.status} />
+            <span className="inline-flex h-6 items-center border border-white/10 px-2 text-xs text-[#C4C0D2]">
+              {categoryLabels[concert.category] ?? concert.category}
+            </span>
+          </div>
           <h1 className="mt-3 text-3xl font-semibold">{concert.title}</h1>
           <p className="mt-2 text-[#AAA5C0]">{concert.artist_name}</p>
         </div>
 
         {canModify && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {canSubmitReview && (
+              <Button
+                type="button"
+                disabled={isSubmittingReview}
+                onClick={() => void handleSubmitReview()}
+              >
+                {isSubmittingReview ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <Send />
+                )}
+                Gửi duyệt
+              </Button>
+            )}
             <Link
               href={`/organizer/concerts/${concert.id}/edit`}
               className="inline-flex h-10 items-center justify-center gap-2 border border-[#352F5F] px-4 text-sm font-medium hover:bg-[#352F5F]/40"
@@ -199,7 +251,7 @@ export default function OrganizerConcertDetailPage() {
             <div className="flex gap-3">
               <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
               <div>
-                <dt className="text-[#8E89A8]">Thời gian concert</dt>
+                <dt className="text-[#8E89A8]">Thời gian sự kiện</dt>
                 <dd className="mt-1 text-white">
                   {formatDate(concert.starts_at)}
                 </dd>
@@ -227,6 +279,29 @@ export default function OrganizerConcertDetailPage() {
       </section>
 
       <section className="border-t border-white/10 pt-7">
+        <div className="mb-4 flex items-center gap-2">
+          <Map className="size-4 text-primary" />
+          <h2 className="text-base font-semibold">Sơ đồ tổng quan</h2>
+        </div>
+        <div className="flex min-h-64 items-center justify-center border border-white/10 bg-white/[0.03] p-4">
+          {concert.seat_map_url ? (
+            <object
+              data={toFrontendAssetUrl(concert.seat_map_url)}
+              type="image/svg+xml"
+              aria-label="Sơ đồ tổng quan"
+              className="max-h-[420px] max-w-full"
+            >
+              <p className="text-sm text-[#8E89A8]">
+                Không thể hiển thị sơ đồ tổng quan.
+              </p>
+            </object>
+          ) : (
+            <p className="text-sm text-[#8E89A8]">Chưa có sơ đồ tổng quan.</p>
+          )}
+        </div>
+      </section>
+
+      <section className="border-t border-white/10 pt-7">
         <h2 className="text-base font-semibold">Mô tả</h2>
         <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#C4C0D2]">
           {concert.description || 'Chưa có mô tả.'}
@@ -238,13 +313,10 @@ export default function OrganizerConcertDetailPage() {
           href={`/organizer/concerts/${concert.id}/ticket-types`}
           className="inline-flex h-10 items-center border border-[#352F5F] px-4 text-sm font-medium text-white hover:bg-[#352F5F]/40"
         >
-          Cau hinh hang ve
+          Cấu hình hạng vé
         </Link>
         <span className="inline-flex h-10 items-center border border-white/10 px-4 text-sm text-[#77728F]">
-          Cấu hình hạng vé · Phase 3
-        </span>
-        <span className="inline-flex h-10 items-center border border-white/10 px-4 text-sm text-[#77728F]">
-          Cấu hình layout · Phase 4
+          Layout seating/standing nằm trong từng hạng vé
         </span>
       </section>
     </div>

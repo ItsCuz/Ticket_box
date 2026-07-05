@@ -6,9 +6,20 @@ import {
   BadRequestException,
   Delete,
   Body,
+  Post,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UploadService } from './upload.service';
 import { JwtAuthGuard } from '../../core/gateway/guards/jwt-auth.guard';
+
+interface UploadedLocalFile {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+}
 
 @Controller('upload')
 export class UploadController {
@@ -42,6 +53,32 @@ export class UploadController {
       fileType,
       targetFolder,
     );
+  }
+
+  @Post('local')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadLocal(
+    @UploadedFile() file: UploadedLocalFile | undefined,
+    @Body('folder') folder: string,
+  ) {
+    if (!file) {
+      throw new BadRequestException('file is required');
+    }
+
+    const allowedTypes = [
+      'image/svg+xml',
+      'application/pdf',
+      'text/csv',
+      'image/png',
+      'image/jpeg',
+    ];
+
+    if (!allowedTypes.includes(file.mimetype)) {
+      throw new BadRequestException('Unsupported file type');
+    }
+
+    return this.uploadService.saveLocalFile(file, folder);
   }
 
   @Delete()

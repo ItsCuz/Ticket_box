@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">TicketBox Test Concert Overview Map</title>
+  <desc id="desc">Overview SVG map with seating and standing zones for organizer testing.</desc>
+  <rect width="1200" height="800" fill="#0b1020"/>
+  <defs>
+    <style>
+      .label{font-family:Arial,Helvetica,sans-serif;font-weight:700;fill:#f8fafc}
+      .small{font-family:Arial,Helvetica,sans-serif;font-size:18px;fill:#cbd5e1}
+      .zone{stroke:#f8fafc;stroke-width:4;cursor:pointer}
+      .stage{fill:#111827;stroke:#94a3b8;stroke-width:4}
+    </style>
+  </defs>
+
+  <rect class="stage" x="350" y="42" width="500" height="110" rx="18"/>
+  <text class="label" x="600" y="105" text-anchor="middle" font-size="42">STAGE</text>
+  <text class="small" x="600" y="136" text-anchor="middle">Main performance area</text>
+
+  <path id="zone_svip" class="zone" d="M380 190 H820 L780 330 H420 Z" fill="#8b5cf6"/>
+  <text class="label" x="600" y="260" text-anchor="middle" font-size="38">SVIP</text>
+  <text class="small" x="600" y="292" text-anchor="middle">Seating zone</text>
+
+  <path id="zone_vip" class="zone" d="M285 355 H915 L865 510 H335 Z" fill="#06b6d4"/>
+  <text class="label" x="600" y="432" text-anchor="middle" font-size="40">VIP</text>
+  <text class="small" x="600" y="466" text-anchor="middle">Seating zone</text>
+
+  <path id="zone_cat1" class="zone" d="M90 210 H320 L280 575 H75 Z" fill="#22c55e"/>
+  <text class="label" x="195" y="382" text-anchor="middle" font-size="34">CAT1</text>
+  <text class="small" x="195" y="414" text-anchor="middle">Left seating</text>
+
+  <path id="zone_cat2" class="zone" d="M880 210 H1110 L1125 575 H920 Z" fill="#f59e0b"/>
+  <text class="label" x="1005" y="382" text-anchor="middle" font-size="34">CAT2</text>
+  <text class="small" x="1005" y="414" text-anchor="middle">Right seating</text>
+
+  <path id="zone_ga" class="zone" d="M185 610 H1015 L1080 750 H120 L185 610 Z" fill="#ef4444"/>
+  <text class="label" x="600" y="690" text-anchor="middle" font-size="42">GA STANDING</text>
+  <text class="small" x="600" y="724" text-anchor="middle">Standing zone - choose quantity</text>
+
+  <text class="small" x="600" y="785" text-anchor="middle">Use svg_ref: zone_svip, zone_vip, zone_cat1, zone_cat2, zone_ga</text>
+</svg>

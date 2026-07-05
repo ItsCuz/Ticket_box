@@ -394,7 +394,7 @@ model Ticket {
   checkin_events CheckinEvent[]
   vip_guests     VipGuest[]
 
-  @@index([qr_token_hash], [concert_id])
+  @@index([qr_token_hash, concert_id])
   @@index([user_id, concert_id])
   @@index([concert_id, status])
   @@map("tickets")

@@ -635,4 +635,4 @@ describe('Offline to Online Sync', () => {
 For more information, see:
 - [README.md](./README.md) - Overview and features
 - [SETUP_GUIDE.md](./SETUP_GUIDE.md) - Installation and setup
-- Specifications in backend `Docs/specs/checkin.md`
+- Specifications in backend `Docs/blueprint/specs/checkin.md`

@@ -278,7 +278,7 @@ API Endpoints:              8
 ✅ UC19 - Offline Check-in
 ✅ UC20 - Sync Logs
 
-All from: `Docs/specs/checkin.md`
+All from: `Docs/blueprint/specs/checkin.md`
 
 ## 🎨 UI Components
 

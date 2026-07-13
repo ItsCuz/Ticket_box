@@ -2,7 +2,7 @@
 
 ## Summary
 
-A fully-functional **React Native (Expo)** mobile application for TicketBox staff members with complete offline support, implementing all specifications from `Docs/specs/checkin.md`.
+A fully-functional **React Native (Expo)** mobile application for TicketBox staff members with complete offline support, implementing all specifications from `Docs/blueprint/specs/checkin.md`.
 
 ## What Was Built
 

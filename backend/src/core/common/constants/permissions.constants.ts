@@ -1,4 +1,4 @@
-// Common permission constants matching specs/auth.md and Docs/AccessControlDesgin.md
+// Common permission constants matching Docs/blueprint/specs/auth.md and Docs/blueprint/supporting/access-control-design.md
 
 export const PERMISSIONS = {
   // Guest / Public

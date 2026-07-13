@@ -109,6 +109,7 @@ export class UploadService {
     if (mimetype === 'text/csv') return '.csv';
     if (mimetype === 'image/png') return '.png';
     if (mimetype === 'image/jpeg') return '.jpg';
+    if (mimetype === 'image/webp') return '.webp';
     return '';
   }
 

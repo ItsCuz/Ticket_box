@@ -52,7 +52,13 @@ export function SvgMapRenderer({
     if (!svgContent || !containerRef.current) return;
 
     const container = containerRef.current;
-    const elements = container.querySelectorAll(`[${dataRefAttribute}], [id]`);
+    const dataRefElements = container.querySelectorAll(`[${dataRefAttribute}]`);
+    const elements =
+      dataRefElements.length > 0
+        ? dataRefElements
+        : container.querySelectorAll(
+            'path[id], rect[id], circle[id], polygon[id], ellipse[id]',
+          );
 
     const handleClick = (e: Event) => {
       const targetEl = e.currentTarget as Element;
@@ -100,7 +106,12 @@ export function SvgMapRenderer({
       }
 
       // Add click listener
-      el.addEventListener('click', handleClick);
+      if (onItemClick) {
+        (el as HTMLElement).style.cursor =
+          (el as HTMLElement).style.cursor || 'pointer';
+        el.setAttribute('role', 'button');
+        el.addEventListener('click', handleClick);
+      }
     });
 
     return () => {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ZoneDefinition } from '@/store/useSeatStore';
+import { useSeatStore, ZoneDefinition } from '@/store/useSeatStore';
 import { StandingTicketModal } from './StandingTicketModal';
 import {
   getEventZones,
@@ -14,6 +14,7 @@ import { toFrontendAssetUrl } from '@/lib/api/upload';
 
 export function ZoneMap({ eventId }: { eventId: string }) {
   const router = useRouter();
+  const { setMaxTicketsPerOrder } = useSeatStore();
   const [zones, setZones] = useState<ZoneData[]>([]);
   const [event, setEvent] = useState<EventDetailsData | null>(null);
   const [selectedStandingZone, setSelectedStandingZone] =
@@ -30,10 +31,22 @@ export function ZoneMap({ eventId }: { eventId: string }) {
     }
   }, [eventId]);
 
+  const normalizeRef = (value?: string | null) =>
+    (value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
   // Enhanced Mapping: Try to match by svgRef, then try fallback to code/name
   const getZoneBySvgRef = (svgRef: string) => {
     const directMatch = zones.find((z) => z.svgRef === svgRef);
     if (directMatch) return directMatch;
+
+    const normalizedSvgRef = normalizeRef(svgRef);
+    const normalizedMatch = zones.find(
+      (z) =>
+        normalizeRef(z.svgRef) === normalizedSvgRef ||
+        normalizeRef(z.code) === normalizedSvgRef ||
+        normalizeRef(z.name) === normalizedSvgRef,
+    );
+    if (normalizedMatch) return normalizedMatch;
 
     // Fallback logic
     const keyword = svgRef.replace('zone_', '').toLowerCase();
@@ -45,6 +58,8 @@ export function ZoneMap({ eventId }: { eventId: string }) {
   };
 
   const proceedWithZone = (zone: ZoneData) => {
+    setMaxTicketsPerOrder(zone.maxPerUser);
+
     if (zone.type === 'STANDING') {
       setSelectedStandingZone({
         id: zone.id,
@@ -52,6 +67,7 @@ export function ZoneMap({ eventId }: { eventId: string }) {
         type: 'STANDING',
         price: zone.price,
         color: zone.colorCode || '#d946ef',
+        maxPerUser: zone.maxPerUser,
       });
     } else {
       router.push(`/events/${eventId}/zones/${zone.id}`);

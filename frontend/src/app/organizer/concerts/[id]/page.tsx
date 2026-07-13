@@ -198,6 +198,42 @@ export default function OrganizerConcertDetailPage() {
         </p>
       )}
 
+      <section className="grid gap-5 border-t border-white/10 pt-7 lg:grid-cols-[minmax(0,2fr)_minmax(220px,1fr)]">
+        <div>
+          <h2 className="text-base font-semibold">Ảnh bìa</h2>
+          <div className="mt-4 flex aspect-[16/9] items-center justify-center overflow-hidden border border-white/10 bg-white/[0.03]">
+            {concert.cover_image_url ? (
+              <img
+                src={toFrontendAssetUrl(concert.cover_image_url)}
+                alt={`Ảnh bìa ${concert.title}`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <p className="px-4 text-center text-sm text-[#8E89A8]">
+                Chưa có ảnh bìa.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <h2 className="text-base font-semibold">Ảnh đại diện</h2>
+          <div className="mt-4 flex aspect-[4/3] items-center justify-center overflow-hidden border border-white/10 bg-white/[0.03]">
+            {concert.thumbnail_url ? (
+              <img
+                src={toFrontendAssetUrl(concert.thumbnail_url)}
+                alt={`Ảnh đại diện ${concert.title}`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <p className="px-4 text-center text-sm text-[#8E89A8]">
+                Chưa có ảnh đại diện.
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
       <section className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {

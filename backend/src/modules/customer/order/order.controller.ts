@@ -6,6 +6,7 @@ import {
   Headers,
   Req,
   Param,
+  Query,
   UseInterceptors,
 } from '@nestjs/common';
 import {
@@ -28,10 +29,19 @@ export class OrderController {
   async getTicketLimits(
     @Req() req: any,
     @Param('concertId') concertId: string,
+    @Query('ticketTypeId') ticketTypeId?: string,
   ) {
     const userId = req.user.sub || req.user.id;
-    const purchased = await this.orderService.getUserPurchasedTicketsCount(userId, concertId);
-    return { success: true, data: { maxAllowed: 2, purchased } }; // maxAllowed is 2 by default
+    const [maxAllowed, purchased] = await Promise.all([
+      this.orderService.getTicketMaxPerUser(concertId, ticketTypeId),
+      this.orderService.getUserPurchasedTicketsCount(
+        userId,
+        concertId,
+        ticketTypeId,
+      ),
+    ]);
+
+    return { success: true, data: { maxAllowed, purchased } };
   }
 
   @Post()

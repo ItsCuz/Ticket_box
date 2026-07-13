@@ -45,6 +45,22 @@ export class CreateConcertDto {
   @MaxLength(1000)
   seat_map_url?: string;
 
+  @ApiPropertyOptional({
+    example: 'https://d34h0er4locxgn.cloudfront.net/events/cover.jpg',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  cover_image_url?: string;
+
+  @ApiPropertyOptional({
+    example: 'https://d34h0er4locxgn.cloudfront.net/events/thumbnail.jpg',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  thumbnail_url?: string;
+
   @ApiProperty({ example: 'My Dinh National Stadium' })
   @IsString()
   @MinLength(2)

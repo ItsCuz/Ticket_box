@@ -24,9 +24,14 @@ export class OrderService {
     private readonly redisService: RedisService,
   ) {}
 
-  async getUserPurchasedTicketsCount(userId: string, concertId: string): Promise<number> {
+  async getUserPurchasedTicketsCount(
+    userId: string,
+    concertId: string,
+    ticketTypeId?: string,
+  ): Promise<number> {
     const existingOrders = await this.prisma.orderItem.count({
       where: {
+        ...(ticketTypeId ? { ticket_type_id: ticketTypeId } : {}),
         order: {
           user_id: userId,
           concert_id: concertId,
@@ -41,6 +46,36 @@ export class OrderService {
       }
     });
     return existingOrders;
+  }
+
+  async getTicketMaxPerUser(
+    concertId: string,
+    ticketTypeId?: string,
+  ): Promise<number> {
+    if (ticketTypeId) {
+      const ticketType = await this.prisma.ticketType.findFirst({
+        where: {
+          id: ticketTypeId,
+          concert_id: concertId,
+        },
+        select: { max_per_user: true },
+      });
+
+      if (!ticketType) {
+        throw new BadRequestException('Ticket type not found for this concert');
+      }
+
+      return ticketType.max_per_user;
+    }
+
+    const ticketTypes = await this.prisma.ticketType.findMany({
+      where: { concert_id: concertId },
+      select: { max_per_user: true },
+    });
+
+    if (ticketTypes.length === 0) return 2;
+
+    return Math.min(...ticketTypes.map((ticketType) => ticketType.max_per_user));
   }
 
   async createOrder(

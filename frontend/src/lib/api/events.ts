@@ -48,6 +48,7 @@ export interface ZoneData {
   totalQuantity: number;
   soldQuantity: number;
   reservedQuantity: number;
+  maxPerUser: number;
 }
 
 export interface SeatData {

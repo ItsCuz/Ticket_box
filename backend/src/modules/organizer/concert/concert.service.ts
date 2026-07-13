@@ -25,6 +25,8 @@ export class ConcertService {
         description: this.optionalText(dto.description),
         category: dto.category ?? EventCategory.CONCERT,
         seat_map_url: this.optionalText(dto.seat_map_url),
+        cover_image_url: this.optionalText(dto.cover_image_url),
+        thumbnail_url: this.optionalText(dto.thumbnail_url),
         venue_name: dto.venue_name.trim(),
         venue_address: this.optionalText(dto.venue_address),
         ...dates,
@@ -188,6 +190,12 @@ export class ConcertService {
         ...(dto.seat_map_url !== undefined
           ? { seat_map_url: this.optionalText(dto.seat_map_url) }
           : {}),
+        ...(dto.cover_image_url !== undefined
+          ? { cover_image_url: this.optionalText(dto.cover_image_url) }
+          : {}),
+        ...(dto.thumbnail_url !== undefined
+          ? { thumbnail_url: this.optionalText(dto.thumbnail_url) }
+          : {}),
         ...(dto.venue_name !== undefined
           ? { venue_name: dto.venue_name.trim() }
           : {}),
@@ -349,6 +357,8 @@ export class ConcertService {
     artist_bio: true,
     description: true,
     seat_map_url: true,
+    cover_image_url: true,
+    thumbnail_url: true,
     venue_name: true,
     venue_address: true,
     starts_at: true,

@@ -10,7 +10,10 @@ export interface TicketLimitResponse {
 
 export const getUserTicketLimit = async (
   concertId: string,
+  ticketTypeId?: string,
 ): Promise<TicketLimitResponse> => {
-  const response = await axiosInstance.get(`/orders/limits/${concertId}`);
+  const response = await axiosInstance.get(`/orders/limits/${concertId}`, {
+    params: ticketTypeId ? { ticketTypeId } : undefined,
+  });
   return response.data;
 };

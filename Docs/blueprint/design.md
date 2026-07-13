@@ -133,8 +133,8 @@ Lý do lựa chọn:
 
 Tài liệu chi tiết:
 
-- `Docs/DataBase/ticketbox_database_design.md`
-- `Docs/DataBase/ticketbox_schema_postgresql.sql`
+- `Docs/blueprint/database/ticketbox_database_design.md`
+- `Docs/blueprint/database/ticketbox_schema_postgresql.sql`
 
 Các entity chính:
 
@@ -167,7 +167,7 @@ Nguyên tắc quan trọng:
 
 Tài liệu chi tiết:
 
-- `Docs/AccessControlDesgin.md`
+- `Docs/blueprint/supporting/access-control-design.md`
 
 Hệ thống sử dụng mô hình **Role-Based Access Control (RBAC)** kết hợp ownership validation.
 
@@ -262,7 +262,7 @@ JWT strategy:
 
 Tài liệu chi tiết:
 
-- `Docs/SystemProtectionMechanisms.md`
+- `Docs/blueprint/supporting/system-protection-mechanisms.md`
 
 ### Kiểm soát tải đột biến
 

@@ -9,6 +9,7 @@ export interface ZoneDefinition {
   type: ZoneType;
   price: number;
   color: string;
+  maxPerUser?: number;
 }
 
 export interface Seat {
@@ -22,6 +23,7 @@ export interface Seat {
   number: string;
   zone: string;
   seatCode: string;
+  svgRef?: string | null;
 }
 
 export interface StandingTicketSelection {

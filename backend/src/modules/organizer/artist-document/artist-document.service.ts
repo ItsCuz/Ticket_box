@@ -13,6 +13,7 @@ import { UpdateArtistBioDto } from './dto/update-artist-bio.dto';
 
 interface GeminiGenerateResponse {
   candidates?: Array<{
+    finishReason?: string;
     content?: {
       parts?: Array<{
         text?: string;
@@ -279,6 +280,9 @@ export class ArtistDocumentService {
     }
 
     const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const maxOutputTokens = Number(
+      process.env.GEMINI_MAX_OUTPUT_TOKENS || 2048,
+    );
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     const prompt = [
       'Bạn là chuyên gia truyền thông âm nhạc.',
@@ -315,7 +319,7 @@ export class ArtistDocumentService {
         ],
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 512,
+          maxOutputTokens,
         },
       }),
     });
@@ -334,6 +338,12 @@ export class ArtistDocumentService {
 
     if (!text) {
       throw new Error('Gemini không trả về nội dung Artist Bio.');
+    }
+
+    if (data.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+      throw new Error(
+        `Gemini đã bị ngắt vì chạm giới hạn token (${maxOutputTokens}). Hãy tăng GEMINI_MAX_OUTPUT_TOKENS trong backend .env.`,
+      );
     }
 
     return text;

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../core/database/prisma.service';
-import { EventCategory, ConcertStatus } from '@prisma/client';
+import { ConcertStatus, EventCategory, TicketZoneType } from '@prisma/client';
 
 export interface GetEventsQuery {
   q?: string;
@@ -359,6 +359,7 @@ export class EventsService {
       totalQuantity: t.total_quantity,
       soldQuantity: t.sold_quantity,
       reservedQuantity: t.reserved_quantity,
+      maxPerUser: t.max_per_user,
     }));
   }
 
@@ -379,7 +380,12 @@ export class EventsService {
       throw new NotFoundException('Zone not found for this event');
     }
 
-    // Standing zones now have virtual seat records in DB, so we fetch them too
+    if (ticketType.type === TicketZoneType.STANDING) {
+      await this.ensureStandingVirtualSeats(
+        ticketType.id,
+        ticketType.total_quantity,
+      );
+    }
 
     const seats = await this.prisma.seat.findMany({
       where: { ticket_type_id: zoneId },
@@ -395,5 +401,33 @@ export class EventsService {
       // Optional: row and number can be parsed from seatCode if needed,
       // but UI mainly relies on svgRef to bind to the SVG
     }));
+  }
+
+  private async ensureStandingVirtualSeats(
+    ticketTypeId: string,
+    totalQuantity: number,
+  ) {
+    const currentCount = await this.prisma.seat.count({
+      where: { ticket_type_id: ticketTypeId },
+    });
+
+    if (currentCount >= totalQuantity) return;
+
+    const missingCount = totalQuantity - currentCount;
+    const batchSize = 1000;
+
+    for (let offset = 0; offset < missingCount; offset += batchSize) {
+      const size = Math.min(batchSize, missingCount - offset);
+      await this.prisma.seat.createMany({
+        data: Array.from({ length: size }, (_, index) => {
+          const sequence = currentCount + offset + index + 1;
+          return {
+            ticket_type_id: ticketTypeId,
+            seat_code: `STANDING-${sequence}`,
+          };
+        }),
+        skipDuplicates: true,
+      });
+    }
   }
 }

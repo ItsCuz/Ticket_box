@@ -72,6 +72,7 @@ export class UploadController {
       'text/csv',
       'image/png',
       'image/jpeg',
+      'image/webp',
     ];
 
     if (!allowedTypes.includes(file.mimetype)) {

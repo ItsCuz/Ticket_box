@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LoaderCircle, Save, UploadCloud, X } from 'lucide-react';
+import { ImageIcon, LoaderCircle, Save, UploadCloud, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,6 +25,8 @@ interface ConcertFormState {
   category: EventCategory;
   artist_name: string;
   description: string;
+  cover_image_url: string;
+  thumbnail_url: string;
   seat_map_url: string;
   venue_name: string;
   venue_address: string;
@@ -33,6 +35,8 @@ interface ConcertFormState {
   sales_starts_at: string;
   sales_ends_at: string;
 }
+
+type ImageField = 'cover_image_url' | 'thumbnail_url';
 
 const categoryOptions: Array<{ value: EventCategory; label: string }> = [
   { value: 'CONCERT', label: 'Concert' },
@@ -54,6 +58,8 @@ function initialState(concert?: OrganizerConcert): ConcertFormState {
     category: concert?.category ?? 'CONCERT',
     artist_name: concert?.artist_name ?? '',
     description: concert?.description ?? '',
+    cover_image_url: concert?.cover_image_url ?? '',
+    thumbnail_url: concert?.thumbnail_url ?? '',
     seat_map_url: concert?.seat_map_url ?? '',
     venue_name: concert?.venue_name ?? '',
     venue_address: concert?.venue_address ?? '',
@@ -76,6 +82,8 @@ export function ConcertForm({
   );
   const [validationError, setValidationError] = useState('');
   const [isUploadingMap, setIsUploadingMap] = useState(false);
+  const [uploadingImageField, setUploadingImageField] =
+    useState<ImageField | null>(null);
 
   const setField = (field: keyof ConcertFormState, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -96,13 +104,13 @@ export function ConcertForm({
     }
     if (salesEndsAt > startsAt) {
       setValidationError(
-        'Thời gian đóng bán không được sau thời gian bắt đầu concert.',
+        'Thời gian đóng bán không được sau thời gian bắt đầu sự kiện.',
       );
       return;
     }
     if (endsAt && startsAt >= endsAt) {
       setValidationError(
-        'Thời gian kết thúc phải sau thời gian bắt đầu concert.',
+        'Thời gian kết thúc phải sau thời gian bắt đầu sự kiện.',
       );
       return;
     }
@@ -112,6 +120,8 @@ export function ConcertForm({
       category: form.category,
       artist_name: form.artist_name.trim(),
       description: form.description.trim() || undefined,
+      cover_image_url: form.cover_image_url.trim() || undefined,
+      thumbnail_url: form.thumbnail_url.trim() || undefined,
       seat_map_url: form.seat_map_url.trim() || undefined,
       venue_name: form.venue_name.trim(),
       venue_address: form.venue_address.trim() || undefined,
@@ -120,6 +130,31 @@ export function ConcertForm({
       sales_starts_at: salesStartsAt.toISOString(),
       sales_ends_at: salesEndsAt.toISOString(),
     });
+  };
+
+  const handleImageUpload = async (
+    field: ImageField,
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setValidationError('Chỉ hỗ trợ ảnh PNG, JPG/JPEG hoặc WEBP.');
+      return;
+    }
+
+    setValidationError('');
+    setUploadingImageField(field);
+    try {
+      const publicUrl = await uploadFile(file, 'events');
+      setField(field, publicUrl);
+    } catch {
+      setValidationError('Upload ảnh thất bại. Vui lòng thử lại.');
+    } finally {
+      setUploadingImageField(null);
+    }
   };
 
   const handleOverviewMapUpload = async (
@@ -148,6 +183,7 @@ export function ConcertForm({
     }
   };
 
+  const isBusy = isSubmitting || isUploadingMap || uploadingImageField !== null;
   const error = validationError || serverError;
 
   return (
@@ -241,6 +277,34 @@ export function ConcertForm({
       </section>
 
       <section className="border-t border-white/10 pt-6">
+        <h2 className="text-base font-semibold">Hình ảnh sự kiện</h2>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <ImageUploadBox
+            id="thumbnail_url"
+            label="Ảnh đại diện"
+            description="Hiển thị ở danh sách sự kiện và thẻ sự kiện phía Customer."
+            value={form.thumbnail_url}
+            isUploading={uploadingImageField === 'thumbnail_url'}
+            previewClassName="aspect-[4/3]"
+            onUpload={(event) => void handleImageUpload('thumbnail_url', event)}
+            onRemove={() => setField('thumbnail_url', '')}
+          />
+          <ImageUploadBox
+            id="cover_image_url"
+            label="Ảnh bìa"
+            description="Hiển thị ở banner/hero trang chi tiết sự kiện."
+            value={form.cover_image_url}
+            isUploading={uploadingImageField === 'cover_image_url'}
+            previewClassName="aspect-[16/9]"
+            onUpload={(event) =>
+              void handleImageUpload('cover_image_url', event)
+            }
+            onRemove={() => setField('cover_image_url', '')}
+          />
+        </div>
+      </section>
+
+      <section className="border-t border-white/10 pt-6">
         <h2 className="text-base font-semibold">Sơ đồ tổng quan</h2>
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_220px]">
           <div className="space-y-2">
@@ -256,10 +320,11 @@ export function ConcertForm({
                   {isUploadingMap ? 'Đang upload...' : 'Chọn file SVG'}
                 </span>
                 <input
+                  id="seat_map_url"
                   type="file"
                   accept=".svg,image/svg+xml"
                   className="hidden"
-                  disabled={isUploadingMap}
+                  disabled={isBusy}
                   onChange={(event) => void handleOverviewMapUpload(event)}
                 />
               </label>
@@ -370,11 +435,95 @@ export function ConcertForm({
       )}
 
       <div className="flex justify-end border-t border-white/10 pt-6">
-        <Button type="submit" disabled={isSubmitting || isUploadingMap}>
+        <Button type="submit" disabled={isBusy}>
           {isSubmitting ? <LoaderCircle className="animate-spin" /> : <Save />}
           {isSubmitting ? 'Đang lưu...' : submitLabel}
         </Button>
       </div>
     </form>
+  );
+}
+
+interface ImageUploadBoxProps {
+  id: ImageField;
+  label: string;
+  description: string;
+  value: string;
+  isUploading: boolean;
+  previewClassName: string;
+  onUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
+}
+
+function ImageUploadBox({
+  id,
+  label,
+  description,
+  value,
+  isUploading,
+  previewClassName,
+  onUpload,
+  onRemove,
+}: ImageUploadBoxProps) {
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label htmlFor={id}>{label}</Label>
+        <p className="text-xs text-[#8E89A8]">{description}</p>
+      </div>
+
+      <div
+        className={`flex items-center justify-center overflow-hidden border border-white/10 bg-white/[0.03] ${previewClassName}`}
+      >
+        {value ? (
+          <img
+            src={toFrontendAssetUrl(value)}
+            alt={label}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-2 text-sm text-[#8E89A8]">
+            <ImageIcon className="size-7 text-primary" />
+            Chưa có ảnh
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 border border-[#352F5F] px-3 text-sm font-medium text-white hover:bg-[#352F5F]/40">
+          {isUploading ? (
+            <LoaderCircle className="size-4 animate-spin" />
+          ) : (
+            <UploadCloud className="size-4" />
+          )}
+          <span>{isUploading ? 'Đang upload...' : 'Chọn ảnh'}</span>
+          <input
+            id={id}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            disabled={isUploading}
+            onChange={onUpload}
+          />
+        </label>
+
+        {value && (
+          <>
+            <span className="min-w-0 flex-1 truncate text-sm text-emerald-300">
+              Đã upload ảnh
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              title={`Xóa ${label.toLowerCase()}`}
+              onClick={onRemove}
+            >
+              <X />
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

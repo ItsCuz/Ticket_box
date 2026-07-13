@@ -16,6 +16,8 @@ export function SeatCartSidebar() {
   const router = useRouter();
   const params = useParams();
   const concertId = params.id as string;
+  const routeZoneId =
+    typeof params.zoneId === 'string' ? params.zoneId : undefined;
   const {
     selectedSeats,
     removeSeat,
@@ -34,19 +36,42 @@ export function SeatCartSidebar() {
   // Fetch dynamic user limit
   useEffect(() => {
     if (concertId) {
-      getUserTicketLimit(concertId)
-        .then((res) => {
-          if (res.success && res.data) {
-            const remaining = Math.max(
-              0,
-              res.data.maxAllowed - res.data.purchased,
+      const activeTicketTypeIds = Array.from(
+        new Set([
+          ...(routeZoneId ? [routeZoneId] : []),
+          ...selectedSeats.map((seat) => seat.zoneId),
+          ...standingTickets.map((ticket) => ticket.zoneId),
+        ]),
+      );
+
+      const limitRequests =
+        activeTicketTypeIds.length > 0
+          ? activeTicketTypeIds.map((ticketTypeId) =>
+              getUserTicketLimit(concertId, ticketTypeId),
+            )
+          : [getUserTicketLimit(concertId)];
+
+      Promise.all(limitRequests)
+        .then((responses) => {
+          const remainingLimits = responses
+            .filter((res) => res.success && res.data)
+            .map((res) =>
+              Math.max(0, res.data.maxAllowed - res.data.purchased),
             );
-            setMaxTicketsPerOrder(remaining);
+
+          if (remainingLimits.length > 0) {
+            setMaxTicketsPerOrder(Math.min(...remainingLimits));
           }
         })
         .catch(console.warn);
     }
-  }, [concertId, setMaxTicketsPerOrder]);
+  }, [
+    concertId,
+    routeZoneId,
+    selectedSeats,
+    setMaxTicketsPerOrder,
+    standingTickets,
+  ]);
 
   // Timer tick
   useEffect(() => {

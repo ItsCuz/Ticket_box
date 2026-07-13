@@ -17,6 +17,8 @@ export interface ConcertPayload {
   artist_name: string;
   description?: string;
   seat_map_url?: string;
+  cover_image_url?: string;
+  thumbnail_url?: string;
   venue_name: string;
   venue_address?: string;
   starts_at: string;
@@ -34,6 +36,8 @@ export interface OrganizerConcert {
   artist_bio: string | null;
   description: string | null;
   seat_map_url: string | null;
+  cover_image_url: string | null;
+  thumbnail_url: string | null;
   venue_name: string;
   venue_address: string | null;
   starts_at: string;

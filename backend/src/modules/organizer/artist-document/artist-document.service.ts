@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConcertStatus, Prisma, ProcessingStatus } from '@prisma/client';
+import { PDFParse } from 'pdf-parse';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { ArtistDocumentQueryDto } from './dto/artist-document-query.dto';
 import { CreateArtistDocumentDto } from './dto/create-artist-document.dto';
@@ -97,6 +98,7 @@ export class ArtistDocumentService {
 
   async generateBio(organizerId: string, documentId: string) {
     const document = await this.findOwnedDocument(organizerId, documentId);
+    let cleanedText: string | null = null;
 
     await this.prisma.artistDocument.update({
       where: { id: documentId },
@@ -108,8 +110,10 @@ export class ArtistDocumentService {
 
     try {
       const pdfBuffer = await this.downloadPdf(document.file_url);
+      const extractedText = await this.extractTextFromPdf(pdfBuffer);
+      cleanedText = this.cleanExtractedText(extractedText);
       const bio = await this.generateBioWithGemini({
-        pdfBuffer,
+        cleanedText,
         artistName: document.concert.artist_name,
         concertTitle: document.concert.title,
       });
@@ -119,7 +123,7 @@ export class ArtistDocumentService {
           where: { id: documentId },
           data: {
             status: ProcessingStatus.COMPLETED,
-            raw_text: this.buildGeneratedBioNote(bio),
+            raw_text: cleanedText,
             error_message: null,
           },
           select: this.documentSelect,
@@ -148,6 +152,7 @@ export class ArtistDocumentService {
         where: { id: documentId },
         data: {
           status: ProcessingStatus.FAILED,
+          ...(cleanedText ? { raw_text: cleanedText } : {}),
           error_message: message,
         },
       });
@@ -270,7 +275,7 @@ export class ArtistDocumentService {
   }
 
   private async generateBioWithGemini(input: {
-    pdfBuffer: Buffer;
+    cleanedText: string;
     artistName: string;
     concertTitle: string;
   }) {
@@ -283,18 +288,23 @@ export class ArtistDocumentService {
     const maxOutputTokens = Number(
       process.env.GEMINI_MAX_OUTPUT_TOKENS || 2048,
     );
+    const maxInputChars = Number(process.env.GEMINI_MAX_INPUT_CHARS || 24000);
+    const sourceText = input.cleanedText.slice(0, maxInputChars);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     const prompt = [
       'Bạn là chuyên gia truyền thông âm nhạc.',
       `Concert: ${input.concertTitle}.`,
       `Nghệ sĩ: ${input.artistName}.`,
-      'Dựa trên PDF hồ sơ nghệ sĩ được cung cấp, hãy viết phần giới thiệu nghệ sĩ để hiển thị trên trang bán vé.',
+      'Dựa trên phần raw text đã được trích xuất và làm sạch từ PDF hồ sơ nghệ sĩ, hãy viết phần giới thiệu nghệ sĩ để hiển thị trên trang bán vé.',
       'Yêu cầu:',
       '- Viết bằng tiếng Việt tự nhiên, hấp dẫn.',
       '- Dưới 200 từ.',
       '- Không bịa thông tin nếu PDF không nêu.',
       '- Tập trung vào phong cách âm nhạc, thành tựu, điểm nổi bật và lý do khán giả nên quan tâm.',
       '- Trả về Markdown ngắn gọn, không kèm lời giải thích ngoài nội dung bio.',
+      '',
+      'RAW TEXT ĐÃ LÀM SẠCH:',
+      sourceText,
     ].join('\n');
 
     const response = await fetch(endpoint, {
@@ -306,15 +316,7 @@ export class ArtistDocumentService {
         contents: [
           {
             role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType: 'application/pdf',
-                  data: input.pdfBuffer.toString('base64'),
-                },
-              },
-              { text: prompt },
-            ],
+            parts: [{ text: prompt }],
           },
         ],
         generationConfig: {
@@ -349,8 +351,45 @@ export class ArtistDocumentService {
     return text;
   }
 
-  private buildGeneratedBioNote(bio: string) {
-    return `Generated artist bio:\n${bio}`;
+  private async extractTextFromPdf(pdfBuffer: Buffer) {
+    const parser = new PDFParse({ data: new Uint8Array(pdfBuffer) });
+
+    try {
+      const result = await parser.getText();
+      const text = result.text?.trim() ?? '';
+
+      if (!text) {
+        throw new Error(
+          'PDF không có text có thể trích xuất. Vui lòng dùng PDF dạng text, không phải ảnh scan.',
+        );
+      }
+
+      return text;
+    } finally {
+      await parser.destroy();
+    }
+  }
+
+  private cleanExtractedText(rawText: string) {
+    const cleaned = rawText
+      .normalize('NFKC')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/[^\S\r\n]{2,}/g, ' ')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join('\n')
+      .trim();
+
+    if (cleaned.length < 120) {
+      throw new Error(
+        'PDF trích xuất được quá ít nội dung để sinh Artist Bio đáng tin cậy.',
+      );
+    }
+
+    return cleaned;
   }
 
   private readonly documentSelect = {

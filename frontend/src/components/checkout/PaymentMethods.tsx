@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useSeatStore } from '@/store/useSeatStore';
 import { axiosInstance } from '@/lib/axios';
 import { toast } from 'sonner';
-
+import { generateUUID } from '@/lib/utils';
 interface PaymentMethodsProps {
   orderId: string;
 }
@@ -18,7 +18,7 @@ export function PaymentMethods({ orderId }: PaymentMethodsProps) {
     setIsProcessing(true);
 
     try {
-      const idempotencyKey = crypto.randomUUID();
+      const idempotencyKey = generateUUID();
       const response = await axiosInstance.post(
         '/payments/initiate',
         {

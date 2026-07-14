@@ -10,7 +10,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { axiosInstance } from '@/lib/axios';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-
+import { generateUUID } from '@/lib/utils';
 export default function CheckoutPage() {
   const router = useRouter();
   const params = useParams();
@@ -69,7 +69,7 @@ export default function CheckoutPage() {
         if (allSeatIds.length === 0)
           throw new Error('No valid tickets selected');
 
-        const idempotencyKey = crypto.randomUUID();
+        const idempotencyKey = generateUUID();
 
         const response = await axiosInstance.post(
           '/orders',

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import checkinService from '../services/checkin'; 
-import databaseService from '../services/database';
 import apiService from '../services/api';
 import { useCheckinStore } from '../store/store';
 

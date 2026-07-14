@@ -13,7 +13,7 @@ export class OrderExpirationService {
     private readonly redisService: RedisService,
   ) {}
 
-  @Cron('*/30 * * * * *') // Every 30 seconds
+  @Cron('0 * * * * *') // Every 1 minute
   async releaseExpiredOrders() {
     this.logger.debug('Running Order Expiration Cron...');
 

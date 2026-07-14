@@ -52,12 +52,13 @@ export class EventsService {
 
     const result = await Promise.all(
       concerts.map(async (c) => {
-        const capacity = c.ticket_types.reduce(
-          (acc, curr) => acc + curr.total_quantity,
+        const ticketTypes = c.ticket_types || [];
+        const capacity = ticketTypes.reduce(
+          (acc, curr) => acc + (curr.total_quantity || 0),
           0,
         );
-        const sold = c.ticket_types.reduce(
-          (acc, curr) => acc + curr.sold_quantity,
+        const sold = ticketTypes.reduce(
+          (acc, curr) => acc + (curr.sold_quantity || 0),
           0,
         );
 
@@ -70,14 +71,16 @@ export class EventsService {
           _sum: { total_amount: true },
         });
 
-        const revenue = Number(orders._sum.total_amount) || 0;
+        const revenue = Number(orders._sum?.total_amount) || 0;
 
         return {
           id: c.id,
-          name: c.title,
-          organizer: c.organizer.full_name,
-          date: c.starts_at.toISOString().split('T')[0],
-          category: c.category,
+          name: c.title || 'Chưa đặt tên',
+          organizer: c.organizer?.full_name || 'Ban tổ chức',
+          date: c.starts_at
+            ? new Date(c.starts_at).toISOString().split('T')[0]
+            : '',
+          category: c.category || 'Concert',
           status: c.status,
           sales_starts_at: c.sales_starts_at,
           sales_ends_at: c.sales_ends_at,
@@ -87,6 +90,7 @@ export class EventsService {
         };
       }),
     );
+
 
     return result;
   }

@@ -170,10 +170,6 @@ export class PaymentService {
     return this.executeWithRetry(
       async () => {
         // Simulated gateway call
-        if (Math.random() < 0.1)
-          throw new AxiosError('Connection refused', 'ECONNREFUSED');
-        if (Math.random() < 0.05)
-          throw new AxiosError('Timeout', 'ECONNABORTED');
         return {
           redirectUrl: `${payload.frontendUrl}/payment/mock?provider=MOMO&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}`,
         };
@@ -187,10 +183,6 @@ export class PaymentService {
     return this.executeWithRetry(
       async () => {
         // Simulated gateway call
-        if (Math.random() < 0.1)
-          throw new AxiosError('Connection refused', 'ECONNREFUSED');
-        if (Math.random() < 0.05)
-          throw new AxiosError('Timeout', 'ECONNABORTED');
         return {
           redirectUrl: `${payload.frontendUrl}/payment/mock?provider=VNPAY&orderId=${payload.orderId}&amount=${payload.amount}&concertId=${payload.concertId}`,
         };

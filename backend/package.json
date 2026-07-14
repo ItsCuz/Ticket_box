@@ -21,7 +21,8 @@
     "seed:roles": "ts-node scripts/seed-roles.ts",
     "seed:events": "ts-node scripts/seed-events.ts",
     "seed:admin": "ts-node scripts/seed-admin.ts",
-    "seed": "npm run seed:roles && npm run seed:events && npm run seed:admin"
+    "seed": "npm run seed:roles && npm run seed:events && npm run seed:admin",
+    "demo:reminder": "ts-node run-reminder.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1073.0",

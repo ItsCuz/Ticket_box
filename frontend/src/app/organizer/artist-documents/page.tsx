@@ -229,8 +229,8 @@ export default function OrganizerArtistDocumentsPage() {
             <div>
               <h2 className="font-semibold">Upload PDF nghệ sĩ</h2>
               <p className="mt-1 text-sm text-[#8E89A8]">
-                PDF sẽ được upload lên S3, sau đó backend dùng file này để gọi
-                Gemini.
+                PDF sẽ được upload lên S3. Backend tải file, trích xuất và làm
+                sạch text trước khi gọi Gemini.
               </p>
             </div>
 
@@ -389,6 +389,18 @@ export default function OrganizerArtistDocumentsPage() {
                     <p className="border-l-2 border-red-400 bg-red-400/10 px-3 py-2 text-xs text-red-200">
                       {document.error_message}
                     </p>
+                  )}
+
+                  {document.raw_text && document.status !== 'UPLOADED' && (
+                    <details className="border border-white/10 bg-black/20 p-3 text-xs text-[#AAA5C0]">
+                      <summary className="cursor-pointer font-medium text-white">
+                        Xem text đã trích xuất/làm sạch
+                      </summary>
+                      <pre className="mt-3 max-h-44 overflow-auto whitespace-pre-wrap break-words font-mono leading-5">
+                        {document.raw_text.slice(0, 1200)}
+                        {document.raw_text.length > 1200 ? '\n...' : ''}
+                      </pre>
+                    </details>
                   )}
 
                   <div className="flex flex-wrap gap-2">

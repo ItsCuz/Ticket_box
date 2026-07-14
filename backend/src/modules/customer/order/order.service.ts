@@ -125,7 +125,10 @@ export class OrderService {
 
       // 4. Database Transaction
       const order = await this.prisma.$transaction(async (tx) => {
-        // a. Pessimistic Locking: Lock the seats
+        // a. Pessimistic Locking: Lock the user to serialize concurrent order creation per user
+        await tx.$executeRawUnsafe(`SELECT id FROM "users" WHERE id = '${userId}' FOR UPDATE`);
+
+        // b. Pessimistic Locking: Lock the seats
         if (seatIds.length > 0) {
           const seatIdsStr = seatIds.map(id => `'${id}'`).join(',');
           await tx.$executeRawUnsafe(`SELECT id FROM "seats" WHERE id IN (${seatIdsStr}) FOR UPDATE`);

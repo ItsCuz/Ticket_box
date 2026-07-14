@@ -15,6 +15,7 @@ import cookieParser from 'cookie-parser';
 import { DatabaseModule } from './core/database/database.module';
 import { RedisModule } from './core/redis/redis.module';
 import { AuditModule } from './core/audit/audit.module';
+import { NotificationCoreModule } from './core/notification/notification-core.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { GatewayModule } from './core/gateway/gateway.module';
 import { RateLimiterMiddleware } from './core/gateway/middleware/rate-limiter.middleware';
@@ -29,6 +30,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     DatabaseModule,
     RedisModule,
     AuditModule,
+    NotificationCoreModule,
     AuthModule,
     GatewayModule,
     AdminModule,

@@ -1,4 +1,4 @@
-import axios, { AxiosAdapter } from 'axios';
+import axios from 'axios';
 import { useAuthStore } from '@/stores/auth.store';
 import { jwtDecode } from 'jwt-decode';
 
@@ -7,17 +7,26 @@ export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
 // Giải pháp tối ưu: Import trực tiếp adapter qua require tĩnh để không bị lỗi module mapping của Axios v1
-const httpAdapter = typeof window === 'undefined' ? require('axios/unsafe/adapters/http.js').default : null;
-const xhrAdapter = typeof window !== 'undefined' ? require('axios/unsafe/adapters/xhr.js').default : null;
+/* eslint-disable @typescript-eslint/no-require-imports */
+const httpAdapter =
+  typeof window === 'undefined'
+    ? require('axios/unsafe/adapters/http.js').default
+    : null;
+const xhrAdapter =
+  typeof window !== 'undefined'
+    ? require('axios/unsafe/adapters/xhr.js').default
+    : null;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 const axiosInstance = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
+  baseURL: API_URL,
   timeout: 10000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
   // Chọn chính xác adapter cho từng môi trường, không bọc hàm, không lo vòng lặp vô hạn
-  adapter: typeof window === 'undefined' ? httpAdapter : xhrAdapter
+  adapter: typeof window === 'undefined' ? httpAdapter : xhrAdapter,
 });
 
 export { axiosInstance };
@@ -69,6 +78,7 @@ export const refreshTokenCall = async () => {
         // Fetch full user profile to ensure we have avatar_url, full_name, etc.
         const meResponse = await axios.get(`${API_URL}/auth/me`, {
           headers: { Authorization: `Bearer ${access_token}` },
+          withCredentials: true,
         });
 
         if (meResponse.data && meResponse.data.data) {
@@ -139,7 +149,8 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config;
 
     // Do not retry if the original request was to login or refresh endpoints
-    if (!originalRequest ||
+    if (
+      !originalRequest ||
       originalRequest.url?.includes('/auth/login') ||
       originalRequest.url?.includes('/auth/refresh')
     ) {

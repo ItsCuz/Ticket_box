@@ -2,6 +2,8 @@ import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import CircuitBreaker from 'opossum';
 import { PrismaService } from '../../../core/database/prisma.service';
 import axios, { AxiosError } from 'axios';
+import { NotificationChannel, NotificationType } from '@prisma/client';
+import { NotificationQueueService } from '../../../core/notification/notification-queue.service';
 
 export interface PaymentResult {
   status: 'SUCCEEDED' | 'FAILED' | 'RECONCILE_PENDING' | 'REDIRECT';
@@ -26,7 +28,10 @@ export class PaymentService {
   private readonly momoBreaker: CircuitBreaker;
   private readonly vnpayBreaker: CircuitBreaker;
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationQueue: NotificationQueueService,
+  ) {
     const breakerOptions = {
       timeout: 5000, // If function takes longer than 5 seconds, trigger a failure
       errorThresholdPercentage: 50, // When 50% of requests fail, open the circuit
@@ -309,5 +314,57 @@ export class PaymentService {
         }
       }
     });
+
+    if (status === 'SUCCESS') {
+      try {
+        const createdTickets = await this.prisma.ticket.findMany({
+          where: { order_id: orderId },
+          include: { user: true, concert: true, seat: true },
+        });
+
+        for (const ticket of createdTickets) {
+          if (!ticket.user) continue;
+
+          const payloadData = {
+            concertTitle: ticket.concert?.title || 'Sự kiện TicketBox',
+            venue: ticket.concert?.venue_name || 'Nhà hát TicketBox',
+            showtime: ticket.concert?.starts_at
+              ? new Date(ticket.concert.starts_at).toLocaleString('vi-VN')
+              : 'Sắp diễn ra',
+            seatCode: ticket.seat?.seat_code || 'Chung',
+            ticketCode: ticket.id,
+            qrHash: ticket.qr_token_hash || `TB-QR-${ticket.id}`,
+          };
+
+          await this.notificationQueue.publish({
+            userId: ticket.user_id,
+            concertId: ticket.concert_id,
+            orderId: orderId,
+            ticketId: ticket.id,
+            channel: NotificationChannel.IN_APP,
+            type: NotificationType.TICKET_CONFIRMATION,
+            recipient: ticket.user.id,
+            subject: `🎉 Bạn đã đặt thành công vé sự kiện "${ticket.concert?.title || ''}"`,
+            payload: payloadData,
+          });
+
+          if (ticket.user.email) {
+            await this.notificationQueue.publish({
+              userId: ticket.user_id,
+              concertId: ticket.concert_id,
+              orderId: orderId,
+              ticketId: ticket.id,
+              channel: NotificationChannel.EMAIL,
+              type: NotificationType.TICKET_CONFIRMATION,
+              recipient: ticket.user.email,
+              subject: `🎉 [TicketBox] Xác nhận đặt vé thành công - E-Ticket "${ticket.concert?.title || ''}"`,
+              payload: payloadData,
+            });
+          }
+        }
+      } catch (notifErr: any) {
+        this.logger.error(`Error dispatching ticket confirmation notifications: ${notifErr.message}`, notifErr.stack);
+      }
+    }
   }
 }

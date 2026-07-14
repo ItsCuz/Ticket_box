@@ -62,6 +62,7 @@ export class RateLimiterMiddleware implements NestMiddleware {
     const blacklistKey = REDIS_KEYS.BLACKLIST_IP(ip);
     const isBlacklisted = await this.redisService.isIpBlacklisted(blacklistKey);
     if (isBlacklisted) {
+      res.setHeader('Retry-After', '60');
       throw new HttpException(
         {
           code: 'IP_BLACKLISTED',
@@ -75,6 +76,7 @@ export class RateLimiterMiddleware implements NestMiddleware {
     if (user?.sub) {
       const intruderKey = REDIS_KEYS.SUSPECT_INTRUDER(user.sub);
       if (await this.redisService.isIntruder(intruderKey)) {
+        res.setHeader('Retry-After', '300');
         throw new HttpException(
           {
             code: 'ACCOUNT_TEMPORARILY_LOCKED',
@@ -91,6 +93,7 @@ export class RateLimiterMiddleware implements NestMiddleware {
         (req.body as Record<string, string>)?.concert_id || 'unknown';
       const spamKey = REDIS_KEYS.SUSPECT_SPAM(user.sub, concertId);
       if (await this.redisService.isSuspectSpam(spamKey)) {
+        res.setHeader('Retry-After', '300');
         throw new HttpException(
           {
             code: 'ACCOUNT_SUSPECTED_SPAM',
@@ -121,6 +124,9 @@ export class RateLimiterMiddleware implements NestMiddleware {
         const spamKey = REDIS_KEYS.SUSPECT_SPAM(user.sub, concertId);
         await this.redisService.markSuspectSpam(spamKey);
       }
+
+      const retryAfterSeconds = Math.max(1, Math.ceil(1 / (config.refillRatePerSecond || 1)));
+      res.setHeader('Retry-After', retryAfterSeconds.toString());
 
       throw new HttpException(
         {

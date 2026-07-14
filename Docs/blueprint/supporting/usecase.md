@@ -380,20 +380,30 @@ Kịch bản lỗi:
 
 Luồng chính:
 
-1. Organizer upload CSV.
-2. Backend tạo `guest_import_batches`.
-3. Worker đọc file bằng streaming/batch.
-4. Worker validate từng dòng: email, phone, guest code.
-5. Worker bỏ qua dòng lỗi/trùng và ghi error log.
-6. Worker lưu khách hợp lệ vào `vip_guests`.
-7. Worker cập nhật số dòng thành công/thất bại.
+1. Organizer upload CSV trên UI hoặc đặt file theo mẫu `<concert-uuid>__<tên-file>.csv` vào thư mục inbox.
+2. API kiểm tra quyền sở hữu concert, định dạng CSV và giới hạn file 5 MB.
+3. Backend tạo một bản ghi `guest_import_batches` ở trạng thái `PROCESSING`.
+4. Bộ đọc CSV kiểm tra đủ các cột `full_name`, `email`, `phone`, `guest_code` rồi validate từng dòng.
+5. Các dòng trùng email hoặc `guest_code` trong cùng file bị loại ngay khi parse.
+6. Backend ghi các dòng hợp lệ bằng `createMany(..., skipDuplicates: true)`; hai unique constraint `(concert_id, email)` và `(concert_id, guest_code)` bảo đảm chạy lại cùng file không tạo dữ liệu trùng.
+7. Dòng sai hoặc trùng với dữ liệu đã có được ghi vào file `<batch-id>-import-error.txt`; Organizer có thể tải báo cáo từ API của batch.
+8. Batch chuyển sang `COMPLETED` với tổng số dòng thành công/thất bại. Giao diện cập nhật danh sách khách và lịch sử import.
+
+Luồng worker định kỳ:
+
+1. Cron chạy lúc 02:00 mỗi ngày theo múi giờ `Asia/Ho_Chi_Minh` và khóa chống chạy chồng trong cùng tiến trình.
+2. Worker quét các file `.csv` trong `VIP_GUEST_IMPORT_DIR`.
+3. Mỗi file được xử lý độc lập; lỗi của một file không làm dừng các file còn lại.
+4. File thành công được chuyển vào `processed`; file lỗi được chuyển vào `failed` và có thêm file `.error.txt` nêu nguyên nhân.
 
 Kịch bản lỗi:
 
 - File không phải CSV: từ chối.
-- Dòng thiếu email/phone: ghi error log.
+- File sai quy ước tên khi chạy định kỳ: chuyển vào `failed`, không ảnh hưởng file khác.
+- Thiếu header, email sai định dạng hoặc thiếu phone/guest code: bỏ qua dòng và ghi error log.
 - Guest code/email trùng trong concert: bỏ qua dòng đó.
-- Worker lỗi giữa chừng: batch có thể retry idempotent.
+- Upload lại cùng file: unique constraint và `skipDuplicates` giữ cho import idempotent.
+- Cron đang chạy: lần kích hoạt mới trả về `IMPORT_ALREADY_RUNNING` thay vì xử lý chồng.
 
 ### UC18 - Quét QR online
 

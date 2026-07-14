@@ -2,12 +2,15 @@ import {
   Body,
   Controller,
   Get,
+  Param,
   Post,
   Query,
+  Res,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -78,6 +81,23 @@ export class VipGuestController {
       success: true,
       data: await this.vipGuestService.findBatches(user.sub, query),
     };
+  }
+
+  @Get('batches/:batchId/error-report')
+  @RequirePermissions(PERMISSIONS.ATTENDEE_VIEW_OWN)
+  @ApiOperation({ summary: 'Download invalid and duplicate row report' })
+  async downloadErrorReport(
+    @CurrentUser() user: UserContext,
+    @Param('batchId') batchId: string,
+    @Res() response: Response,
+  ) {
+    const report = await this.vipGuestService.getErrorReport(user.sub, batchId);
+    response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${encodeURIComponent(report.fileName)}"`,
+    );
+    response.send(report.content);
   }
 
   @Get()

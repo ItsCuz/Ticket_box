@@ -124,3 +124,21 @@ export async function getGuestImportBatches(query: GuestBatchQuery) {
   }>('/organizer/guests/batches', { params: query });
   return response.data.data;
 }
+
+export async function downloadGuestImportErrorReport(
+  batchId: string,
+  fileName: string,
+) {
+  const response = await axiosInstance.get<Blob>(
+    `/organizer/guests/batches/${batchId}/error-report`,
+    { responseType: 'blob' },
+  );
+  const objectUrl = URL.createObjectURL(response.data);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = `${fileName}-import-error.txt`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+}

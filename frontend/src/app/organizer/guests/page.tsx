@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   FileSpreadsheet,
   LoaderCircle,
   Search,
@@ -18,9 +19,11 @@ import {
   type OrganizerConcert,
 } from '@/lib/organizer-concerts';
 import {
+  downloadGuestImportErrorReport,
   getGuestImportBatches,
   getVipGuests,
   importVipGuests,
+  type GuestImportBatch,
   type GuestImportResult,
   type GuestListResponse,
   type GuestStatus,
@@ -66,6 +69,7 @@ export default function OrganizerGuestsPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [lastImport, setLastImport] = useState<GuestImportResult | null>(null);
   const [guests, setGuests] = useState<GuestListResponse>(emptyGuests);
+  const [batches, setBatches] = useState<GuestImportBatch[]>([]);
   const [batchCount, setBatchCount] = useState(0);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -97,6 +101,7 @@ export default function OrganizerGuestsPage() {
       }),
     ]);
     setGuests(guestResult);
+    setBatches(batchResult.items);
     setBatchCount(batchResult.pagination.total);
   }, [fetchGuests, selectedConcertId]);
 
@@ -121,6 +126,7 @@ export default function OrganizerGuestsPage() {
         if (isMounted) {
           setConcerts(concertResult.items);
           setGuests(guestResult);
+          setBatches(batchResult.items);
           setBatchCount(batchResult.pagination.total);
         }
       })
@@ -169,6 +175,15 @@ export default function OrganizerGuestsPage() {
     } finally {
       setIsImporting(false);
       setIsLoading(false);
+    }
+  };
+
+  const handleDownloadReport = async (batch: GuestImportBatch) => {
+    setError('');
+    try {
+      await downloadGuestImportErrorReport(batch.id, batch.file_name);
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
     }
   };
 
@@ -289,6 +304,17 @@ export default function OrganizerGuestsPage() {
                   ))}
                 </div>
               )}
+              {lastImport.batch.error_log_url && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-3 w-full"
+                  onClick={() => handleDownloadReport(lastImport.batch)}
+                >
+                  <Download />
+                  Tải báo cáo dòng lỗi/trùng
+                </Button>
+              )}
             </div>
           )}
         </form>
@@ -312,6 +338,54 @@ export default function OrganizerGuestsPage() {
               </p>
             </div>
           </div>
+
+          {batches.length > 0 && (
+            <div className="overflow-x-auto border border-white/10">
+              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                <thead className="bg-white/[0.03] text-xs uppercase text-[#8E89A8]">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">File import</th>
+                    <th className="px-4 py-3 font-medium">Kết quả</th>
+                    <th className="px-4 py-3 font-medium">Thời gian</th>
+                    <th className="px-4 py-3 font-medium">Báo cáo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/10">
+                  {batches.map((batch) => (
+                    <tr key={batch.id}>
+                      <td className="px-4 py-3 text-white">
+                        {batch.file_name}
+                      </td>
+                      <td className="px-4 py-3 text-[#AAA5C0]">
+                        {batch.success_rows} thành công · {batch.failed_rows} bỏ
+                        qua
+                      </td>
+                      <td className="px-4 py-3 text-[#AAA5C0]">
+                        {formatOrganizerDate(batch.created_at)}
+                      </td>
+                      <td className="px-4 py-3">
+                        {batch.error_log_url ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDownloadReport(batch)}
+                          >
+                            <Download />
+                            Tải file
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-emerald-300">
+                            Không có lỗi
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 border-y border-white/10 py-4 md:flex-row">
             <form className="flex flex-1 gap-2" onSubmit={handleSearch}>

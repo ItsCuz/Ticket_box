@@ -1,21 +1,44 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, Check, X } from 'lucide-react';
+import { ChevronLeft, Check, X, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { EventApprovalTabs } from '@/components/admin/events/EventApprovalTabs';
 import { RejectModal } from '@/components/admin/events/RejectModal';
-import { updateAdminEventStatus } from '@/lib/api/admin/events';
+import {
+  updateAdminEventStatus,
+  getAdminEventById,
+  AdminEventDetail,
+} from '@/lib/api/admin/events';
 
 export default function ApprovalDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
 
+  const [event, setEvent] = useState<AdminEventDetail | null>(null);
+  const [loading, setLoading] = useState(true);
   const [isRejectModalOpen, setRejectModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const fetchEvent = async () => {
+      try {
+        const response = await getAdminEventById(id);
+        if (response.success && response.data) {
+          setEvent(response.data);
+        }
+      } catch (error) {
+        console.error('Failed to load pending event detail', error);
+        toast.error('Không thể tải dữ liệu sự kiện');
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (id) fetchEvent();
+  }, [id]);
 
   const handleApprove = async () => {
     setIsSubmitting(true);
@@ -25,7 +48,9 @@ export default function ApprovalDetailPage() {
         throw new Error('Event status was not updated to PUBLISHED.');
       }
 
-      toast.success(`Sự kiện ${id} đã được duyệt thành công!`);
+      toast.success(
+        `Sự kiện "${event?.title || id}" đã được duyệt thành công!`,
+      );
       router.push('/admin/events/pending');
       router.refresh();
     } catch (error) {
@@ -45,7 +70,7 @@ export default function ApprovalDetailPage() {
       }
 
       toast.error(
-        `Đã từ chối sự kiện ${id}! Thông báo đã được gửi cho Organizer.`,
+        `Đã từ chối sự kiện "${event?.title || id}"! Thông báo đã được gửi cho Organizer.`,
       );
       setRejectModalOpen(false);
       router.push('/admin/events/pending');
@@ -72,10 +97,10 @@ export default function ApprovalDetailPage() {
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-xl font-bold text-gray-100">
-                Event Approval: {id}
+                Event Approval: {event?.title || id}
               </h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 shadow-[0_0_8px_rgba(234,179,8,0.2)]">
-                PENDING_REVIEW
+                {event?.status || 'PENDING_REVIEW'}
               </span>
             </div>
             <p className="text-sm text-gray-500 mt-0.5">
@@ -87,16 +112,16 @@ export default function ApprovalDetailPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setRejectModalOpen(true)}
-            disabled={isSubmitting}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium bg-red-500/10 text-red-500 border border-red-500/50 hover:bg-red-500 hover:text-white transition-all shadow-[0_0_10px_rgba(239,68,68,0.2)] hover:shadow-[0_0_15px_rgba(239,68,68,0.6)]"
+            disabled={isSubmitting || loading}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium bg-red-500/10 text-red-500 border border-red-500/50 hover:bg-red-500 hover:text-white transition-all shadow-[0_0_10px_rgba(239,68,68,0.2)] hover:shadow-[0_0_15px_rgba(239,68,68,0.6)] disabled:opacity-50"
           >
             <X size={18} />
             Reject Event
           </button>
           <button
             onClick={handleApprove}
-            disabled={isSubmitting}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium bg-emerald-600 text-white border border-emerald-500 hover:bg-emerald-500 transition-all shadow-[0_0_10px_rgba(16,185,129,0.4)] hover:shadow-[0_0_15px_rgba(16,185,129,0.8)]"
+            disabled={isSubmitting || loading}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium bg-emerald-600 text-white border border-emerald-500 hover:bg-emerald-500 transition-all shadow-[0_0_10px_rgba(16,185,129,0.4)] hover:shadow-[0_0_15px_rgba(16,185,129,0.8)] disabled:opacity-50"
           >
             <Check size={18} />
             Approve Event
@@ -107,7 +132,14 @@ export default function ApprovalDetailPage() {
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto px-6 pb-10">
         <div className="max-w-7xl mx-auto">
-          <EventApprovalTabs />
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-24 text-gray-400">
+              <Loader2 className="h-8 w-8 animate-spin text-purple-500 mb-4" />
+              <span>Đang tải thông tin chi tiết sự kiện...</span>
+            </div>
+          ) : (
+            <EventApprovalTabs event={event} />
+          )}
         </div>
       </div>
 

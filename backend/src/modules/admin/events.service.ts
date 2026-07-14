@@ -109,4 +109,28 @@ export class EventsService {
       status: updated.status,
     };
   }
+
+  async findOne(id: string) {
+    const concert = await this.prisma.concert.findUnique({
+      where: { id },
+      include: {
+        organizer: {
+          select: {
+            id: true,
+            full_name: true,
+            email: true,
+            phone: true,
+          },
+        },
+        ticket_types: true,
+      },
+    });
+
+    if (!concert) {
+      throw new NotFoundException(`Concert with ID ${id} not found`);
+    }
+
+    return concert;
+  }
 }
+

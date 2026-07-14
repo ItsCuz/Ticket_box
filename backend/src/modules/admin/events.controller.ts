@@ -21,6 +21,12 @@ export class EventsController {
     return { success: true, data };
   }
 
+  @Get(':id')
+  async getEventById(@Param('id') id: string) {
+    const data = await this.eventsService.findOne(id);
+    return { success: true, data };
+  }
+
   @Patch(':id/status')
   async updateStatus(
     @Param('id') id: string,
@@ -30,3 +36,4 @@ export class EventsController {
     return { success: true, data };
   }
 }
+

@@ -52,3 +52,38 @@ export const updateAdminEventStatus = async (
   });
   return response.data;
 };
+
+export interface AdminEventDetail {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  status: string;
+  starts_at: string;
+  ends_at: string;
+  sales_starts_at: string;
+  sales_ends_at: string;
+  venue_name: string;
+  cover_image_url?: string;
+  seat_map_url?: string;
+  organizer?: {
+    id: string;
+    full_name: string;
+    email: string;
+    phone?: string;
+  };
+  ticket_types?: Array<{
+    id: string;
+    name: string;
+    price: number;
+    total_quantity: number;
+    sold_quantity: number;
+  }>;
+}
+
+export const getAdminEventById = async (
+  id: string,
+): Promise<{ success: boolean; data: AdminEventDetail }> => {
+  const response = await axiosInstance.get(`/admin/events/${id}`);
+  return response.data;
+};

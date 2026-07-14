@@ -8,17 +8,17 @@ export class PaymentReconciliationService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  @Cron('0 */2 * * * *')
+  @Cron('0 */5 * * * *')
   async reconcilePendingPayments() {
     this.logger.log('Starting payment reconciliation cycle...');
 
-    // Find payments that are INITIATED or TIMEOUT and older than 15 minutes
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    // Find payments that are INITIATED, PENDING, or TIMEOUT and older than 10 minutes
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
 
     const pendingPayments = await this.prisma.payment.findMany({
       where: {
-        status: { in: ['INITIATED', 'TIMEOUT'] },
-        created_at: { lt: fifteenMinutesAgo },
+        status: { in: ['INITIATED', 'PENDING', 'TIMEOUT'] },
+        created_at: { lt: tenMinutesAgo },
       },
     });
 

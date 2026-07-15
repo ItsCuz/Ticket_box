@@ -62,27 +62,69 @@ export class CheckinService {
         continue; // Chuyển sang vé tiếp theo
       }
 
+      const incomingScannedAt = new Date(record.scanned_at);
+
       const existingSuccess = await tx.checkinEvent.findFirst({
         where: { ticket_id: ticket.id, result: 'ACCEPTED' },
       });
 
       if (existingSuccess) {
-        await tx.checkinEvent.create({
-          data: {
-            id: uuidv4(),
-            ticket_id: ticket.id,
-            qr_token_hash: record.ticket_code,
-            staff_id: staffId,
-            device_id: device.id,
-            scanned_at: new Date(record.scanned_at),
-            result: 'DUPLICATE',
-            reason: 'Vé đã được quét chấp thuận trước đó',
-            sync_batch_id,
-            mode: 'OFFLINE_SYNC',
-          },
-        });
-        batchResults.push({ qr_token_hash: record.ticket_code, result: 'DUPLICATE' });
-        continue;
+        const existingScannedAt = new Date(existingSuccess.scanned_at);
+
+        // 🟢 CẬP NHẬT LOGIC FIRST-TO-SCAN WINS
+        if (incomingScannedAt < existingScannedAt) {
+          // 1. Tước quyền (Revoke) bản ghi hiện tại thành DUPLICATE
+          await tx.checkinEvent.update({
+            where: { id: existingSuccess.id },
+            data: {
+              result: 'DUPLICATE',
+              reason: 'Bị tước quyền do có bản ghi offline quét sớm hơn được đồng bộ muộn',
+            }
+          });
+
+          // 2. Cấp quyền ACCEPTED cho bản ghi mới này
+          await tx.checkinEvent.create({
+            data: {
+              id: uuidv4(),
+              ticket_id: ticket.id,
+              qr_token_hash: record.ticket_code,
+              staff_id: staffId,
+              device_id: device.id,
+              scanned_at: incomingScannedAt,
+              result: 'ACCEPTED',
+              reason: 'Chấp thuận do có thời gian quét offline sớm nhất',
+              sync_batch_id,
+              mode: 'OFFLINE_SYNC',
+            },
+          });
+
+          // 3. Cập nhật lại thời gian scanned_at thật của ticket
+          await tx.ticket.update({
+            where: { id: ticket.id },
+            data: { status: 'SCANNED', scanned_at: incomingScannedAt }
+          });
+
+          batchResults.push({ qr_token_hash: record.ticket_code, result: 'ACCEPTED' });
+          continue;
+        } else {
+          // Bản ghi mới quét muộn hơn hoặc bằng, nó là DUPLICATE
+          await tx.checkinEvent.create({
+            data: {
+              id: uuidv4(),
+              ticket_id: ticket.id,
+              qr_token_hash: record.ticket_code,
+              staff_id: staffId,
+              device_id: device.id,
+              scanned_at: incomingScannedAt,
+              result: 'DUPLICATE',
+              reason: 'Vé đã được quét chấp thuận trước đó với thời gian quét sớm hơn',
+              sync_batch_id,
+              mode: 'OFFLINE_SYNC',
+            },
+          });
+          batchResults.push({ qr_token_hash: record.ticket_code, result: 'DUPLICATE' });
+          continue;
+        }
       }
 
       // Hợp lệ
@@ -175,7 +217,8 @@ export class CheckinService {
         return { success: false, message: 'Trạng thái vé không hợp lệ! Vé đã dùng hoặc bị hủy.' };
       }
 
-      // 3. Chống quét trùng lặp
+      // 3. Chống quét trùng lặp với logic First-to-Scan wins
+      const incomingScannedAt = new Date(scannedAt);
       const existingSuccess = await tx.checkinEvent.findFirst({
         where: {
           ticket_id: ticket.id,
@@ -184,20 +227,35 @@ export class CheckinService {
       });
 
       if (existingSuccess) {
-        await tx.checkinEvent.create({
-          data: {
-            id: uuidv4(),
-            ticket_id: ticket.id,
-            qr_token_hash: ticketCode,
-            staff_id: staffId,
-            device_id: device.id,
-            scanned_at: new Date(scannedAt),
-            result: 'DUPLICATE',
-            reason: `Vé đã được quét chấp thuận trước đó tại cổng luồng trực tuyến.`,
-            mode: 'ONLINE',
-          },
-        });
-        return { success: false, message: 'Cảnh báo! Vé này đã được quét vào cửa trước đó.' };
+        const existingScannedAt = new Date(existingSuccess.scanned_at);
+
+        if (incomingScannedAt < existingScannedAt) {
+          // Tước quyền bản ghi hiện tại
+          await tx.checkinEvent.update({
+            where: { id: existingSuccess.id },
+            data: {
+              result: 'DUPLICATE',
+              reason: 'Bị tước quyền do có thiết bị khác quét sớm hơn',
+            }
+          });
+
+          // Cho phép bản ghi này pass xuống bước 4 để tạo record ACCEPTED
+        } else {
+          await tx.checkinEvent.create({
+            data: {
+              id: uuidv4(),
+              ticket_id: ticket.id,
+              qr_token_hash: ticketCode,
+              staff_id: staffId,
+              device_id: device.id,
+              scanned_at: incomingScannedAt,
+              result: 'DUPLICATE',
+              reason: `Vé đã được quét chấp thuận trước đó tại thời điểm sớm hơn.`,
+              mode: 'ONLINE',
+            },
+          });
+          return { success: false, message: 'Cảnh báo! Vé này đã được quét vào cửa trước đó.' };
+        }
       }
 
       // 4. Chấp thuận hợp lệ

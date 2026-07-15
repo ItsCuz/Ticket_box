@@ -35,8 +35,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
     setIsLoading(true);
     try {
-      //const uniqueId = Device.deviceId || Device.modelId || 'unknown-device';
-      const uniqueId = 'atus-device';
+      // Lấy ID thật đã được App.tsx ghi vào SecureStore
+      const uniqueId = await apiService.getStoredDeviceId() || 'unknown-device';
 
       console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
       console.log('📱 MÃ THIẾT BỊ THẬT CỦA BẠN LÀ:', uniqueId);

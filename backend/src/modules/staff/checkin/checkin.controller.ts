@@ -7,6 +7,7 @@ import {
   UseGuards,
   Request,
   Query,
+  BadRequestException,
 } from '@nestjs/common';
 import { CheckinService } from './checkin.service';
 import { JwtAuthGuard } from '../../../core/gateway/guards/jwt-auth.guard';
@@ -111,10 +112,14 @@ async getValidTickets(@Query() query: GetValidTicketsQueryDto) { // 🟢 Sử d�
   async onlineCheckIn(@Body() dto: CheckinRecordDto, @Request() req: any) {
     const staffId = req.user.sub; // Lấy ID tài khoản Staff từ token JWT
 
-    // 🟢 ĐỐI SOÁT AN TOÀN: Nếu Mobile gửi lên lỗi, ép dùng chuỗi thiết bị chuẩn để khớp DB
+    // 🟢 ĐỐI SOÁT AN TOÀN: Bắt buộc phải có device_id từ thiết bị quét
     const cleanDeviceId = (typeof dto.device_id === 'string' && dto.device_id.trim() !== '') 
-      ? dto.device_id 
-      : 'atus-device';
+      ? dto.device_id.trim()
+      : null;
+      
+    if (!cleanDeviceId) {
+      throw new BadRequestException('Mã thiết bị (device_id) bị thiếu hoặc không hợp lệ!');
+    }
     
     /// 🟢 Truyền dto.device_id nhận được từ Mobile App xuống Service
     return this.checkinService.onlineCheckIn(

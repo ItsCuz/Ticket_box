@@ -118,7 +118,7 @@ class CheckinService {
   async onlineCheckIn(ticketCode: string): Promise<CheckInResult> {
     try {
       const timestamp = new Date().toISOString();
-      const deviceId = await apiService.getStoredDeviceId() || 'atus-device';
+      const deviceId = await apiService.getStoredDeviceId() || 'unknown-device';
       
       const response = await apiService.onlineCheckIn(ticketCode, timestamp, deviceId);
       let finalStatus: 'ACCEPTED' | 'DUPLICATE' | 'INVALID' = 'INVALID';

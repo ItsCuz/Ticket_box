@@ -384,6 +384,7 @@ async function main() {
   console.log('Seeding Checkin Devices...');
   
   const assignedStaff = staffs[0];
+  const assignedStaff2 = staffs[1];
   const targetConcertId = 'a112f6d4-d832-4cf1-8157-c80ca3fa5d1a'; // 🟢 Trỏ đúng vào ID cố định ở trên
   // 1. 🟢 Tìm Concert có trạng thái PUBLISHED đầu tiên trong Database
   const validConcert = await prisma.concert.findUnique({
@@ -398,20 +399,37 @@ async function main() {
 
     // 3. 🟢 Đăng ký/Cập nhật thiết bị soát vé vào đúng Concert này
     const checkinDevice = await prisma.checkinDevice.upsert({
-      where: { device_code: 'atus-device' },
+      where: { device_code: 'b13c8674cc232d93' },
       update: {
         staff_id: assignedStaff.id,       
         concert_id: validConcert.id,
       },
       create: {
-        device_code: 'atus-device',
-        name: 'Anh Tus', 
+        device_code: 'b13c8674cc232d93',
+        name: 'Thiết bị Staff 1', 
         staff_id: assignedStaff.id,       
         concert_id: validConcert.id,     
         created_at: new Date(),   
       },
     });
     console.log(`✅ Registered device '${checkinDevice.device_code}' successfully for Concert: "${validConcert.title}"`);
+
+    // Thiết bị 2 cho staff2
+    const checkinDevice2 = await prisma.checkinDevice.upsert({
+      where: { device_code: '5a9a03ff19a6d81a' },
+      update: {
+        staff_id: assignedStaff2.id,       
+        concert_id: validConcert.id,
+      },
+      create: {
+        device_code: '5a9a03ff19a6d81a',
+        name: 'Thiết bị Staff 2', 
+        staff_id: assignedStaff2.id,       
+        concert_id: validConcert.id,     
+        created_at: new Date(),   
+      },
+    });
+    console.log(`✅ Registered device '${checkinDevice2.device_code}' successfully for Concert: "${validConcert.title}"`);
 
     // 🟢 ĐOẠN BỔ SUNG: Tìm một vé có thật của concert này vừa được sinh ra ở trên
     const testTicket = await prisma.ticket.findFirst({

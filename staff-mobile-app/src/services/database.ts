@@ -46,7 +46,7 @@ class DatabaseService {
             concert_id TEXT
           );
 
-          CREATE TABLE IF NOT EXISTS checkin_logs (
+          CREATE TABLE IF NOT EXISTS checkin_events (
             id TEXT PRIMARY KEY,
             ticket_code TEXT,
             scanned_at TEXT,
@@ -142,27 +142,28 @@ class DatabaseService {
     deviceId: string,
     concertId: string,
     result: string,
-    reason: string
+    reason: string,
+    syncStatus: number = 0
   ): Promise<void> {
     const db = await this.ensureDbReady();
     await db.runAsync(
-      `INSERT INTO checkin_logs (id, ticket_code, scanned_at, device_id, concert_id, result, reason, sync_status) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
-      [id, ticketCode, scannedAt, deviceId, concertId, result, reason]
+      `INSERT INTO checkin_events (id, ticket_code, scanned_at, device_id, concert_id, result, reason, sync_status) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, ticketCode, scannedAt, deviceId, concertId, result, reason, syncStatus]
     );
   }
 
   async getPendingCheckIns(): Promise<CheckInLogLocal[]> {
     const db = await this.ensureDbReady();
     return await db.getAllAsync<CheckInLogLocal>(
-      'SELECT * FROM checkin_logs WHERE sync_status = 0'
+      'SELECT * FROM checkin_events WHERE sync_status = 0'
     );
   }
 
   async markCheckInAsSynced(ticketCode: string): Promise<void> {
     const db = await this.ensureDbReady();
     await db.runAsync(
-      'UPDATE checkin_logs SET sync_status = 1 WHERE ticket_code = ?',
+      'UPDATE checkin_events SET sync_status = 1 WHERE ticket_code = ?',
       [ticketCode]
     );
   }
@@ -185,7 +186,7 @@ class DatabaseService {
       'SELECT COUNT(*) as count FROM tickets WHERE concert_id = ? AND is_checked_in = 1', [concertId]
     );
     const pendingLogs = await db.getFirstAsync<{ count: number }>(
-      'SELECT COUNT(*) as count FROM checkin_logs WHERE sync_status = 0'
+      'SELECT COUNT(*) as count FROM checkin_events WHERE sync_status = 0'
     );
 
     return {
@@ -198,7 +199,7 @@ class DatabaseService {
   async clearConcertData(concertId: string): Promise<void> {
     const db = await this.ensureDbReady();
     await db.runAsync('DELETE FROM tickets WHERE concert_id = ?', [concertId]);
-    await db.runAsync('DELETE FROM checkin_logs WHERE concert_id = ?', [concertId]);
+    await db.runAsync('DELETE FROM checkin_events WHERE concert_id = ?', [concertId]);
   }
 
   getDb(): SQLite.SQLiteDatabase | null {

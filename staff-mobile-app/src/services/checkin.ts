@@ -127,7 +127,21 @@ class CheckinService {
         finalStatus = 'ACCEPTED';
         try {
           await databaseService.markTicketAsCheckedIn(ticketCode);
-          console.log(`✨ [SOLARIS] Đã đồng bộ trạng thái quét Online thành công xuống SQLite cho vé: ${ticketCode}`);
+          
+          // THÊM: Ghi lại lịch sử quét thành công vào SQLite
+          const concertId = await apiService.getStoredConcertId() || 'unknown';
+          await databaseService.createCheckInLog(
+            generateLocalLogId(),
+            ticketCode,
+            timestamp,
+            deviceId,
+            concertId,
+            'ACCEPTED',
+            response.message || 'Hợp lệ trực tuyến',
+            1 // syncStatus = 1 vì đã đồng bộ trực tiếp lên server thành công
+          );
+
+          console.log(`🎟️ [SOLARIS] Đã đồng bộ trạng thái quét Online thành công xuống SQLite cho vé: ${ticketCode}`);
         } catch (dbError) {
           console.warn('⚠️ Không thể cập nhật nhanh vào SQLite local:', dbError);
         }

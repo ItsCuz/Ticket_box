@@ -17,7 +17,7 @@ export class PaymentReconciliationService {
 
     const pendingPayments = await this.prisma.payment.findMany({
       where: {
-        status: { in: ['INITIATED', 'PENDING', 'TIMEOUT'] },
+        status: { in: ['INITIATED', 'TIMEOUT'] },
         created_at: { lt: tenMinutesAgo },
       },
     });

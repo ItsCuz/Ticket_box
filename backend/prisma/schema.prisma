@@ -180,17 +180,19 @@ model User {
 
   role Role @relation(fields: [role_id], references: [id])
 
-  concerts             Concert[]
-  orders               Order[]
-  tickets              Ticket[]
-  checkin_devices      CheckinDevice[]
-  checkin_events       CheckinEvent[]
-  artist_documents     ArtistDocument[]
-  guest_import_batches GuestImportBatch[]
-  notifications        Notification[]
-  audit_logs           AuditLog[]
-  refresh_tokens       RefreshToken[]
-  user_favorites       UserFavorite[]
+  concerts                          Concert[]
+  orders                            Order[]
+  tickets                           Ticket[]
+  checkin_devices                   CheckinDevice[]
+  checkin_events                    CheckinEvent[]
+  artist_documents                  ArtistDocument[]
+  guest_import_batches              GuestImportBatch[]
+  notifications                     Notification[]
+  audit_logs                        AuditLog[]
+  refresh_tokens                    RefreshToken[]
+  user_favorites                    UserFavorite[]
+  concert_staff_assignments         ConcertStaffAssignment[] @relation("ConcertStaffMember")
+  concert_staff_assignments_created ConcertStaffAssignment[] @relation("ConcertStaffAssigner")
 
   @@index([role_id])
   @@map("users")
@@ -212,29 +214,30 @@ model RefreshToken {
 }
 
 model Concert {
-  id               String        @id @default(uuid()) @db.Uuid
-  organizer_id     String        @db.Uuid
-  title            String
-  category         EventCategory @default(CONCERT)
-  artist_name      String
-  artist_bio       String?
-  description      String?
-  artist_image_url String?
-  cover_image_url  String?
-  thumbnail_url    String?
-  seat_map_url     String?
-  venue_name       String
-  venue_address    String?
-  city_code        String?
-  google_map_url   String?
-  starts_at        DateTime      @db.Timestamptz
-  ends_at          DateTime?     @db.Timestamptz
-  sales_starts_at  DateTime      @db.Timestamptz
-  sales_ends_at    DateTime      @db.Timestamptz
-  min_price        Decimal       @default(0) @db.Decimal(12, 2)
-  status           ConcertStatus @default(DRAFT)
-  created_at       DateTime      @default(now()) @db.Timestamptz
-  updated_at       DateTime      @default(now()) @updatedAt @db.Timestamptz
+  id                   String        @id @default(uuid()) @db.Uuid
+  organizer_id         String        @db.Uuid
+  title                String
+  category             EventCategory @default(CONCERT)
+  artist_name          String
+  artist_bio           String?
+  description          String?
+  artist_image_url     String?
+  cover_image_url      String?
+  thumbnail_url        String?
+  seat_map_url         String?
+  venue_name           String
+  venue_address        String?
+  city_code            String?
+  google_map_url       String?
+  starts_at            DateTime      @db.Timestamptz
+  ends_at              DateTime?     @db.Timestamptz
+  sales_starts_at      DateTime      @db.Timestamptz
+  sales_ends_at        DateTime      @db.Timestamptz
+  min_price            Decimal       @default(0) @db.Decimal(12, 2)
+  required_staff_count Int           @default(1)
+  status               ConcertStatus @default(DRAFT)
+  created_at           DateTime      @default(now()) @db.Timestamptz
+  updated_at           DateTime      @default(now()) @updatedAt @db.Timestamptz
 
   organizer User @relation(fields: [organizer_id], references: [id])
 
@@ -248,30 +251,49 @@ model Concert {
   notifications        Notification[]
   concert_artists      ConcertArtist[]
   user_favorites       UserFavorite[]
+  staff_assignments    ConcertStaffAssignment[]
 
   @@index([status, starts_at])
   @@map("concerts")
 }
 
+model ConcertStaffAssignment {
+  id                  String   @id @default(uuid()) @db.Uuid
+  concert_id          String   @db.Uuid
+  staff_id            String   @db.Uuid
+  assigned_by         String   @db.Uuid
+  password_ciphertext String?  @db.VarChar(512)
+  assigned_at         DateTime @default(now()) @db.Timestamptz
+
+  concert  Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
+  staff    User    @relation("ConcertStaffMember", fields: [staff_id], references: [id])
+  assigner User    @relation("ConcertStaffAssigner", fields: [assigned_by], references: [id])
+
+  @@unique([concert_id, staff_id])
+  @@index([staff_id])
+  @@index([assigned_by])
+  @@map("concert_staff_assignments")
+}
+
 model TicketType {
-  id                String    @id @default(uuid()) @db.Uuid
-  concert_id        String    @db.Uuid
+  id                String         @id @default(uuid()) @db.Uuid
+  concert_id        String         @db.Uuid
   code              String
   name              String
-  price             Decimal   @db.Decimal(12, 2)
-  currency          String    @default("VND") @db.Char(3)
+  price             Decimal        @db.Decimal(12, 2)
+  currency          String         @default("VND") @db.Char(3)
   total_quantity    Int
-  reserved_quantity Int       @default(0)
-  sold_quantity     Int       @default(0)
-  max_per_user      Int             @default(2)
-  type              TicketZoneType  @default(SEATING)
+  reserved_quantity Int            @default(0)
+  sold_quantity     Int            @default(0)
+  max_per_user      Int            @default(2)
+  type              TicketZoneType @default(SEATING)
   color_code        String?
   svg_ref           String?
   detailed_map_url  String?
-  sales_starts_at   DateTime?       @db.Timestamptz
-  sales_ends_at     DateTime?       @db.Timestamptz
-  created_at        DateTime        @default(now()) @db.Timestamptz
-  updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz
+  sales_starts_at   DateTime?      @db.Timestamptz
+  sales_ends_at     DateTime?      @db.Timestamptz
+  created_at        DateTime       @default(now()) @db.Timestamptz
+  updated_at        DateTime       @default(now()) @updatedAt @db.Timestamptz
 
   concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
 
@@ -561,11 +583,11 @@ model Artist {
 }
 
 model ConcertArtist {
-  id         String   @id @default(uuid()) @db.Uuid
-  concert_id String   @db.Uuid
-  artist_id  String   @db.Uuid
-  is_headliner Boolean @default(false)
-  created_at DateTime @default(now()) @db.Timestamptz
+  id           String   @id @default(uuid()) @db.Uuid
+  concert_id   String   @db.Uuid
+  artist_id    String   @db.Uuid
+  is_headliner Boolean  @default(false)
+  created_at   DateTime @default(now()) @db.Timestamptz
 
   concert Concert @relation(fields: [concert_id], references: [id], onDelete: Cascade)
   artist  Artist  @relation(fields: [artist_id], references: [id], onDelete: Cascade)

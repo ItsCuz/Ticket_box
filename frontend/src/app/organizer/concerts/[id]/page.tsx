@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   CalendarClock,
+  KeyRound,
   LoaderCircle,
   Map,
   MapPin,
@@ -20,10 +21,12 @@ import { ConcertStatusBadge } from '@/components/features/organizer/concert-stat
 import {
   getApiErrorMessage,
   getOrganizerConcert,
+  getOrganizerConcertStaff,
   removeOrganizerConcert,
   submitOrganizerConcertForReview,
   type EventCategory,
   type OrganizerConcert,
+  type OrganizerConcertStaffSummary,
 } from '@/lib/organizer-concerts';
 import { toFrontendAssetUrl } from '@/lib/api/upload';
 
@@ -46,6 +49,8 @@ export default function OrganizerConcertDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const [concert, setConcert] = useState<OrganizerConcert | null>(null);
+  const [staffSummary, setStaffSummary] =
+    useState<OrganizerConcertStaffSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRemoving, setIsRemoving] = useState(false);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
@@ -53,9 +58,15 @@ export default function OrganizerConcertDetailPage() {
 
   useEffect(() => {
     let isMounted = true;
-    getOrganizerConcert(params.id)
-      .then((result) => {
-        if (isMounted) setConcert(result);
+    Promise.all([
+      getOrganizerConcert(params.id),
+      getOrganizerConcertStaff(params.id),
+    ])
+      .then(([concertResult, staffResult]) => {
+        if (isMounted) {
+          setConcert(concertResult);
+          setStaffSummary(staffResult);
+        }
       })
       .catch((requestError) => {
         if (isMounted) setError(getApiErrorMessage(requestError));
@@ -234,7 +245,7 @@ export default function OrganizerConcertDetailPage() {
         </div>
       </section>
 
-      <section className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-px overflow-hidden border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-5">
         {[
           {
             label: 'Hạng vé',
@@ -256,6 +267,11 @@ export default function OrganizerConcertDetailPage() {
             value: concert.counts?.orders ?? 0,
             icon: Users,
           },
+          {
+            label: 'Nhân viên soát vé',
+            value: `${staffSummary?.assigned_staff_count ?? 0}/${concert.required_staff_count}`,
+            icon: Users,
+          },
         ].map((metric) => {
           const Icon = metric.icon;
           return (
@@ -268,6 +284,65 @@ export default function OrganizerConcertDetailPage() {
             </div>
           );
         })}
+      </section>
+
+      <section className="border-t border-white/10 pt-7">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div>
+            <h2 className="text-base font-semibold">
+              Tài khoản nhân viên soát vé
+            </h2>
+            <p className="mt-1 text-sm text-[#8E89A8]">
+              Admin cấp tài khoản và mật khẩu để bạn bàn giao cho nhân viên soát
+              vé của sự kiện.
+            </p>
+          </div>
+          <p className="text-sm text-[#C4C0D2]">
+            Đã cấp {staffSummary?.assigned_staff_count ?? 0}/
+            {concert.required_staff_count}
+          </p>
+        </div>
+
+        <div className="mt-5 overflow-x-auto border border-white/10">
+          <table className="w-full min-w-[620px] text-left text-sm">
+            <thead className="border-b border-white/10 bg-white/[0.03] text-xs uppercase text-[#8E89A8]">
+              <tr>
+                <th className="px-4 py-3 font-medium">Tài khoản</th>
+                <th className="px-4 py-3 font-medium">Mật khẩu</th>
+                <th className="px-4 py-3 font-medium">Ngày cấp</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/10">
+              {staffSummary?.staff_accounts.map((staff) => (
+                <tr key={staff.id}>
+                  <td className="px-4 py-3 font-mono text-white">
+                    {staff.email}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-amber-200">
+                    <span className="inline-flex items-center gap-2">
+                      <KeyRound className="size-4" />
+                      {staff.password || 'Không có dữ liệu'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-[#C4C0D2]">
+                    {formatDate(staff.assigned_at)}
+                  </td>
+                </tr>
+              ))}
+              {!staffSummary?.staff_accounts.length && (
+                <tr>
+                  <td
+                    colSpan={3}
+                    className="px-4 py-8 text-center text-[#8E89A8]"
+                  >
+                    Chưa có tài khoản Staff được cấp. Danh sách sẽ xuất hiện sau
+                    khi Admin duyệt sự kiện.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="grid gap-8 border-t border-white/10 pt-7 lg:grid-cols-2">

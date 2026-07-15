@@ -11,7 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { uploadFile } from '@/lib/api/upload';
+import { toFrontendAssetUrl, uploadFile } from '@/lib/api/upload';
 import {
   getApiErrorMessage,
   getOrganizerConcerts,
@@ -405,7 +405,7 @@ export default function OrganizerArtistDocumentsPage() {
 
                   <div className="flex flex-wrap gap-2">
                     <a
-                      href={document.file_url}
+                      href={toFrontendAssetUrl(document.file_url)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex h-10 items-center justify-center border border-[#352F5F] px-4 text-sm text-white hover:bg-[#352F5F]/40"

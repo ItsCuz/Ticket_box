@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConcertStatus, EventCategory, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
+import { decryptStaffPassword } from '../../../core/security/staff-credential.crypto';
 import { ConcertQueryDto } from './dto/concert-query.dto';
 import { CreateConcertDto } from './dto/create-concert.dto';
 import { UpdateConcertDto } from './dto/update-concert.dto';
@@ -29,6 +30,7 @@ export class ConcertService {
         thumbnail_url: this.optionalText(dto.thumbnail_url),
         venue_name: dto.venue_name.trim(),
         venue_address: this.optionalText(dto.venue_address),
+        required_staff_count: dto.required_staff_count,
         ...dates,
         status: ConcertStatus.DRAFT,
       },
@@ -74,6 +76,7 @@ export class ConcertService {
               ticket_types: true,
               orders: true,
               tickets: true,
+              staff_assignments: true,
             },
           },
         },
@@ -105,6 +108,7 @@ export class ConcertService {
             ticket_types: true,
             orders: true,
             tickets: true,
+            staff_assignments: true,
           },
         },
         ticket_types: {
@@ -165,6 +169,17 @@ export class ConcertService {
       });
     }
 
+    if (
+      dto.required_staff_count !== undefined &&
+      current.status !== ConcertStatus.DRAFT
+    ) {
+      throw new ConflictException({
+        code: 'STAFF_REQUIREMENT_LOCKED',
+        message:
+          'Số lượng nhân viên soát vé chỉ có thể thay đổi khi concert còn là bản nháp.',
+      });
+    }
+
     const dates = this.validateDates({
       starts_at: dto.starts_at ?? current.starts_at.toISOString(),
       ends_at:
@@ -202,6 +217,9 @@ export class ConcertService {
         ...(dto.venue_address !== undefined
           ? { venue_address: this.optionalText(dto.venue_address) }
           : {}),
+        ...(dto.required_staff_count !== undefined
+          ? { required_staff_count: dto.required_staff_count }
+          : {}),
         ...dates,
       },
       select: this.concertSummarySelect,
@@ -223,6 +241,45 @@ export class ConcertService {
       data: { status: ConcertStatus.PENDING_REVIEW },
       select: this.concertSummarySelect,
     });
+  }
+
+  async getAssignedStaff(organizerId: string, concertId: string) {
+    const concert = await this.prisma.concert.findFirst({
+      where: { id: concertId, organizer_id: organizerId },
+      select: {
+        id: true,
+        required_staff_count: true,
+        staff_assignments: {
+          orderBy: { assigned_at: 'asc' },
+          select: {
+            assigned_at: true,
+            password_ciphertext: true,
+            staff: {
+              select: {
+                id: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!concert) {
+      throw this.notFound();
+    }
+
+    return {
+      concert_id: concert.id,
+      required_staff_count: concert.required_staff_count,
+      assigned_staff_count: concert.staff_assignments.length,
+      staff_accounts: concert.staff_assignments.map((assignment) => ({
+        id: assignment.staff.id,
+        email: assignment.staff.email,
+        password: decryptStaffPassword(assignment.password_ciphertext),
+        assigned_at: assignment.assigned_at,
+      })),
+    };
   }
 
   async remove(organizerId: string, concertId: string) {
@@ -296,8 +353,7 @@ export class ConcertService {
     if (salesEndsAt > startsAt) {
       throw new BadRequestException({
         code: 'SALES_ENDS_AFTER_CONCERT_START',
-        message:
-          'Thời gian đóng bán không được sau thời gian bắt đầu concert.',
+        message: 'Thời gian đóng bán không được sau thời gian bắt đầu concert.',
       });
     }
 
@@ -327,6 +383,7 @@ export class ConcertService {
         ticket_types: number;
         orders: number;
         tickets: number;
+        staff_assignments: number;
       };
     },
   >(concert: T) {
@@ -337,6 +394,7 @@ export class ConcertService {
         ticket_types: _count.ticket_types,
         orders: _count.orders,
         tickets: _count.tickets,
+        assigned_staff: _count.staff_assignments,
       },
     };
   }
@@ -365,6 +423,7 @@ export class ConcertService {
     ends_at: true,
     sales_starts_at: true,
     sales_ends_at: true,
+    required_staff_count: true,
     status: true,
     created_at: true,
     updated_at: true,

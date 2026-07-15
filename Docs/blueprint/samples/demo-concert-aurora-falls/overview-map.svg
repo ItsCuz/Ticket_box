@@ -1,0 +1,43 @@
+<svg viewBox="0 0 960 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Aurora Falls concert overview map</title>
+  <desc id="desc">Interactive overview with SVIP, VIP and General Admission zones.</desc>
+  <defs>
+    <style>
+      .zone { cursor: pointer; transition: opacity .2s ease; }
+      .zone:hover { opacity: .82; }
+      .label { fill: #fff; font-family: Arial, sans-serif; font-size: 22px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+      .sub { fill: #e5e7eb; font-family: Arial, sans-serif; font-size: 13px; text-anchor: middle; pointer-events: none; }
+      .legend { fill: #cbd5e1; font-family: Arial, sans-serif; font-size: 13px; }
+    </style>
+  </defs>
+  <rect width="960" height="640" fill="#0b1020"/>
+  <rect x="36" y="28" width="888" height="584" rx="28" fill="#111827" stroke="#334155" stroke-width="2"/>
+
+  <g id="stage">
+    <path d="M250 70 Q480 20 710 70 L680 135 Q480 103 280 135 Z" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+    <text x="480" y="91" class="label">STAGE</text>
+    <text x="480" y="116" class="sub">NEON HORIZON</text>
+  </g>
+
+  <g data-zone-ref="zone_svip" class="zone">
+    <path d="M350 155 Q480 130 610 155 L630 280 Q480 250 330 280 Z" fill="#A855F7" stroke="#e9d5ff" stroke-width="3"/>
+    <text x="480" y="205" class="label">SVIP</text>
+    <text x="480" y="232" class="sub">SEATING - 18 SEATS</text>
+  </g>
+
+  <g data-zone-ref="zone_vip" class="zone">
+    <path d="M230 305 Q480 260 730 305 L760 445 Q480 390 200 445 Z" fill="#3B82F6" stroke="#bfdbfe" stroke-width="3"/>
+    <text x="480" y="350" class="label">VIP</text>
+    <text x="480" y="378" class="sub">SEATING - 30 SEATS</text>
+  </g>
+
+  <g data-zone-ref="zone_ga" class="zone">
+    <path d="M135 475 Q480 410 825 475 L795 555 Q480 500 165 555 Z" fill="#F59E0B" stroke="#fde68a" stroke-width="3"/>
+    <text x="480" y="476" class="label">GENERAL ADMISSION</text>
+    <text x="480" y="503" class="sub">STANDING - 120 TICKETS</text>
+  </g>
+
+  <circle cx="72" cy="580" r="7" fill="#A855F7"/><text x="88" y="585" class="legend">SVIP seating</text>
+  <circle cx="225" cy="580" r="7" fill="#3B82F6"/><text x="241" y="585" class="legend">VIP seating</text>
+  <circle cx="368" cy="580" r="7" fill="#F59E0B"/><text x="384" y="585" class="legend">GA standing</text>
+</svg>

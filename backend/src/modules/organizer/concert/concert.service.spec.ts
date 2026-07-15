@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { ConcertStatus, EventCategory } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
+import { encryptStaffPassword } from '../../../core/security/staff-credential.crypto';
 import { ConcertService } from './concert.service';
+
+process.env.STAFF_CREDENTIAL_ENCRYPTION_KEY = 'staff-test-encryption-key';
 
 describe('ConcertService', () => {
   const prisma = {
@@ -30,6 +33,7 @@ describe('ConcertService', () => {
     seat_map_url: 'https://example.com/layouts/overview.svg',
     venue_name: 'My Dinh Stadium',
     venue_address: 'Ha Noi',
+    required_staff_count: 8,
     sales_starts_at: '2026-10-01T02:00:00.000Z',
     sales_ends_at: '2026-12-20T10:00:00.000Z',
     starts_at: '2026-12-20T12:00:00.000Z',
@@ -58,6 +62,7 @@ describe('ConcertService', () => {
           title: string;
           category: EventCategory;
           seat_map_url: string | null;
+          required_staff_count: number;
         };
       },
     ];
@@ -65,6 +70,7 @@ describe('ConcertService', () => {
     expect(createArgs.data.status).toBe(ConcertStatus.DRAFT);
     expect(createArgs.data.title).toBe('TicketBox Live');
     expect(createArgs.data.category).toBe(EventCategory.CONCERT);
+    expect(createArgs.data.required_staff_count).toBe(8);
     expect(createArgs.data.seat_map_url).toBe(
       'https://example.com/layouts/overview.svg',
     );
@@ -107,6 +113,36 @@ describe('ConcertService', () => {
     await expect(
       service.findOne('organizer-1', 'concert-owned-by-someone-else'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('returns only staff accounts assigned to an owned concert', async () => {
+    prisma.concert.findFirst.mockResolvedValue({
+      id: 'concert-1',
+      required_staff_count: 2,
+      staff_assignments: [
+        {
+          assigned_at: new Date('2026-07-14T08:00:00.000Z'),
+          password_ciphertext: encryptStaffPassword('TB@1staff-demo'),
+          staff: {
+            id: 'staff-1',
+            email: 'staff1@ticketbox.com',
+          },
+        },
+      ],
+    });
+
+    const result = await service.getAssignedStaff('organizer-1', 'concert-1');
+
+    expect(prisma.concert.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'concert-1', organizer_id: 'organizer-1' },
+      }),
+    );
+    expect(result.assigned_staff_count).toBe(1);
+    expect(result.staff_accounts[0].email).toBe('staff1@ticketbox.com');
+    expect(result.staff_accounts[0].password).toBe('TB@1staff-demo');
+    expect(result.staff_accounts[0]).not.toHaveProperty('full_name');
+    expect(result.staff_accounts[0]).not.toHaveProperty('phone');
   });
 
   it('hard deletes a draft concert without orders', async () => {

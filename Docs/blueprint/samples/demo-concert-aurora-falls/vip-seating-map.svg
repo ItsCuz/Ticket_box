@@ -1,0 +1,54 @@
+<svg viewBox="0 0 980 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">VIP seating map</title>
+  <desc id="desc">Three VIP rows with ten seats each.</desc>
+  <defs>
+    <style>
+      .seat { cursor: pointer; }
+      .seat circle { fill: #3B82F6; stroke: #bfdbfe; stroke-width: 3; }
+      .seat:hover circle { fill: #60a5fa; }
+      .seat text { fill: #fff; font: 700 13px Arial, sans-serif; text-anchor: middle; pointer-events: none; }
+      .row { fill: #cbd5e1; font: 700 18px Arial, sans-serif; text-anchor: end; }
+    </style>
+  </defs>
+  <rect width="980" height="560" fill="#0b1020"/>
+  <path d="M280 42 Q490 10 700 42 L680 98 Q490 72 300 98 Z" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+  <text x="490" y="65" fill="#fff" font-family="Arial, sans-serif" font-size="20" font-weight="700" text-anchor="middle">STAGE</text>
+
+  <text x="126" y="181" class="row">D</text>
+  <g data-seat-ref="vip_D1" class="seat"><circle cx="190" cy="175" r="23"/><text x="190" y="180">1</text></g>
+  <g data-seat-ref="vip_D2" class="seat"><circle cx="255" cy="175" r="23"/><text x="255" y="180">2</text></g>
+  <g data-seat-ref="vip_D3" class="seat"><circle cx="320" cy="175" r="23"/><text x="320" y="180">3</text></g>
+  <g data-seat-ref="vip_D4" class="seat"><circle cx="385" cy="175" r="23"/><text x="385" y="180">4</text></g>
+  <g data-seat-ref="vip_D5" class="seat"><circle cx="450" cy="175" r="23"/><text x="450" y="180">5</text></g>
+  <g data-seat-ref="vip_D6" class="seat"><circle cx="515" cy="175" r="23"/><text x="515" y="180">6</text></g>
+  <g data-seat-ref="vip_D7" class="seat"><circle cx="580" cy="175" r="23"/><text x="580" y="180">7</text></g>
+  <g data-seat-ref="vip_D8" class="seat"><circle cx="645" cy="175" r="23"/><text x="645" y="180">8</text></g>
+  <g data-seat-ref="vip_D9" class="seat"><circle cx="710" cy="175" r="23"/><text x="710" y="180">9</text></g>
+  <g data-seat-ref="vip_D10" class="seat"><circle cx="775" cy="175" r="23"/><text x="775" y="180">10</text></g>
+
+  <text x="126" y="291" class="row">E</text>
+  <g data-seat-ref="vip_E1" class="seat"><circle cx="190" cy="285" r="23"/><text x="190" y="290">1</text></g>
+  <g data-seat-ref="vip_E2" class="seat"><circle cx="255" cy="285" r="23"/><text x="255" y="290">2</text></g>
+  <g data-seat-ref="vip_E3" class="seat"><circle cx="320" cy="285" r="23"/><text x="320" y="290">3</text></g>
+  <g data-seat-ref="vip_E4" class="seat"><circle cx="385" cy="285" r="23"/><text x="385" y="290">4</text></g>
+  <g data-seat-ref="vip_E5" class="seat"><circle cx="450" cy="285" r="23"/><text x="450" y="290">5</text></g>
+  <g data-seat-ref="vip_E6" class="seat"><circle cx="515" cy="285" r="23"/><text x="515" y="290">6</text></g>
+  <g data-seat-ref="vip_E7" class="seat"><circle cx="580" cy="285" r="23"/><text x="580" y="290">7</text></g>
+  <g data-seat-ref="vip_E8" class="seat"><circle cx="645" cy="285" r="23"/><text x="645" y="290">8</text></g>
+  <g data-seat-ref="vip_E9" class="seat"><circle cx="710" cy="285" r="23"/><text x="710" y="290">9</text></g>
+  <g data-seat-ref="vip_E10" class="seat"><circle cx="775" cy="285" r="23"/><text x="775" y="290">10</text></g>
+
+  <text x="126" y="401" class="row">F</text>
+  <g data-seat-ref="vip_F1" class="seat"><circle cx="190" cy="395" r="23"/><text x="190" y="400">1</text></g>
+  <g data-seat-ref="vip_F2" class="seat"><circle cx="255" cy="395" r="23"/><text x="255" y="400">2</text></g>
+  <g data-seat-ref="vip_F3" class="seat"><circle cx="320" cy="395" r="23"/><text x="320" y="400">3</text></g>
+  <g data-seat-ref="vip_F4" class="seat"><circle cx="385" cy="395" r="23"/><text x="385" y="400">4</text></g>
+  <g data-seat-ref="vip_F5" class="seat"><circle cx="450" cy="395" r="23"/><text x="450" y="400">5</text></g>
+  <g data-seat-ref="vip_F6" class="seat"><circle cx="515" cy="395" r="23"/><text x="515" y="400">6</text></g>
+  <g data-seat-ref="vip_F7" class="seat"><circle cx="580" cy="395" r="23"/><text x="580" y="400">7</text></g>
+  <g data-seat-ref="vip_F8" class="seat"><circle cx="645" cy="395" r="23"/><text x="645" y="400">8</text></g>
+  <g data-seat-ref="vip_F9" class="seat"><circle cx="710" cy="395" r="23"/><text x="710" y="400">9</text></g>
+  <g data-seat-ref="vip_F10" class="seat"><circle cx="775" cy="395" r="23"/><text x="775" y="400">10</text></g>
+
+  <text x="490" y="500" fill="#94a3b8" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">VIP - 30 seats - Rows D / E / F</text>
+</svg>

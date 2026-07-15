@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import {
   getAdminEvents,
+  getAdminEventErrorMessage,
   updateAdminEventStatus,
   AdminEventItem,
 } from '@/lib/api/admin/events';
@@ -62,7 +63,9 @@ export default function PendingEventsPage() {
           throw new Error('Event status was not updated to PUBLISHED.');
         }
         setEvents((current) => current.filter((event) => event.id !== id));
-        toast.success(`Đã phê duyệt sự kiện ${id}.`);
+        toast.success(
+          `Đã phê duyệt sự kiện và cấp ${response.data.assigned_staff_count} tài khoản Staff.`,
+        );
         await fetchPendingEvents();
       } else if (action === 'reject') {
         const reason = prompt('Nhập lý do từ chối:');
@@ -79,7 +82,7 @@ export default function PendingEventsPage() {
       }
     } catch (err) {
       console.error(err);
-      toast.error('Action failed');
+      toast.error(getAdminEventErrorMessage(err));
     }
   };
 

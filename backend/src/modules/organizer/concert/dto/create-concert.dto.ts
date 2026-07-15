@@ -3,12 +3,16 @@ import { EventCategory } from '@prisma/client';
 import {
   IsDateString,
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateConcertDto {
   @ApiProperty({ example: 'TicketBox Live Concert 2026' })
@@ -72,6 +76,18 @@ export class CreateConcertDto {
   @IsString()
   @MaxLength(500)
   venue_address?: string;
+
+  @ApiProperty({
+    example: 8,
+    minimum: 1,
+    maximum: 500,
+    description: 'Number of check-in staff accounts required for the concert',
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  required_staff_count: number;
 
   @ApiProperty({ example: '2026-12-20T12:00:00.000Z' })
   @IsDateString()

@@ -3,8 +3,9 @@
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SVGValidator } from './SVGValidator';
-import { Info, Ticket, Map } from 'lucide-react';
+import { Info, Ticket, Map, Users } from 'lucide-react';
 import { AdminEventDetail } from '@/lib/api/admin/events';
+import { StaffAssignmentsPanel } from './StaffAssignmentsPanel';
 
 interface EventApprovalTabsProps {
   event?: AdminEventDetail | null;
@@ -49,6 +50,16 @@ export function EventApprovalTabs({ event }: EventApprovalTabsProps) {
             <Map size={16} />
             Sơ đồ SVG
             <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span>
+          </div>
+        </TabsTrigger>
+        <TabsTrigger
+          value="staff"
+          className="data-[state=active]:bg-[#0B0F19] data-[state=active]:text-purple-400 text-gray-400 py-2.5 px-6"
+        >
+          <div className="flex items-center gap-2">
+            <Users size={16} />
+            Nhân viên ({event?.assigned_staff_count ?? 0}/
+            {event?.required_staff_count ?? 0})
           </div>
         </TabsTrigger>
       </TabsList>
@@ -180,6 +191,13 @@ export function EventApprovalTabs({ event }: EventApprovalTabsProps) {
           className="m-0 focus-visible:outline-none focus-visible:ring-0"
         >
           <SVGValidator />
+        </TabsContent>
+
+        <TabsContent
+          value="staff"
+          className="m-0 focus-visible:outline-none focus-visible:ring-0"
+        >
+          <StaffAssignmentsPanel event={event} />
         </TabsContent>
       </div>
     </Tabs>

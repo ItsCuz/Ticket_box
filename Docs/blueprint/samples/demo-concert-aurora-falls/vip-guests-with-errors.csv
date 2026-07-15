@@ -1,0 +1,6 @@
+full_name,email,phone,guest_code
+Nguyen Ha Linh,halinh.aurora@example.com,0908123001,AURORA-VIP-001
+Khach Sai Email,email-khong-hop-le,0908123991,AURORA-ERR-001
+Khach Thieu Dien Thoai,missing.phone@example.com,,AURORA-ERR-002
+Khach Trung Ma,duplicate.code@example.com,0908123993,AURORA-VIP-002
+Khach Hop Le,valid.extra@example.com,0908123994,AURORA-VIP-006

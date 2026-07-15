@@ -64,6 +64,19 @@ export class ConcertController {
     };
   }
 
+  @Get(':id/staff')
+  @RequirePermissions(PERMISSIONS.ATTENDEE_VIEW_OWN)
+  @ApiOperation({ summary: 'List staff accounts assigned to an owned concert' })
+  async getAssignedStaff(
+    @CurrentUser() user: UserContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return {
+      success: true,
+      data: await this.concertService.getAssignedStaff(user.sub, id),
+    };
+  }
+
   @Patch(':id')
   @RequirePermissions(PERMISSIONS.EVENT_UPDATE_OWN)
   @ApiOperation({ summary: 'Update an owned concert' })

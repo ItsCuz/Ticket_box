@@ -10,6 +10,7 @@ import { RejectModal } from '@/components/admin/events/RejectModal';
 import {
   updateAdminEventStatus,
   getAdminEventById,
+  getAdminEventErrorMessage,
   AdminEventDetail,
 } from '@/lib/api/admin/events';
 
@@ -49,13 +50,13 @@ export default function ApprovalDetailPage() {
       }
 
       toast.success(
-        `Sự kiện "${event?.title || id}" đã được duyệt thành công!`,
+        `Sự kiện "${event?.title || id}" đã được duyệt và cấp ${response.data.assigned_staff_count} tài khoản Staff.`,
       );
       router.push('/admin/events/pending');
       router.refresh();
     } catch (error) {
       console.error(error);
-      toast.error('Duyệt sự kiện thất bại. Vui lòng thử lại.');
+      toast.error(getAdminEventErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }

@@ -21,6 +21,7 @@ export interface ConcertPayload {
   thumbnail_url?: string;
   venue_name: string;
   venue_address?: string;
+  required_staff_count: number;
   starts_at: string;
   ends_at?: string;
   sales_starts_at: string;
@@ -40,6 +41,7 @@ export interface OrganizerConcert {
   thumbnail_url: string | null;
   venue_name: string;
   venue_address: string | null;
+  required_staff_count: number;
   starts_at: string;
   ends_at: string | null;
   sales_starts_at: string;
@@ -51,6 +53,7 @@ export interface OrganizerConcert {
     ticket_types: number;
     orders: number;
     tickets: number;
+    assigned_staff: number;
   };
   statistics?: {
     total_seats: number;
@@ -58,6 +61,20 @@ export interface OrganizerConcert {
     sold_quantity: number;
     reserved_quantity: number;
   };
+}
+
+export interface ConcertStaffAccount {
+  id: string;
+  email: string;
+  password: string | null;
+  assigned_at: string;
+}
+
+export interface OrganizerConcertStaffSummary {
+  concert_id: string;
+  required_staff_count: number;
+  assigned_staff_count: number;
+  staff_accounts: ConcertStaffAccount[];
 }
 
 export interface OrganizerTicketType {
@@ -150,6 +167,14 @@ export async function getOrganizerConcert(id: string) {
     success: true;
     data: OrganizerConcert;
   }>(`/organizer/concerts/${id}`);
+  return response.data.data;
+}
+
+export async function getOrganizerConcertStaff(id: string) {
+  const response = await axiosInstance.get<{
+    success: true;
+    data: OrganizerConcertStaffSummary;
+  }>(`/organizer/concerts/${id}/staff`);
   return response.data.data;
 }
 

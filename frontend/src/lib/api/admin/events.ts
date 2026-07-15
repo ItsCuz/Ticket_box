@@ -12,6 +12,8 @@ export interface AdminEventItem {
   capacity: number;
   sold: number;
   revenue: number;
+  required_staff_count: number;
+  assigned_staff_count: number;
 }
 
 export interface AdminEventsResponse {
@@ -24,6 +26,9 @@ export interface AdminEventStatusResponse {
   data: {
     id: string;
     status: string;
+    required_staff_count: number;
+    assigned_staff_count: number;
+    staff_accounts?: AdminEventStaffAccount[];
   };
 }
 
@@ -64,6 +69,9 @@ export interface AdminEventDetail {
   sales_starts_at: string;
   sales_ends_at: string;
   venue_name: string;
+  required_staff_count: number;
+  assigned_staff_count: number;
+  staff_accounts: AdminEventStaffAccount[];
   cover_image_url?: string;
   seat_map_url?: string;
   organizer?: {
@@ -79,6 +87,26 @@ export interface AdminEventDetail {
     total_quantity: number;
     sold_quantity: number;
   }>;
+}
+
+export interface AdminEventStaffAccount {
+  id: string;
+  email: string;
+  password: string | null;
+  assigned_at: string;
+}
+
+export function getAdminEventErrorMessage(
+  error: unknown,
+  fallback = 'Thao tác thất bại. Vui lòng thử lại.',
+) {
+  const requestError = error as {
+    message?: string;
+    response?: { data?: { message?: string | string[] } };
+  };
+  const message = requestError.response?.data?.message;
+  if (Array.isArray(message)) return message.join(', ');
+  return message || requestError.message || fallback;
 }
 
 export const getAdminEventById = async (

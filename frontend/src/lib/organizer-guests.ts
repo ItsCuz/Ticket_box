@@ -105,7 +105,11 @@ export async function importVipGuests(concertId: string, file: File) {
   const response = await axiosInstance.post<{
     success: true;
     data: GuestImportResult;
-  }>('/organizer/guests/import', formData);
+  }>('/organizer/guests/import', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
   return response.data.data;
 }
 

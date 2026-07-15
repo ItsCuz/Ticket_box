@@ -1,0 +1,18 @@
+{
+  "title": "Aurora Falls: Neon Horizon Live 2026",
+  "category": "CONCERT",
+  "artist_name": "Aurora Falls",
+  "description": "Aurora Falls mang Neon Horizon đến TP. Hồ Chí Minh với một đêm alternative pop và synthwave giàu cảm xúc. Chương trình kết hợp ban nhạc live, hệ thống ánh sáng điện tử và phần trình diễn thị giác được thiết kế riêng cho không gian nhà thi đấu. Khán giả có thể lựa chọn khu ghế SVIP, VIP hoặc khu đứng GA gần sân khấu.",
+  "venue_name": "Nhà thi đấu Phú Thọ",
+  "venue_address": "01 Lữ Gia, Phường 15, Quận 11, TP. Hồ Chí Minh",
+  "required_staff_count": 3,
+  "starts_at_local": "2026-12-20T19:30",
+  "ends_at_local": "2026-12-20T22:30",
+  "sales_starts_at_local": "2026-07-01T09:00",
+  "sales_ends_at_local": "2026-12-20T18:00",
+  "upload_files": {
+    "thumbnail_url": "thumbnail.png",
+    "cover_image_url": "cover.png",
+    "seat_map_url": "overview-map.svg"
+  }
+}

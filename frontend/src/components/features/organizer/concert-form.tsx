@@ -30,6 +30,7 @@ interface ConcertFormState {
   seat_map_url: string;
   venue_name: string;
   venue_address: string;
+  required_staff_count: string;
   starts_at: string;
   ends_at: string;
   sales_starts_at: string;
@@ -63,6 +64,7 @@ function initialState(concert?: OrganizerConcert): ConcertFormState {
     seat_map_url: concert?.seat_map_url ?? '',
     venue_name: concert?.venue_name ?? '',
     venue_address: concert?.venue_address ?? '',
+    required_staff_count: String(concert?.required_staff_count ?? 1),
     starts_at: toLocalDateTime(concert?.starts_at),
     ends_at: toLocalDateTime(concert?.ends_at),
     sales_starts_at: toLocalDateTime(concert?.sales_starts_at),
@@ -97,6 +99,16 @@ export function ConcertForm({
     const endsAt = form.ends_at ? new Date(form.ends_at) : null;
     const salesStartsAt = new Date(form.sales_starts_at);
     const salesEndsAt = new Date(form.sales_ends_at);
+    const requiredStaffCount = Number(form.required_staff_count);
+
+    if (
+      !Number.isInteger(requiredStaffCount) ||
+      requiredStaffCount < 1 ||
+      requiredStaffCount > 500
+    ) {
+      setValidationError('Số lượng nhân viên soát vé phải từ 1 đến 500.');
+      return;
+    }
 
     if (salesStartsAt >= salesEndsAt) {
       setValidationError('Thời gian mở bán phải trước thời gian đóng bán.');
@@ -125,6 +137,7 @@ export function ConcertForm({
       seat_map_url: form.seat_map_url.trim() || undefined,
       venue_name: form.venue_name.trim(),
       venue_address: form.venue_address.trim() || undefined,
+      required_staff_count: requiredStaffCount,
       starts_at: startsAt.toISOString(),
       ends_at: endsAt?.toISOString(),
       sales_starts_at: salesStartsAt.toISOString(),
@@ -259,6 +272,31 @@ export function ConcertForm({
               maxLength={500}
               placeholder="Nam Từ Liêm, Hà Nội"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="required_staff_count">
+              Số lượng nhân viên soát vé
+            </Label>
+            <Input
+              id="required_staff_count"
+              type="number"
+              min={1}
+              max={500}
+              step={1}
+              value={form.required_staff_count}
+              onChange={(event) =>
+                setField('required_staff_count', event.target.value)
+              }
+              disabled={
+                initialConcert !== undefined &&
+                initialConcert.status !== 'DRAFT'
+              }
+              required
+            />
+            <p className="text-xs text-[#8E89A8]">
+              Admin sẽ tự động cấp đủ tài khoản Staff khi duyệt sự kiện.
+            </p>
           </div>
 
           <div className="space-y-2 md:col-span-2">

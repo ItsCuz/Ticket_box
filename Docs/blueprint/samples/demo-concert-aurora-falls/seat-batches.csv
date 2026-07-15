@@ -1,0 +1,7 @@
+ticket_type_code,row_label,start_number,quantity,svg_prefix,generated_ref_range
+SVIP,A,1,5,svip,svip_A1..svip_A5
+SVIP,B,1,8,svip,svip_B1..svip_B8
+SVIP,C,1,5,svip,svip_C1..svip_C5
+VIP,D,1,10,vip,vip_D1..vip_D10
+VIP,E,1,10,vip,vip_E1..vip_E10
+VIP,F,1,10,vip,vip_F1..vip_F10

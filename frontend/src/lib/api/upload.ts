@@ -75,7 +75,9 @@ export const uploadFile = async (
       },
     );
 
-    return toFrontendAssetUrl(localRes.data.publicUrl);
+    // Persist the backend URL. Rewriting it to the frontend origin here would
+    // make backend workers fetch localhost:3001 from inside their container.
+    return localRes.data.publicUrl;
   }
 };
 

@@ -249,7 +249,16 @@ export class ArtistDocumentService {
   }
 
   private async downloadPdf(fileUrl: string) {
-    const response = await fetch(fileUrl);
+    const downloadUrl = this.resolvePdfDownloadUrl(fileUrl);
+    let response: Response;
+
+    try {
+      response = await fetch(downloadUrl);
+    } catch {
+      throw new Error(
+        'Không thể tải PDF đã upload. Vui lòng kiểm tra file còn tồn tại rồi thử lại.',
+      );
+    }
 
     if (!response.ok) {
       throw new Error('Không thể tải PDF từ file_url đã lưu.');
@@ -272,6 +281,25 @@ export class ArtistDocumentService {
     }
 
     return Buffer.from(arrayBuffer);
+  }
+
+  private resolvePdfDownloadUrl(fileUrl: string) {
+    try {
+      const parsedUrl = new URL(fileUrl);
+      const isLocalUpload =
+        ['localhost', '127.0.0.1'].includes(parsedUrl.hostname) &&
+        parsedUrl.pathname.startsWith('/uploads/');
+
+      if (isLocalUpload) {
+        parsedUrl.protocol = 'http:';
+        parsedUrl.hostname = '127.0.0.1';
+        parsedUrl.port = process.env.PORT || '3000';
+      }
+
+      return parsedUrl.toString();
+    } catch {
+      return fileUrl;
+    }
   }
 
   private async generateBioWithGemini(input: {

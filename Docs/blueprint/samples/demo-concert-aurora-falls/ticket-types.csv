@@ -1,0 +1,4 @@
+code,name,price,currency,total_quantity,max_per_user,type,color_code,svg_ref,detailed_map_file
+SVIP,SVIP Seated,2500000,VND,18,2,SEATING,#A855F7,zone_svip,svip-seating-map.svg
+VIP,VIP Seated,1500000,VND,30,4,SEATING,#3B82F6,zone_vip,vip-seating-map.svg
+GA,General Admission,650000,VND,120,4,STANDING,#F59E0B,zone_ga,

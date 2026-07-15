@@ -31,7 +31,7 @@ export const CheckinScreen: React.FC<CheckinScreenProps> = ({ onLogout }) => {
 
   const { checkIn, isProcessing, lastResult, error } = useCheckIn();
   const { stats, isLoading: statsLoading, refresh } = useCheckInStats();
-  const { sync, isSyncing, syncStats } = useSync();
+  const { sync, isSyncing } = useSync();
   const { setOnlineMode } = useCheckinStore();
   const { user } = useAuthStore();
 

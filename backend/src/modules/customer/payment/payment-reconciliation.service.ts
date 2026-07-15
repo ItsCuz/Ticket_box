@@ -12,7 +12,7 @@ export class PaymentReconciliationService {
   async reconcilePendingPayments() {
     this.logger.log('Starting payment reconciliation cycle...');
 
-    // Find payments that are INITIATED, PENDING, or TIMEOUT and older than 10 minutes
+    // Reconcile initiated or timed-out payments that may have completed at the gateway.
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
 
     const pendingPayments = await this.prisma.payment.findMany({

@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { usePreload } from '../hooks/useCheckin';
 import { useCheckinStore, useAuthStore } from '../store/store';
-import apiService from '../services/api';
 import * as SecureStore from 'expo-secure-store';
 
 interface PreloadScreenProps {
@@ -152,6 +151,12 @@ export const PreloadScreen: React.FC<PreloadScreenProps> = ({ onPreloadComplete 
 };
 
 const styles = StyleSheet.create({
+  centerContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f5f5f5',
+  },
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',

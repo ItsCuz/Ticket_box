@@ -11,10 +11,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import * as Device from 'expo-device';
 import apiService from '../services/api';
 import { useAuthStore } from '../store/store';
-import { MOCK_USER_DATA, MOCK_ACCESS_TOKEN } from '../constants/mockData';
 import * as SecureStore from 'expo-secure-store';
 interface LoginScreenProps {
   onLoginSuccess: () => void;

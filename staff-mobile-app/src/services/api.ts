@@ -2,13 +2,6 @@ import axios, { AxiosInstance } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 
-interface LoginRequest {
-  email: string;
-  password: string;
-  device_id: string;
-  device_name?: string;
-}
-
 interface LoginResponse {
   access_token: string;
   refresh_token: string;
@@ -18,6 +11,7 @@ interface LoginResponse {
     name: string;
     concert_id: string;
     role: string;
+    concerts?: Array<{ id: string }>;
   };
 }
 
@@ -29,6 +23,13 @@ interface PreloadResponse {
     seat_code?: string;
     ticket_type?: string;
   }>;
+  data?: {
+    tickets?: Array<{
+      ticket_code: string;
+      seat_code?: string;
+      ticket_type?: string;
+    }>;
+  };
 }
 
 interface SyncRequest {
@@ -62,7 +63,6 @@ class ApiService {
   private baseURL: string;
 
   constructor() {
-    const extras = Constants.expoConfig?.extra || {};
     this.baseURL = process.env.EXPO_PUBLIC_API_URL || Constants.expoConfig?.extra?.apiUrl || 'http://localhost:3000/api/v1';
 
     this.apiClient = axios.create({

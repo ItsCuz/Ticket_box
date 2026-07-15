@@ -453,3 +453,127 @@ Lý do:
 
 - GA cần sinh nhiều slot ảo.
 - Layout data có thể lớn, cần cache và pagination/chunk nếu concert cực lớn.
+
+### ADR 6: JWT + Refresh Token Rotation vs Server-side Session
+
+**Trạng thái:** Accepted.
+
+**Bối cảnh:** TicketBox có Web App và Staff Mobile App cùng truy cập một Backend API. Hệ thống cần xác thực stateless cho request thường xuyên, nhưng vẫn phải hỗ trợ đăng xuất, thu hồi phiên và phát hiện refresh token bị tái sử dụng.
+
+**Các phương án được xem xét:**
+
+1. **Server-side session:** Server lưu toàn bộ session và client chỉ giữ session ID trong cookie.
+2. **JWT access token dài hạn:** Mỗi request tự xác thực bằng chữ ký JWT, không cần refresh token.
+3. **JWT access token ngắn hạn + refresh token rotation:** Access token dùng cho API; refresh token được xoay vòng và lưu trạng thái thu hồi ở server.
+
+**Quyết định:** Chọn JWT access token ngắn hạn kết hợp refresh token rotation.
+
+- Access token chứa định danh, role và permission để `JwtAuthGuard`/`RbacGuard` kiểm tra nhanh.
+- Web giữ access token trong memory store; refresh token được gửi bằng cookie `HttpOnly`, `SameSite=Lax`, bật `Secure` ở production.
+- Backend chỉ lưu SHA-256 hash của refresh token trong bảng `refresh_tokens`, không lưu token thô.
+- Mỗi lần refresh sẽ thu hồi token cũ và phát hành token mới. Nếu token đã thu hồi bị dùng lại ngoài grace period, hệ thống thu hồi toàn bộ phiên của user và phát sự kiện cảnh báo bảo mật.
+
+**Lý do chọn:**
+
+- Phù hợp đồng thời với SPA và mobile client.
+- API có thể xác thực phần lớn request mà không phải đọc session store.
+- Refresh token có trạng thái server-side giúp đăng xuất và thu hồi phiên tốt hơn JWT hoàn toàn stateless.
+- Không dùng JWT dài hạn vì khi token bị lộ, thời gian khai thác sẽ quá dài và khó thu hồi ngay.
+
+**Đánh đổi và hệ quả:**
+
+- Permission trong access token có thể cũ cho đến khi token hết TTL; thay đổi quyền khẩn cấp cần blacklist JWT hoặc thu hồi phiên.
+- Refresh endpoint và bảng `refresh_tokens` trở thành thành phần stateful cần index, cleanup token hết hạn và giám sát reuse.
+- Cookie refresh token yêu cầu CORS credentials và cấu hình HTTPS/cookie chính xác khi triển khai khác domain.
+- Server-side session đơn giản hơn cho ứng dụng web thuần, nhưng tăng truy vấn session store và gây phụ thuộc mạnh hơn vào một kho session dùng chung khi scale ngang.
+
+**Kiểm chứng trong code:**
+
+- `backend/src/modules/auth/auth.service.ts`
+- `backend/src/modules/auth/auth.controller.ts`
+- `backend/prisma/schema.prisma` (`refresh_tokens`)
+- `frontend/src/stores/auth.store.ts`
+
+### ADR 7: RabbitMQ vs Kafka vs Redis-backed Queue
+
+**Trạng thái:** Accepted.
+
+**Bối cảnh:** Audit log, email e-ticket và notification không được làm tăng latency của login/payment. Hệ thống cần publish/consume bất đồng bộ, xác nhận message, retry và tách lỗi giữa request chính với external service.
+
+**Các phương án được xem xét:**
+
+| Phương án | Ưu điểm | Hạn chế trong phạm vi TicketBox |
+| --- | --- | --- |
+| RabbitMQ | Routing linh hoạt, ACK/NACK, durable queue, persistent message, dead-letter exchange; phù hợp job/event nghiệp vụ | Phải vận hành thêm broker và giám sát queue; không mạnh về replay lịch sử dài hạn |
+| Kafka | Throughput lớn, partition và replay event log tốt | Hạ tầng và vận hành nặng so với quy mô đồ án; consumer semantics phức tạp hơn nhu cầu email/audit |
+| Redis-backed Queue/BullMQ | Dễ dùng vì hệ thống đã có Redis; phù hợp background job đơn giản | Trộn cache/lock/rate-limit với queue làm tăng blast radius; độ bền phụ thuộc cấu hình Redis persistence |
+| Gọi đồng bộ trực tiếp | Ít thành phần, dễ debug | Email/audit lỗi hoặc timeout sẽ kéo chậm và làm thất bại request chính |
+
+**Quyết định:** Chọn RabbitMQ cho event audit và notification; scheduler nội bộ chỉ tạo job, còn công việc có thể chậm hoặc lỗi độc lập được đẩy qua queue/consumer.
+
+**Lý do chọn:**
+
+- Phù hợp mô hình command/event của email, push notification và audit hơn event streaming quy mô lớn.
+- Exchange/routing key cho phép mở rộng thêm consumer mà không sửa publisher.
+- Durable queue, persistent message, ACK/NACK và dead-letter exchange hỗ trợ retry và cô lập message lỗi.
+- RabbitMQ Management UI đủ để nhóm quan sát queue, consumer và message trong lúc demo.
+
+**Đánh đổi và hệ quả:**
+
+- Broker là một dependency ngoài; cần health check, reconnect và theo dõi queue depth.
+- Publisher phải gắn event ID/idempotency key vì message có thể được giao lại ít nhất một lần.
+- Consumer phải idempotent; chỉ ACK sau khi xử lý thành công, còn lỗi tạm thời phải retry có giới hạn trước khi chuyển dead-letter queue.
+- TicketBox không có khả năng replay lịch sử dài hạn như Kafka. Nếu sau này cần event sourcing/analytics streaming lớn, quyết định này phải được xem xét lại.
+- Khi RabbitMQ không khả dụng, audit fallback xuống local logger; notification fallback sang direct dispatch. Request nghiệp vụ chính không phụ thuộc tuyệt đối vào broker, nhưng hệ thống phải phát cảnh báo để tránh fallback kéo dài.
+
+**Kiểm chứng trong code:**
+
+- `backend/src/core/audit/audit.service.ts`
+- `backend/src/core/audit/audit.consumer.ts`
+- `backend/src/core/notification/notification-queue.service.ts`
+- `backend/src/core/notification/notification.consumer.ts`
+- `docker-compose.yml` (`rabbitmq`)
+
+### ADR 8: Hybrid Locking cho đặt vé dưới tải đồng thời
+
+**Trạng thái:** Accepted.
+
+**Bối cảnh:** Khi nhiều customer chọn cùng ghế hoặc cùng user gửi nhiều request mua vé, hệ thống phải phản hồi nhanh nhưng vẫn bảo đảm không oversell. Redis có tốc độ cao nhưng không phải source of truth; PostgreSQL bảo đảm transaction nhưng giữ lock quá lâu sẽ làm giảm throughput.
+
+**Các phương án được xem xét:**
+
+1. **Chỉ Redis distributed lock:** Fast-fail tốt nhưng có rủi ro mất lock khi Redis restart, TTL hết giữa transaction hoặc cache và database lệch nhau.
+2. **Chỉ PostgreSQL pessimistic locking:** `SELECT ... FOR UPDATE` bảo vệ dữ liệu gốc mạnh, nhưng mọi request cạnh tranh đều chiếm connection và chờ trong transaction.
+3. **Optimistic locking:** Thêm cột `version`, cập nhật với điều kiện version cũ và retry khi conflict. Phù hợp dữ liệu ít tranh chấp nhưng gây nhiều retry ở thời điểm mở bán vé cuối.
+4. **Hybrid Redis + PostgreSQL:** Redis loại request thua sớm; PostgreSQL transaction và row lock quyết định kết quả cuối cùng.
+
+**Quyết định:** Dùng chiến lược hybrid theo hai lớp.
+
+1. Backend lấy Redis lock theo `seat_id` bằng Lua check-and-set nguyên tử, owner là `user_id`, TTL 300 giây.
+2. Chỉ request lấy được toàn bộ Redis lock mới mở PostgreSQL transaction.
+3. Transaction khóa row user và các seat bằng `SELECT ... FOR UPDATE`, đọc lại trạng thái ghế và giới hạn `max_per_user`.
+4. Chỉ khi mọi seat còn `AVAILABLE`, hệ thống mới tạo order/order item và chuyển ghế sang `RESERVED`.
+5. Khi transaction lỗi, Redis lock đã lấy phải được giải phóng; khi order hết hạn, job expiration trả ghế về trạng thái bán được.
+
+**Lý do chọn:**
+
+- Redis tạo cơ chế fast-fail, giảm số transaction phải chờ trong PostgreSQL lúc cao điểm.
+- PostgreSQL là hàng rào nhất quán cuối cùng nếu Redis mất key, restart hoặc hai request vượt qua ở các thời điểm khác nhau.
+- Pessimistic row lock phù hợp vùng dữ liệu có contention cao và transaction ngắn như giữ ghế/giới hạn vé.
+- Optimistic locking vẫn có thể dùng cho cập nhật ít tranh chấp như metadata concert, nhưng không được chọn làm cơ chế chính cho vé cuối.
+
+**Đánh đổi và hệ quả:**
+
+- Phải quản lý hai loại lock và bảo đảm thứ tự lấy lock nhất quán để tránh deadlock.
+- TTL Redis phải dài hơn thời gian transaction nhưng không được dài hơn thời gian giữ ghế nghiệp vụ.
+- Release lock an toàn cần compare-and-delete theo owner bằng Lua; xóa key trực tiếp có thể xóa nhầm lock mới nếu lock cũ đã hết TTL rồi được cấp lại.
+- Raw SQL `FOR UPDATE` phải dùng parameter binding thay vì nối chuỗi ID để giảm rủi ro injection và lỗi escape.
+- Cần concurrency test chứng minh hai request cùng ghế chỉ có một request thành công và request còn lại nhận `409 Conflict`/`SEAT_NOT_AVAILABLE`.
+
+**Kiểm chứng trong code:**
+
+- `backend/src/core/redis/redis.service.ts`
+- `backend/src/core/redis/redis-keys.constants.ts`
+- `backend/src/modules/customer/order/order.service.ts`
+- `backend/src/modules/customer/order/tests/concurrent-seat-booking.spec.ts`
+- `backend/src/modules/customer/order/tests/concurrent-ticket-limit.spec.ts`

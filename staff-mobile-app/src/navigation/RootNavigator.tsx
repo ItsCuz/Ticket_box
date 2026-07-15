@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-
-import * as SecureStore from 'expo-secure-store';
 
 import databaseService from '../services/database';
 import apiService from '../services/api';
@@ -14,12 +12,6 @@ import PreloadScreen from '../screens/PreloadScreen';
 import CheckinScreen from '../screens/CheckinScreen';
 
 const Stack = createStackNavigator();
-
-type RootStackParamList = {
-  Login: undefined;
-  Preload: undefined;
-  Checkin: undefined;
-};
 
 const RootNavigator = () => {
   const { isAuthenticated, logout } = useAuthStore();
